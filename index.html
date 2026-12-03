@@ -410,6 +410,13 @@ body.modalOpen{overflow:hidden}
 .picAdd{width:44px;height:44px;border-radius:10px;border:1.5px dashed rgba(25,25,30,.25);color:rgba(25,25,30,.45);font-size:22px;font-weight:300;display:grid;place-items:center}
 .picAdd:hover{border-color:rgba(25,25,30,.5);color:var(--ink2)}
 .pic.loading{animation:pulse 1.2s infinite}
+.pdfIcon{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:2px;color:rgba(25,25,30,.55);background:#fff}
+.pdfIcon svg{width:40%;height:40%}.pdfIcon b{font-size:10px;letter-spacing:.06em}
+.pics.small .pdfIcon{border-radius:10px}.pics.small .pdfIcon b{display:none}.pics.small .pdfIcon svg{width:55%;height:55%}
+.pdfTag{position:absolute;left:5px;bottom:5px;padding:1px 5px;border-radius:5px;background:rgba(25,25,30,.7);color:#fff;font-size:9px;font-weight:700;letter-spacing:.05em}
+.pics.small .pdfTag{left:3px;bottom:3px;font-size:7px;padding:0 3px}
+.clip{position:absolute;left:20px;bottom:14px;display:flex;align-items:center;gap:3px;font-size:12px;font-weight:700;color:rgba(25,25,30,.42);pointer-events:none;z-index:1}
+.clip svg{width:14px;height:14px}
 .lightbox{position:fixed;inset:0;z-index:90;background:rgba(15,15,20,.92);display:grid;place-items:center;overflow:hidden;touch-action:none}
 .lightbox img{max-width:94vw;max-height:88vh;border-radius:12px;user-select:none;-webkit-user-drag:none;transition:transform .15s;will-change:transform}
 .lightbox.dragging img{transition:none}
@@ -641,7 +648,7 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
     <button class="sub authAlt" type="button" data-act="authForgot" id="authForgot">Forgot password?</button>
   </form>
 </div></div>
-<input type="file" id="picInput" accept="image/*" multiple hidden>
+<input type="file" id="picInput" accept="image/*,.heic,.heif,.svg,application/pdf,.pdf" multiple hidden>
 <div class="lightbox" id="lightbox" hidden><img id="lbImg" alt=""><button class="lbX" data-act="lbClose" aria-label="Close">×</button><button class="lbNav prev" data-act="lbPrev" aria-label="Previous"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="lbNav next" data-act="lbNext" aria-label="Next"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
 <div class="modal" id="settings" hidden><div class="sheet plain" id="settingsSheet" role="dialog" aria-modal="true" aria-label="Settings"></div></div>
 <div class="toast" id="toast" role="status"></div>
@@ -745,7 +752,8 @@ function normTask(t){
     x: Number.isFinite(t.x) ? t.x : null,
     y: Number.isFinite(t.y) ? t.y : null,
     z: +t.z || 0,
-    images: (Array.isArray(t.images) ? t.images : []).filter(x => x && x.path).slice(0, 5).map(x => ({id: String(x.id || uid()), path: String(x.path)}))
+    images: (Array.isArray(t.images) ? t.images : []).filter(x => x && x.path).slice(0, 5).map(x => ({id: String(x.id || uid()), path: String(x.path),
+      kind: x.kind === "pdf" ? "pdf" : "image", thumb: x.thumb ? String(x.thumb) : "", bg: ["#fff", "#000"].includes(x.bg) ? x.bg : "", name: String(x.name || "").slice(0, 120)}))
   };
 }
 /* Old DayDeck format: kind = lightning/medium/long, due = "MM/DD", completed = bool */
@@ -1050,6 +1058,7 @@ function renderProgress(){
   $("#progress").innerHTML = ""; // progress line removed by request; overdue still shows as red dots on the board names
 }
 
+const CLIP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5l-8.2 8.2a5 5 0 01-7-7l8.5-8.5a3.3 3.3 0 014.7 4.7l-8.5 8.5a1.7 1.7 0 01-2.4-2.4l7.8-7.8"/></svg>';
 function card(t){
   const d = dueInfo(t), subs = t.subtasks, done = subs.filter(s => s.done).length;
   const MAX = 4, shown = subs.slice(0, MAX);
@@ -1070,6 +1079,7 @@ function card(t){
           <ul class="subs">${shown.map(s => `<li class="${s.done ? "done" : ""}"><button class="subCheck" data-act="sub" data-sub="${s.id}" aria-label="Toggle subtask"></button><span>${esc(s.text)}</span></li>`).join("")}
           ${subs.length > MAX ? `<li class="more">+${subs.length - MAX} more</li>` : ""}</ul>` : ""}
         ${t.cat ? `<span class="catMark" aria-hidden="true">${catSvg(t.cat)}</span>` : ""}
+        ${t.images.length ? `<span class="clip" title="${t.images.length} attachment${t.images.length > 1 ? "s" : ""}">${CLIP_SVG}${t.images.length}</span>` : ""}
         <button class="corner" data-act="flip" title="Flip for notes" aria-label="Flip card"></button>
       </div>
       <div class="face back">
@@ -1379,7 +1389,7 @@ function renderEditor(){
       <h2 class="viewTitle">${esc(t.title)}</h2>
       ${t.subtasks.length ? `<ul class="viewSubs">${t.subtasks.map(s => `<li class="${s.done ? "done" : ""}"><button class="subCheck" data-act="sub" data-sub="${s.id}" aria-label="Toggle subtask"></button><span>${esc(s.text)}</span></li>`).join("")}</ul>` : ""}
       ${t.notes.trim() ? `<p class="viewNotes">${esc(t.notes)}</p>` : ""}
-      ${t.images.length ? `<div class="pics">${t.images.map(p => `<button class="pic" data-act="openPic" data-pic="${p.id}" aria-label="Open picture"><img data-path="${esc(p.path)}" alt=""></button>`).join("")}</div>` : ""}
+      ${t.images.length ? `<div class="pics">${t.images.map(p => `<button class="pic" data-act="openPic" data-pic="${p.id}" aria-label="${p.kind === "pdf" ? "Open PDF" : "Open picture"}" title="${esc(p.name)}">${picThumb(p)}</button>`).join("")}</div>` : ""}
       ${t.status === "archived" ? `<div class="edFoot"><button class="btn primary" data-act="restore">Put back on board</button></div>` : ""}
       ${t.cat ? `<span class="catMark" aria-hidden="true">${catSvg(t.cat)}</span>` : ""}`;
     Pics.fill(sh);
@@ -1413,7 +1423,7 @@ function renderEditor(){
     </div>
     <div class="field"><span class="lbl">Details</span>
       <textarea class="box" data-field="notes" placeholder="Add details or information…">${esc(t.notes)}</textarea>
-      <div class="pics small">${t.images.map(p => `<div class="pic"><img data-path="${esc(p.path)}" alt=""><button class="picDel" data-act="picDel" data-pic="${p.id}" aria-label="Remove picture">×</button></div>`).join("")}${"<div class=\"pic loading\"></div>".repeat(Pics.busy(t.id))}${t.images.length + Pics.busy(t.id) < 5 ? `<button class="picAdd" data-act="picAdd" aria-label="Add picture" title="Add picture (up to 5)">+</button>` : ""}</div>
+      <div class="pics small">${t.images.map(p => `<div class="pic" title="${esc(p.name)}">${picThumb(p)}<button class="picDel" data-act="picDel" data-pic="${p.id}" aria-label="Remove picture">×</button></div>`).join("")}${"<div class=\"pic loading\"></div>".repeat(Pics.busy(t.id))}${t.images.length + Pics.busy(t.id) < 5 ? `<button class="picAdd" data-act="picAdd" aria-label="Add attachment" title="Add a picture or PDF (up to 5)">+</button>` : ""}</div>
     </div>
     <div class="edFoot">
       ${t.status === "archived"
@@ -1427,6 +1437,12 @@ function renderEditor(){
   Pics.fill(sh);
 }
 
+const PDF_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 2.5h8l4.5 4.5v14.5H6z"/><path d="M14 2.5V7h4.5"/></svg><b>PDF</b>';
+function picThumb(p){ // what shows inside a thumbnail box
+  const src = p.kind === "pdf" ? p.thumb : p.path;
+  const bg = p.bg ? ` style="background:${p.bg}"` : "";
+  return src ? `<img data-path="${esc(src)}" alt=""${bg}>${p.kind === "pdf" ? '<span class="pdfTag">PDF</span>' : ""}` : `<span class="pdfIcon">${PDF_ICON}</span>`;
+}
 /* ============ pictures ============
    Stored privately in Supabase Storage at <user id>/<task id>/<picture id>.jpg. Shrunk to
    at most 1600px before upload. Shown through short-lived private links. */
@@ -1442,46 +1458,90 @@ const Pics = (() => {
     }
     imgs.forEach(i => { const u = urls[i.dataset.path]; if (u && i.src !== u.url){ i.onload = () => i.classList.add("ok"); i.src = u.url; } else if (u) i.classList.add("ok"); });
   }
-  function shrink(file){
-    return new Promise((res, rej) => {
-      const img = new Image(), u = URL.createObjectURL(file);
-      img.onload = () => {
-        const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
-        const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
-        c.toBlob(b => b ? res(b) : rej(new Error("convert")), "image/jpeg", .85);
-      };
-      img.onerror = () => { URL.revokeObjectURL(u); rej(new Error("read")); };
-      img.src = u;
-    });
+  const loadScript = src => new Promise((res, rej) => { if (document.querySelector(`script[src="${src}"]`)) return res(); const e = document.createElement("script"); e.src = src; e.onload = res; e.onerror = rej; document.head.appendChild(e); });
+  const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+  const toBlob = (c, type, q) => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("convert")), type, q));
+  const isHeic = f => /heic|heif/i.test(f.type) || /\.(heic|heif)$/i.test(f.name);
+  const isSvg = f => f.type === "image/svg+xml" || /\.svg$/i.test(f.name);
+  const isPdf = f => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+  // Draw any picture onto a canvas (max 1600px). Transparent pictures get a white backing,
+  // or black if everything visible in them is white.
+  async function raster(file){
+    let src = file;
+    if (isHeic(file)){
+      try { await loadImg(URL.createObjectURL(file)); } // Safari opens HEIC by itself
+      catch { await loadScript("https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"); src = await window.heic2any({blob: file, toType: "image/jpeg", quality: .9}); if (Array.isArray(src)) src = src[0]; }
+    }
+    const u = URL.createObjectURL(src), img = await loadImg(u); URL.revokeObjectURL(u);
+    let w = img.naturalWidth || 1200, h = img.naturalHeight || 1200;
+    if (isSvg(file) && (!img.naturalWidth || Math.max(w, h) < 800)){ const k = 1200 / Math.max(w, h); w *= k; h *= k; } // draw vector art crisply
+    const k = Math.min(1, 1600 / Math.max(w, h)), c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    const g = c.getContext("2d"); g.drawImage(img, 0, 0, c.width, c.height);
+    let bg = "";
+    if (file.type !== "image/jpeg" && !isHeic(file)){ // only these can be see-through
+      const sw = Math.min(c.width, 200), sh = Math.min(c.height, 200), t = document.createElement("canvas"); t.width = sw; t.height = sh;
+      t.getContext("2d").drawImage(c, 0, 0, sw, sh);
+      const px = t.getContext("2d").getImageData(0, 0, sw, sh).data;
+      let clear = false, allWhite = true;
+      for (let i = 0; i < px.length; i += 4){ if (px[i + 3] < 250) clear = true; if (px[i + 3] > 20 && (px[i] < 235 || px[i + 1] < 235 || px[i + 2] < 235)) allWhite = false; }
+      if (clear) bg = allWhite ? "#000" : "#fff";
+    }
+    return bg ? {blob: await toBlob(c, "image/png"), type: "image/png", ext: "png", bg} : {blob: await toBlob(c, "image/jpeg", .85), type: "image/jpeg", ext: "jpg", bg: ""};
+  }
+  async function pdfThumb(file){
+    await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const doc = await window.pdfjsLib.getDocument({data: await file.arrayBuffer()}).promise, page = await doc.getPage(1);
+    const v0 = page.getViewport({scale: 1}), v = page.getViewport({scale: 400 / v0.width}), c = document.createElement("canvas");
+    c.width = Math.round(v.width); c.height = Math.round(v.height);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+    await page.render({canvasContext: g, viewport: v}).promise;
+    return toBlob(c, "image/jpeg", .8);
   }
   async function add(t, files){
-    if (!Sync.signedIn()) return toast("Sign in to add pictures");
-    if (!navigator.onLine) return toast("Connect to the internet to add pictures");
+    if (!Sync.signedIn()) return toast("Sign in to add attachments");
+    if (!navigator.onLine) return toast("Connect to the internet to add attachments");
     const room = 5 - t.images.length - (uploading[t.id] || 0);
     files = files.slice(0, Math.max(0, room));
-    if (!files.length) return toast("Up to 5 pictures per task");
+    if (!files.length) return toast("Up to 5 attachments per task");
     uploading[t.id] = (uploading[t.id] || 0) + files.length; if (editingId === t.id) renderEditor();
-    const uidUser = (await Sync.client().auth.getUser()).data.user.id;
-    let failed = 0;
+    const me = (await Sync.client().auth.getUser()).data.user.id;
+    let failed = 0, tooBig = 0;
     for (const f of files){
       try {
-        const blob = await shrink(f), id = uid(), path = `${uidUser}/${t.id}/${id}.jpg`;
-        const {error} = await store().upload(path, blob, {contentType: "image/jpeg"});
-        if (error) throw error;
-        urls[path] = {url: URL.createObjectURL(blob), exp: Date.now() + 3000e3};
-        const cur = find(t.id); if (cur) change(null, () => { cur.images.push({id, path}); }, {undo: false});
+        const id = uid(), base = `${me}/${t.id}/${id}`;
+        let item;
+        if (isPdf(f)){
+          if (f.size > 20 * 1048576){ tooBig++; throw 0; }
+          const path = base + ".pdf";
+          const {error} = await store().upload(path, f, {contentType: "application/pdf"}); if (error) throw error;
+          item = {id, path, kind: "pdf", thumb: "", bg: "", name: f.name};
+          try { const tb = await pdfThumb(f), tp = base + "-thumb.jpg"; if (!(await store().upload(tp, tb, {contentType: "image/jpeg"})).error){ item.thumb = tp; urls[tp] = {url: URL.createObjectURL(tb), exp: Date.now() + 3000e3}; } } catch {}
+        } else {
+          const r = await raster(f), path = `${base}.${r.ext}`;
+          const {error} = await store().upload(path, r.blob, {contentType: r.type}); if (error) throw error;
+          urls[path] = {url: URL.createObjectURL(r.blob), exp: Date.now() + 3000e3};
+          item = {id, path, kind: "image", thumb: "", bg: r.bg, name: f.name};
+        }
+        const cur = find(t.id); if (cur) change(null, () => { cur.images.push(item); }, {undo: false});
       } catch { failed++; }
       uploading[t.id]--; if (editingId === t.id) renderEditor();
     }
-    if (failed) toast(failed > 1 ? `${failed} pictures couldn't upload` : "A picture couldn't upload");
+    if (tooBig) toast("PDFs can be up to 20 MB");
+    else if (failed) toast(failed > 1 ? `${failed} files couldn't upload` : "That file couldn't upload");
+  }
+  async function openPdf(p){
+    const w = window.open("", "_blank"); // open right away so the browser doesn't block it
+    const {data: d} = await store().createSignedUrl(p.path, 3600);
+    if (d && d.signedUrl){ if (w) w.location = d.signedUrl; else location.href = d.signedUrl; } else { if (w) w.close(); toast("Couldn't open that PDF"); }
   }
   function remove(t, picId){
     const p = t.images.find(x => x.id === picId); if (!p) return;
     change("Picture removed", () => { t.images = t.images.filter(x => x.id !== picId); }, {undo: false});
-    if (store()) store().remove([p.path]);
+    if (store()) store().remove([p.path, p.thumb].filter(Boolean));
   }
-  return {fill, add, remove, busy: id => uploading[id] || 0, url: p => urls[p] && urls[p].url};
+  return {fill, add, remove, openPdf, busy: id => uploading[id] || 0, url: p => urls[p] && urls[p].url};
 })();
 
 /* expanded picture view: pinch or scroll to zoom, drag to move, double-tap to zoom in/out */
@@ -1493,10 +1553,10 @@ const Lightbox = (() => {
   const reset = () => { z = 1; x = y = 0; apply(); };
   function show(){
     const p = list[i]; reset();
-    img().src = Pics.url(p.path) || ""; 
+    img().src = Pics.url(p.path) || ""; img().style.background = p.bg || "";
     $(".lbNav.prev").hidden = $(".lbNav.next").hidden = list.length < 2;
   }
-  function open(t, picId){ list = t.images.slice(); i = Math.max(0, list.findIndex(p => p.id === picId)); el().hidden = false; show(); }
+  function open(t, picId){ list = t.images.filter(p => p.kind !== "pdf"); i = Math.max(0, list.findIndex(p => p.id === picId)); el().hidden = false; show(); }
   function close(){ el().hidden = true; img().src = ""; }
   function step(d){ i = (i + d + list.length) % list.length; show(); }
   function zoomAt(nz, cx, cy){
@@ -1807,7 +1867,8 @@ document.addEventListener("click", e => {
     case "close": closeEditor(); break;
     case "picAdd": $("#picInput").dataset.id = editingId; $("#picInput").click(); break;
     case "picDel": { const t = find(editingId); if (t) Pics.remove(t, a.dataset.pic); break; }
-    case "openPic": { const t = find(editingId); if (t) Lightbox.open(t, a.dataset.pic); break; }
+    case "openPic": { const t = find(editingId), p = t && t.images.find(x => x.id === a.dataset.pic); if (!p) break;
+      if (p.kind === "pdf") Pics.openPdf(p); else Lightbox.open(t, p.id); break; }
     case "lbClose": Lightbox.close(); break;
     case "lbPrev": Lightbox.step(-1); break;
     case "lbNext": Lightbox.step(1); break;

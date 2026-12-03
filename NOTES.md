@@ -26,6 +26,6 @@ Colors: ASAP red, This week yellow, Whenever green, TBD blue, grey = done/archiv
 Don't commit personal tasks: the repo is public; tasks live only in Supabase.
 
 ## Pictures
-Up to 5 per task, stored privately in Supabase Storage bucket `task-images` at
+Up to 5 per task (images: jpg, png, svg, heic -> stored as jpg, or png when transparent with a white/black backing `bg`; PDFs stored as-is with a first-page `thumb`), stored privately in Supabase Storage bucket `task-images` at
 `<user id>/<task id>/<picture id>.jpg` (shrunk to 1600px JPEG before upload). Task rows only
 keep the paths (`images: [{id, path}]`). Free plan storage is 1 GB (~3,000+ pictures).
