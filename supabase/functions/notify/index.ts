@@ -99,6 +99,32 @@ Reply with a JSON array of strings only, e.g. ["Usually finishes workouts on tim
   await db.from("profiles").upsert({user_id: user, data: {...profile, facts: next, learnedAt: Date.now()}});
 }
 
+// Daily: rewrite the profile so it gets sharper over time instead of longer. Related facts are merged
+// into one more insightful fact that keeps the useful specifics; duplicates and outdated facts go.
+async function refineProfile(user: string) {
+  const {data: prof} = await db.from("profiles").select("data").eq("user_id", user).maybeSingle();
+  const profile = prof?.data || {}, facts: any[] = profile.facts || [];
+  const newSince = facts.filter(f => f.at > (profile.refinedAt || 0)).length;
+  if (facts.length < 8 || !newSince) return; // nothing worth reworking yet
+  const got = await gemini(`Here is what a task assistant has noted about a person, oldest first:
+${facts.map(f => "- " + f.text).join("\n")}
+
+Rewrite it into a sharper profile:
+- Merge related notes into one more insightful statement that keeps the useful specifics. Example: "Late on personal
+  project tasks" + "Late on house cleaning tasks" + "On time for meetings" becomes
+  "Puts off personal projects and cleaning, but reliable with commitments to other people".
+- Drop duplicates and anything a newer note contradicts (newer wins).
+- Keep skills, tools and experience levels as their own short notes.
+- Do not invent anything not supported by the notes. Third person, under 18 words each, 25 notes at most.
+Reply with a JSON array of strings only.`);
+  if (!Array.isArray(got)) return;
+  const refined = got.map((x: any) => String(x).trim().slice(0, 140)).filter(Boolean).slice(0, 25);
+  if (refined.length < Math.min(3, facts.length)) return; // looks wrong: keep what we had
+  const now = Date.now();
+  const next = refined.map(text => { const same = facts.find(f => f.text.toLowerCase() === text.toLowerCase()); return same || {id: crypto.randomUUID(), text, at: now, from: "refined"}; });
+  await db.from("profiles").upsert({user_id: user, data: {...profile, facts: next, refinedAt: now}});
+}
+
 async function labelTitles(items: {id: string; title: string; cat?: string}[], known: string[]): Promise<Record<string, string>> {
   if (!items.length) return {};
   const o = await gemini(`Sort each to-do item into a short life area: 1-2 lowercase words that would fit the sentence
@@ -185,6 +211,7 @@ Deno.serve(async (req) => {
   for (const o of owners || []) {
     const u = o.user_id;
     try { await learnFromWork(u, tzOf(u)); } catch (e) { console.error("learn", u, e); }
+    try { if (await once(u, "refine", localNow(tzOf(u)).date)) await refineProfile(u); } catch (e) { console.error("refine", u, e); }
     if (!byUser.has(u)) { try { if (await once(u, "struggles", localNow(tzOf(u)).date)) await struggles(u, tzOf(u)); } catch (e) { console.error("struggles", u, e); } }
   }
   for (const [user, subs] of byUser) {
