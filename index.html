@@ -513,6 +513,7 @@ body.modalOpen{overflow:hidden}
 .mailNav button{width:30px;height:30px;border-radius:50%;font-size:20px;line-height:1;color:var(--ink2)}
 .mailNav button:hover:not([disabled]){background:var(--soft)}.mailNav button[disabled]{opacity:.25;cursor:default}
 .mailNav + .x{margin-left:6px}
+#editor.overInbox{z-index:60}
 .inboxWrap{position:relative;width:min(860px,100%);display:flex;justify-content:center}
 .inboxWrap .sheet{position:relative;z-index:2}
 .stackArrow{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:80px;display:grid;place-items:center;color:#fff;opacity:.85;transition:opacity .15s}
@@ -1596,9 +1597,9 @@ function openEditor(id){
 }
 function closeEditor(){
   editingId = null;
-  $("#editor").hidden = true;
-  document.body.classList.remove("modalOpen");
-  render();
+  $("#editor").hidden = true; $("#editor").classList.remove("overInbox");
+  if (!Inbox.isOpen()) document.body.classList.remove("modalOpen"); // back to the schedule if it was opened from there
+  render(); if (Inbox.isOpen()) Inbox.render();
 }
 function autosize(el){ if (!el) return; el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; }
 function renderEditor(){
@@ -2364,7 +2365,7 @@ document.addEventListener("click", e => {
   if (act !== "delete") deleteArmed = false;
   switch (act){
     case "board": data.settings.board = a.dataset.board; save(); render(); break;
-    case "open": closeCal(); if (Inbox.isOpen()) Inbox.close(); openEditor(id); break;
+    case "open": closeCal(); $("#editor").classList.toggle("overInbox", Inbox.isOpen()); openEditor(id); break; // from the Inbox: preview on top, the schedule stays underneath
     case "calDay": openCalDay(a.dataset.day); break;
     case "dayNoDate": { const t = find(id), day = a.dataset.day; if (!t) break;
       change(`${t.title}: due date removed`, () => { t.due = ""; });
@@ -2485,7 +2486,7 @@ document.addEventListener("keydown", e => {
     return;
   }
   if (e.target.classList.contains("edTitle") && e.key === "Enter"){ e.preventDefault(); e.target.blur(); return; }
-  if (Inbox.isOpen() && !e.target.matches("input,textarea")){ if (e.key === "ArrowLeft") Inbox.act("mailPrev", document.body); if (e.key === "ArrowRight") Inbox.act("mailNext", document.body); }
+  if (Inbox.isOpen() && !editingId && !e.target.matches("input,textarea")){ if (e.key === "ArrowLeft") Inbox.act("mailPrev", document.body); if (e.key === "ArrowRight") Inbox.act("mailNext", document.body); }
   if (Lightbox.isOpen()){ if (e.key === "Escape") Lightbox.close(); if (e.key === "ArrowLeft") Lightbox.step(-1); if (e.key === "ArrowRight") Lightbox.step(1); return; }
   if (e.key === "Escape"){
     if (tourStep >= 0) return endTour();
@@ -2494,7 +2495,7 @@ document.addEventListener("keydown", e => {
     if (!$("#chat").hidden && !editingId) return closeChat();
     if (!$("#settings").hidden) return closeSettings();
     if (!$("#notifs").hidden) return closeNotifs();
-    if (Inbox.isOpen()) return Inbox.close();
+    if (Inbox.isOpen() && !editingId) return Inbox.close();
     if (editingId) return closeEditor();
   }
   // press "n" anywhere (when not typing) to jump to the task box
