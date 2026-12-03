@@ -526,7 +526,6 @@ body.modalOpen{overflow:hidden}
 @media (max-width:960px){ .stackArrow{display:none} }
 @media (max-width:760px){
   .sheet.inboxSheet{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding-bottom:calc(18px + env(safe-area-inset-bottom))}
-  .wkActs{bottom:calc(-18px - env(safe-area-inset-bottom));padding-bottom:calc(6px + env(safe-area-inset-bottom))}
 }
 .wk{margin-top:6px}
 .wkHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
@@ -564,11 +563,11 @@ body.modalOpen{overflow:hidden}
 .wkFree{padding:4px 12px;font-size:12px;font-weight:600;color:var(--faint)}
 .wkRefine{margin-top:16px}
 .wkRefineRow{display:flex;gap:8px;margin-top:8px}.wkRefineRow input{flex:1}
-.wkActs{display:flex;align-items:center;gap:8px;margin-top:18px;position:sticky;bottom:-22px;background:#fff;padding:12px 0 2px;z-index:2}
+.wkActs{display:flex;align-items:center;gap:8px;margin-top:20px}
 .wkDismiss{font-size:13px;font-weight:600;color:var(--muted)}.wkDismiss:hover{color:var(--ink2)}
 .wkBusy{font-size:14px;color:var(--muted);animation:pulse 1.4s infinite}
 .wkErr{color:var(--late);font-size:13px;margin:10px 0 0}
-@media (max-width:760px){ .wkGrid{display:none} .wkDays{display:flex} .wkActs{bottom:-20px} }
+@media (max-width:760px){ .wkGrid{display:none} .wkDays{display:flex} }
 .planTag{margin-left:8px;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.6);font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--ink2);white-space:nowrap}
 }
 .notifMsg{margin:4px 0 8px!important;color:var(--ink2)!important;font-size:13px}
@@ -1955,7 +1954,15 @@ const Inbox = (() => {
     </article>`;
   }
   // the Inbox is a little stack of mail: the front card is open, the rest peek out behind it
-  let pos = 0, enter = "";
+  let pos = 0, enter = "", glide = false;
+  // slow, smooth scroll to the bottom so it's clear more appeared below
+  function glideToBottom(el, done){
+    const from = el.scrollTop, to = el.scrollHeight - el.clientHeight;
+    if (to - from < 4){ done && done(); return; }
+    const t0 = performance.now(), dur = Math.min(900, 350 + (to - from) * 1.2);
+    const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.scrollTop = from + (to - from) * e; if (k < 1) requestAnimationFrame(step); else done && done(); };
+    requestAnimationFrame(step);
+  }
   function render(){
     const sh = $("#inboxSheet");
     if (pos >= items.length) pos = Math.max(0, items.length - 1);
@@ -1967,7 +1974,8 @@ const Inbox = (() => {
       ${it ? `<div class="mailFront ${enter}">${weekCard(it)}</div>`
         : `<div class="inboxEmpty"><b>All caught up.</b>Your weekly schedule arrives Sunday afternoon.</div>`}`;
     enter = "";
-    const f = $(".wkRefine", sh); if (f){ f.addEventListener("submit", e => { e.preventDefault(); const v = $("#wkFeedback").value.trim(); if (v) refine(f.dataset.id, v); }); setTimeout(() => $("#wkFeedback") && $("#wkFeedback").focus(), 50); }
+    const f = $(".wkRefine", sh); if (f){ f.addEventListener("submit", e => { e.preventDefault(); const v = $("#wkFeedback").value.trim(); if (v) refine(f.dataset.id, v); });
+      if (glide){ glide = false; glideToBottom(sh, () => $("#wkFeedback") && $("#wkFeedback").focus({preventScroll: true})); } }
   }
   function open(){ closePop(); pos = 0; render(); $("#inbox").hidden = false; document.body.classList.add("modalOpen"); if (Sync.signedIn()) load(); }
   function close(){ refining = null; err = ""; $("#inbox").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); }
@@ -2013,7 +2021,7 @@ const Inbox = (() => {
       if (name === "wkAccept") accept(id);
       if (name === "wkDismiss"){ const it = cur(id); setStatus(id, "dismissed");
         toast("Schedule dismissed", async () => { await Sync.client().from("inbox").update({status: "new"}).eq("id", id); if (it){ items.splice(pos, 0, it); dot(); } open(); }); }
-      if (name === "wkRefine"){ refining = refining === id ? null : id; err = ""; render(); }
+      if (name === "wkRefine"){ refining = refining === id ? null : id; err = ""; glide = !!refining; const top = $("#inboxSheet").scrollTop; render(); $("#inboxSheet").scrollTop = top; }
       if (name === "wkHint"){ const i = $("#wkFeedback"); i.value = a.dataset.text + (a.dataset.text.startsWith("I can't") ? ": " : ""); i.focus(); }
       if (name === "wkAnswer") refine(id, a.dataset.text);
       if (name === "mailNext" && pos < items.length - 1) flip(1, () => { pos++; refining = null; });
