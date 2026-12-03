@@ -1769,9 +1769,12 @@ $("#calModal").addEventListener("pointerdown", e => { if (e.target.id === "calMo
 
 /* ============ editor ============ */
 let editingId = null, deleteArmed = false, editMode = false;
+let edOpenedAt = 0;
+// the tap that opened a task also sends a click a moment later; don't let it land on a button in the task (like Get started)
+document.addEventListener("click", e => { if (Date.now() - edOpenedAt < 450 && e.target.closest && e.target.closest("#editor")){ e.preventDefault(); e.stopPropagation(); } }, true);
 function openEditor(id){
   if (!find(id)) return;
-  editingId = id; deleteArmed = false; editMode = false; closePop();
+  editingId = id; deleteArmed = false; editMode = false; closePop(); edOpenedAt = Date.now();
   renderEditor();
   $("#editor").hidden = false;
   document.body.classList.add("modalOpen");
