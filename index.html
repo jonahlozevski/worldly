@@ -780,6 +780,21 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 .tdNotes .title{font-size:17px}
 .tdIcons{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:10px}
 .tdIcons span{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;border-radius:16px;background:var(--soft);font-size:13px;font-weight:600;color:var(--ink2);text-align:center}
+.tdWeekPlan{background:var(--panel);border-radius:16px;padding:14px;box-shadow:0 6px 20px rgba(0,0,0,.08);display:flex;flex-direction:column;gap:12px}
+.tdWkHead{display:flex;align-items:center;gap:8px}.tdWkHead b{flex:1;font-size:15px}.tdTray svg{width:22px;height:22px;display:block}
+.tdWkGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.tdWkDay{background:var(--soft);border-radius:8px;min-height:62px;padding:5px 3px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.tdWkDay>span{font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:center}
+.tdWkDay .wkChip{padding:3px 4px;font-size:9px;border-radius:5px;font-style:normal}
+.tdWkBtns{display:flex;gap:6px}.tdWkBtns .btn{padding:7px 12px;font-size:12px;pointer-events:none}
+@media (max-width:560px){ /* phones: the day list, like the real Inbox on a phone */
+  .tdWkHead .srcTag{display:none}
+  .tdWkGrid{grid-template-columns:1fr;gap:4px}
+  .tdWkDay{flex-direction:row;align-items:center;gap:8px;min-height:0;padding:6px 8px}
+  .tdWkDay:not(:has(i)){display:none}
+  .tdWkDay>span{width:30px;text-align:left;font-size:10px}
+  .tdWkDay .wkChip{font-size:11px;padding:4px 8px}
+}
 .tdIcons span:first-child{background:#f3f1fd}
 .tdIcons i svg{width:36px;height:36px;display:block}
 .tdWeek{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding-top:30px}
@@ -2718,8 +2733,9 @@ const TOUR = [
   {t: "Tidy and switch views", b: "The broom sorts your notes by what's most urgent. The next button switches between board, list and calendar.", demo: "views"},
   {t: "Calendar", b: "Drag a task onto a day to give it a due date, or drag it to a new day to move it. Tap a day to see everything on it.", demo: "calendar"},
   {t: "Archive", b: "Done tasks can be archived. They stay in the Archive so you can look back at what you've finished, and restore any of them.", demo: "archive"},
-  {t: "Assistant", b: "Ask questions here, like what to do first. Soon it will also add tasks from your messages and keep a record of everything it does.", demo: "assistant"},
-  {t: "You're all set", b: "The example tasks are yours to edit or delete. You can replay this tour any time from Settings.", demo: "done"}
+  {t: "Weekly schedule", b: "Every Sunday afternoon your week is planned for you and waits in the Inbox. Accept it, refine it, or ask the assistant to plan any number of days.", demo: "week"},
+  {t: "Assistant", b: "Ask what to do first, tap Get Started on a task for a plan, or ask it to change your tasks. It always shows you the changes before making them.", demo: "assistant"},
+  {t: "You're all set", b: "Turn on Notifications to get your weekly schedule and reminders. You can replay this tour any time from Settings.", demo: "done"}
 ];
 const tourIso = n => { const d = new Date(); d.setDate(d.getDate() + n); return isoDate(d); };
 const TOUR_DEMOS = {
@@ -2740,9 +2756,11 @@ const TOUR_DEMOS = {
     return `<div class="tdWeek">${cells.map((c, i) => `<div class="calCell ${i === 5 ? "dropOver" : ""}"><span class="calNum">${7 + i}</span>${c.join("")}</div>`).join("")}<span class="calTask c-blue tdDragging"><span>Call Mom back</span></span></div>`; },
   archive: () => `<div class="tdArch">${["Return library books", "Renew license"].map((t, i) => `<div class="tdArchCard"><div class="cardTop"><span class="archWhen">${i ? "Nov 28" : "Dec 1"}</span><span class="spacer"></span><span class="archiveBtn">Restore</span></div><b>${t}</b></div>`).join("")}</div>`,
   assistant: () => `<div class="tdChat"><div class="tdChatHead"><b>Assistant</b><span class="statusDot" data-state="online"></span><span>Online</span></div>
-    <div class="msg event">Added "Book oil change" from a text message</div>
     <div class="msg user">What should I do first?</div>
-    <div class="msg ai">Start with Book oil change. It's due tomorrow and marked ASAP.</div></div>`,
+    <div class="msg ai">Start with <b class="tref c-red">Book oil change</b>. It's due tomorrow and marked ASAP.</div></div>`,
+  week: () => `<div class="tdWeekPlan"><div class="tdWkHead"><span class="tdTray"><svg viewBox="0 0 28 28">${INBOX_ICON}</svg></span><b>Weekly Schedule</b><span class="srcTag auto">Weekly Proposal</span></div>
+    <div class="tdWkGrid">${[["Mon", [["red", "Book oil change"]]], ["Tue", [["yellow", "Grocery budget"]]], ["Wed", []], ["Thu", [["green", "Leg day"], ["blue", "Call Mom"]]], ["Fri", [["yellow", "Return package"]]], ["Sat", []], ["Sun", []]].map(([d, ts]) => `<div class="tdWkDay"><span>${d}</span>${ts.map(([c, t]) => `<i class="wkChip c-${c}"><span>${t}</span></i>`).join("")}</div>`).join("")}</div>
+    <div class="tdWkBtns"><span class="btn primary">✓ Accept</span><span class="btn">Refine</span></div></div>`,
   done: () => `<div class="tdDone">${["red", "yellow", "green", "blue"].map((c, i) => `<span class="tdMini c-${c}" style="--r:${[-4, 3, -2, 4][i]}deg"><i></i></span>`).join("")}</div>`
 };
 let tourStep = -1, tourTimer = null;
