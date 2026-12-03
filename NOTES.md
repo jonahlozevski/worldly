@@ -67,3 +67,8 @@ against the current board when applied.
 - Table `devices` (id per browser in localStorage "worldly-device", label from user agent, last_seen).
 - notify prefs: weeklyDay/weeklyTime (default Sun 15:00), quiet {on,start,end}, snoozeUntil, overdue {on, repeat once|daily, scope all|asap, time}.
 - Settings has "Your stats" (computed in the app from finished tasks).
+
+## Themes
+Settings → Appearance: light / dark (soft slate) / black. `data.settings.theme`, synced; applied as
+`<html data-theme>`; theme overrides are the `:root[data-theme=...]` variable blocks at the top of the CSS.
+Stylesheet colors use variables (--panel, --inkRGB, --hiRGB, --onInk), so new CSS should too.
