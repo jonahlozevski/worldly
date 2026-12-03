@@ -535,6 +535,7 @@ body.modalOpen{overflow:hidden}
 .menuChev{width:16px;height:16px;fill:none;stroke:var(--faint);stroke-width:2}
 .setNav .setBack{display:flex;align-items:center;gap:4px;font-size:22px;font-weight:800;color:var(--ink);margin-left:-8px}
 .setBack svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4}
+.setBody.slideIn,.setBody.slideBack{pointer-events:none}
 .setBody.slideIn{animation:setIn .3s cubic-bezier(.2,.8,.2,1)}
 .setBody.slideBack{animation:setBack .3s cubic-bezier(.2,.8,.2,1)}
 @keyframes setIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
@@ -2130,7 +2131,7 @@ function openSettings(section){
 <div class="setMenu"><button class="menuRow" data-act="startTour"><span class="menuIcon">${NI.tour}</span><span class="menuLabel">Guided tour</span><span class="menuSub">Show</span></button></div>`;
   }
   sh.innerHTML = head + `<div class="setBody ${setAnim}">${body}</div>`;
-  setAnim = "";
+  settle(sh); setAnim = "";
   wireAccount();
   if (devList === null && setSection === "account") loadDevices();
   $("#settings").hidden = false;
@@ -2404,6 +2405,11 @@ function setTimePart(v, key = "time"){
 // one "label + time button" row whose picker opens underneath
 const timeRow = (label, key, dim) => `<div class="setLine ${dim ? "dim" : ""}"><div><h3>${label}</h3></div><button class="timeBtn ${timeOpen === key ? "on" : ""}" data-act="timeToggle" data-key="${key}">${fmtTime(nGet(key))}</button></div>${timeOpen === key && !dim ? timePicker(nGet(key), key) : ""}`;
 const pickRow = (key, opts) => `<div class="tRow optRow" style="grid-template-columns:repeat(${opts.length},1fr)">${opts.map(([v, l]) => `<button class="tChip ${String(nGet(key)) === String(v) ? "on" : ""}" data-act="optSet" data-key="${key}" data-val="${v}">${l}</button>`).join("")}</div>`;
+function settle(sh){ // after a page slides in, let it take touches again (and drop any stray focus)
+  if (!setAnim) return;
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  setTimeout(() => { const b = $(".setBody", sh); if (b) b.classList.remove("slideIn", "slideBack"); }, 320);
+}
 // shared pieces for the iPhone-style menus (Settings and Notifications on phones)
 const CHEV = '<svg class="menuChev" viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg>';
 const menuRow = (act, key, icon, label, sub, chev = true) => `<button class="menuRow" data-act="${act}" data-sec="${key}"><span class="menuIcon">${icon}</span><span class="menuLabel">${esc(label)}</span>${sub ? `<span class="menuSub">${esc(sub)}</span>` : ""}${chev ? CHEV : ""}</button>`;
@@ -2461,7 +2467,7 @@ async function openNotifs(msg = "", section){
       ${sub ? `<div class="setMenu">${menuRow("notifOpen", "test", NI.test, "Test notifications", "")}</div>` : ""}`;
   }
   sh.innerHTML = head + `<div class="setBody ${setAnim}">${body}</div>`;
-  setAnim = "";
+  settle(sh); setAnim = "";
   $("#notifs").hidden = false; document.body.classList.add("modalOpen");
 }
 function closeNotifs(){ timeOpen = false; notifSection = null; $("#notifs").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); }
