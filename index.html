@@ -502,6 +502,41 @@ body.modalOpen{overflow:hidden}
 .tChip{height:36px;border-radius:10px;font-size:14px;font-weight:600;color:var(--ink2);transition:background-color .15s,color .15s}
 .tChip:hover{background:#fff}
 .tChip.on{background:var(--ink);color:#fff}
+.inboxDot{position:absolute;top:9px;right:9px;width:9px;height:9px;border-radius:50%;background:#e6534b;box-shadow:0 0 0 2px #fff}
+#inboxBtn{position:relative}
+.inboxSheet{width:min(920px,100%)}
+.inboxEmpty{padding:50px 0 40px;text-align:center;color:var(--muted);font-size:14px}.inboxEmpty b{display:block;color:var(--ink2);font-size:18px;margin-bottom:6px}
+.wk{margin-top:8px}
+.wkHead h3{margin:0;font-size:18px}.wkRange{font-size:13px;font-weight:600;color:var(--muted)}
+.wkNote{margin:10px 0 0;font-size:14px;line-height:1.5;color:var(--ink2)}
+.wkQ{margin-top:14px;padding:14px;border-radius:14px;background:var(--soft)}.wkQ p{margin:0;font-weight:600}
+.wkDays{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:16px}
+.wkDay{background:var(--soft);border-radius:14px;padding:10px 8px;min-height:150px;display:flex;flex-direction:column;gap:8px}
+.wkDayHead{display:flex;align-items:baseline;justify-content:space-between;padding:0 2px}
+.wkDayHead b{font-size:12px;letter-spacing:.06em;text-transform:uppercase}.wkDayHead span{font-size:12px;font-weight:600;color:var(--muted)}
+.wkList{display:flex;flex-direction:column;gap:6px}
+.wkChip{display:block;text-align:left;padding:8px 9px;border-radius:10px;font-size:12.5px;font-weight:700;line-height:1.3;overflow-wrap:anywhere;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.05);transition:transform .15s}
+.wkChip:hover{transform:translateY(-1px)}
+.wkChip.c-red{background:var(--red)}.wkChip.c-yellow{background:var(--yellow)}.wkChip.c-green{background:var(--green)}.wkChip.c-blue{background:var(--blue)}
+.wkChip.suggest{background:#fff;box-shadow:inset 0 0 0 1.5px var(--soft2);font-weight:600;color:var(--ink2);font-style:italic}
+.wkLight{font-size:12px;color:var(--faint);padding:2px}
+.wkRefine{margin-top:14px}
+.wkRefineRow{display:flex;gap:8px;margin-top:8px}.wkRefineRow input{flex:1}
+.wkActs{display:flex;align-items:center;gap:8px;margin-top:16px;position:sticky;bottom:-24px;background:#fff;padding:12px 0 4px}
+.wkDismiss{font-size:13px;font-weight:600;color:var(--muted)}.wkDismiss:hover{color:var(--ink2)}
+.wkBusy{font-size:14px;color:var(--muted);animation:pulse 1.4s infinite}
+.wkErr{color:var(--late);font-size:13px;margin:10px 0 0}
+.planTag{margin-left:8px;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.6);font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--ink2);white-space:nowrap}
+@media (max-width:760px){
+  .wkDays{grid-template-columns:1fr;gap:6px}
+  .wkDay{min-height:0;flex-direction:row;align-items:flex-start;gap:10px;padding:10px}
+  .wkDayHead{flex-direction:column;align-items:flex-start;width:40px;flex:0 0 40px;padding-top:6px}
+  .wkList{flex:1}
+  .wkDay.light{opacity:.7;padding:8px 10px;align-items:center}
+  .wkDay.light .wkDayHead{flex-direction:row;gap:6px;width:auto;flex:0 0 74px;padding-top:0}
+  .wkDay:not(.light) .wkDayHead span{font-size:13px}
+  .wkActs{bottom:-20px}
+}
 .notifMsg{margin:4px 0 8px!important;color:var(--ink2)!important;font-size:13px}
 .setLine .btn.primary{background:var(--ink);color:#fff}
 .setLine.acct .setBtns{flex-wrap:nowrap}
@@ -669,6 +704,7 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
         <svg viewBox="0 0 28 28"><g transform="translate(1.6 .6)"><g transform="rotate(35 15 15)"><rect x="13.7" y="3" width="2.6" height="13" rx="1.3" fill="#b07a4a"/><path d="M10.5 15.5h9l2.5 9.5a1 1 0 01-1 1.2H9a1 1 0 01-1-1.2z" fill="#f5c842"/></g><path d="M7 1.5c.4 3.1 2.8 5.5 5.9 5.9-3.1.4-5.5 2.8-5.9 5.9-.4-3.1-2.8-5.5-5.9-5.9 3.1-.4 5.5-2.8 5.9-5.9z" fill="#9b8cf0"/></g></svg>
       </button>
       <button class="iconBtn" id="viewBtn" title="Switch to list" aria-label="Switch to list"></button>
+      <button class="iconBtn" id="inboxBtn" title="Inbox" aria-label="Open inbox"><svg viewBox="0 0 28 28"><path d="M5 15.5l2.6-8.2A2 2 0 019.5 6h9a2 2 0 011.9 1.3L23 15.5V21a2 2 0 01-2 2H7a2 2 0 01-2-2z" fill="#e8eaf6"/><path d="M5 15.5h5.2l1.3 2.5h5l1.3-2.5H23V21a2 2 0 01-2 2H7a2 2 0 01-2-2z" fill="#9b8cf0"/><path d="M5 15.5l2.6-8.2A2 2 0 019.5 6h9a2 2 0 011.9 1.3L23 15.5V21a2 2 0 01-2 2H7a2 2 0 01-2-2z" fill="none" stroke="#7d6ee0" stroke-width="1.6" stroke-linejoin="round"/></svg><i class="inboxDot" hidden></i></button>
       <button class="iconBtn" id="chatBtn" title="Assistant" aria-label="Open assistant"><svg viewBox="0 0 28 28"><defs><linearGradient id="aiG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5aa9e6"/><stop offset="1" stop-color="#9b8cf0"/></linearGradient></defs><path d="M14 3Q16.8 11.2 25 14Q16.8 16.8 14 25Q11.2 16.8 3 14Q11.2 11.2 14 3z" fill="url(#aiG)" stroke="url(#aiG)" stroke-width="2.2" stroke-linejoin="round"/><rect x="13.05" y="8.6" width="1.9" height="6.6" rx=".95" fill="#fff"/><circle cx="14" cy="18.2" r="1.15" fill="#fff"/></svg></button>
     </div>
   </header>
@@ -708,6 +744,7 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 </div></div>
 <input type="file" id="picInput" accept="image/*,.heic,.heif,.svg,application/pdf,.pdf" multiple hidden>
 <div class="lightbox" id="lightbox" hidden><img id="lbImg" alt=""><button class="lbX" data-act="lbClose" aria-label="Close">×</button><button class="lbNav prev" data-act="lbPrev" aria-label="Previous"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="lbNav next" data-act="lbNext" aria-label="Next"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
+<div class="modal" id="inbox" hidden><div class="sheet plain inboxSheet" id="inboxSheet" role="dialog" aria-modal="true" aria-label="Inbox"></div></div>
 <div class="modal" id="notifs" hidden><div class="sheet plain" id="notifSheet" role="dialog" aria-modal="true" aria-label="Notifications"></div></div>
 <div class="modal" id="settings" hidden><div class="sheet plain" id="settingsSheet" role="dialog" aria-modal="true" aria-label="Settings"></div></div>
 <div class="toast" id="toast" role="status"></div>
@@ -774,6 +811,8 @@ const BOARD_ICONS = {
   business: '<svg viewBox="0 0 24 24"><g transform="translate(0 1.5)"><path fill="#f0c987" d="M12 2C6.5 2 2 6 2 11c0 4.5 3.5 8 8 8h1.5a1.5 1.5 0 001.2-2.4 1.5 1.5 0 011.2-2.4H16c3.3 0 6-2.5 6-5.2C22 5.6 17.5 2 12 2z"/><circle cx="7" cy="11" r="1.7" fill="#e6534b"/><circle cx="10" cy="7" r="1.7" fill="#9b6bd8"/><circle cx="14.5" cy="7" r="1.7" fill="#4fae5f"/><circle cx="17.5" cy="11" r="1.7" fill="#4b8fe0"/></g></svg>'
 };
 const catSvg = k => CATS[k] ? `<svg viewBox="0 0 24 24" fill="currentColor">${CATS[k][1]}</svg>` : "";
+// where a task sits on the calendar: its planned day while it's open, otherwise its due date
+const calDayOf = t => (t.status === "open" && t.plan) ? t.plan : (t.due && t.due !== "asap" ? t.due : "");
 const dueN = t => t.due === "asap" ? -0.5 : dayDiff(t.due);
 const isLate = t => t.status === "open" && t.due && t.due !== "asap" && dayDiff(t.due) < 0;
 
@@ -802,6 +841,7 @@ function normTask(t){
     created: +t.created || Date.now(),
     doneAt: +t.doneAt || null,
     archivedAt: +t.archivedAt || null,
+    plan: /^\d{4}-\d{2}-\d{2}$/.test(t.plan || "") ? t.plan : "", // day picked in the weekly schedule
     due: (t.due === "asap" || /^\d{4}-\d{2}-\d{2}$/.test(t.due || "")) ? t.due : "",
     estimate: String(t.estimate || ""),
     cat: CATS[t.cat] ? t.cat : "",
@@ -1026,12 +1066,13 @@ const Sync = (() => {
     keepAuthOpen = keepAuthOpen || mode === "newpass";
     if (meta.uid !== user.id){ meta = {base: {}, dirtyAt: {}, ver: {}, chatBase: {}, lastPull: null, uid: user.id}; keep(); } // new account on this device: upload what's here, download the rest
     if (!keepAuthOpen){ $("#auth").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); }
-    markDirty(); setStatus("syncing"); setAiStatus("online");
+    markDirty(); setStatus("syncing"); setAiStatus("online"); setTimeout(() => Inbox.load(), 0);
     await pull(); await push();
     sb.channel("tasks-" + user.id)
       .on("postgres_changes", {event: "*", schema: "public", table: "tasks", filter: `user_id=eq.${user.id}`}, () => pull())
       .on("postgres_changes", {event: "*", schema: "public", table: "user_settings", filter: `user_id=eq.${user.id}`}, () => pull())
       .on("postgres_changes", {event: "*", schema: "public", table: "chat_messages", filter: `user_id=eq.${user.id}`}, () => pullChat())
+      .on("postgres_changes", {event: "*", schema: "public", table: "inbox", filter: `user_id=eq.${user.id}`}, () => Inbox.load())
       .subscribe();
   }
   function showAuth(){
@@ -1205,6 +1246,11 @@ function renderProgress(){
 }
 
 const CLIP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5l-8.2 8.2a5 5 0 01-7-7l8.5-8.5a3.3 3.3 0 014.7 4.7l-8.5 8.5a1.7 1.7 0 01-2.4-2.4l7.8-7.8"/></svg>';
+function planTag(t){ // e.g. "Mon" when the weekly schedule put this task on a day this week or next
+  if (!t.plan || t.status !== "open" || t.plan < todayIso()) return "";
+  const d = fromIso(t.plan), days = dayDiff(t.plan);
+  return `<span class="planTag" title="Planned for ${d.toLocaleDateString([], {weekday: "long", month: "short", day: "numeric"})}">${days === 0 ? "Today" : days === 1 ? "Tomorrow" : days < 7 ? d.toLocaleDateString([], {weekday: "short"}) : d.toLocaleDateString([], {month: "short", day: "numeric"})}</span>`;
+}
 function card(t){
   const d = dueInfo(t), subs = t.subtasks, done = subs.filter(s => s.done).length;
   const MAX = 4, shown = subs.slice(0, MAX);
@@ -1216,6 +1262,7 @@ function card(t){
         <div class="cardTop">
           ${isAll() ? `<span class="boardTag" title="${esc(data.settings.names[t.workspace])}">${BOARD_ICONS[t.workspace]}</span>` : ""}
           <button class="dueChip ${d ? d.cls : "empty"}" data-act="due" title="Set due date">DUE: <b>${d ? esc(d.text) : "MM/DD"}</b></button>
+          ${planTag(t)}
           <span class="spacer"></span>
           ${isDone ? `<button class="archiveBtn" data-act="archive" title="Move to archive">Archive</button>` : ""}
           <button class="check" data-act="done" title="${isDone ? "Mark not done" : "Mark done"}" aria-label="${isDone ? "Mark not done" : "Mark done"}">${CHECK_SVG}</button>
@@ -1303,7 +1350,7 @@ function renderCalView(){
   const total = Math.ceil((start + new Date(calV.y, calV.m + 1, 0).getDate()) / 7) * 7;
   const tasks = data.tasks.filter(t => inCur(t) && t.status !== "archived");
   const byDay = {};
-  tasks.filter(t => t.due && t.due !== "asap").forEach(t => (byDay[t.due] = byDay[t.due] || []).push(t));
+  tasks.forEach(t => { const d = calDayOf(t); if (d) (byDay[d] = byDay[d] || []).push(t); });
   const pill = t => `<button draggable="true" class="calTask c-${t.color} ${t.status === "done" ? "done" : ""}" data-act="open" data-id="${t.id}" title="${esc(t.title)}">${isAll() ? BOARD_ICONS[t.workspace] : ""}<span>${esc(t.title)}</span></button>`;
   let cells = "";
   for (let k = 0; k < total; k++){
@@ -1311,7 +1358,7 @@ function renderCalView(){
     const list = (byDay[iso] || []).sort(bySort);
     cells += `<div data-act="calDay" data-day="${iso}" class="calCell ${out ? "out" : ""} ${iso === todayIso() ? "now" : ""}"><span class="calNum">${day.getDate()}</span>${list.map(pill).join("")}</div>`;
   }
-  const loose = tasks.filter(t => t.status === "open" && (!t.due || t.due === "asap")).sort(bySort);
+  const loose = tasks.filter(t => t.status === "open" && !calDayOf(t)).sort(bySort);
   $("#calView").innerHTML = `
     <div class="bigCal">
       <button class="calEdge left" data-act="calViewMove" data-n="-1" aria-label="Previous month"><svg viewBox="0 0 24 48"><path d="M18 4L6 24l12 20"/></svg></button>
@@ -1379,7 +1426,7 @@ document.addEventListener("drop", e => {
   if (t) change(`${t.title} → due ${fromIso(day).toLocaleDateString([], {month: "short", day: "numeric"})}`, () => { t.due = day; });
 });
 function openCalDay(iso){
-  const ts = data.tasks.filter(t => inCur(t) && t.status !== "archived" && t.due === iso).sort(bySort);
+  const ts = data.tasks.filter(t => inCur(t) && t.status !== "archived" && calDayOf(t) === iso).sort(bySort);
   $("#calSheet").innerHTML = `<div class="dayList"><h3>${fromIso(iso).toLocaleDateString([], {weekday: "long", month: "long", day: "numeric"})}</h3>
     ${ts.map(t => `<div class="dayRow"><button class="calTask c-${t.color} ${t.status === "done" ? "done" : ""}" data-act="open" data-id="${t.id}">${isAll() ? BOARD_ICONS[t.workspace] : ""}<span>${esc(t.title)}</span></button><button class="dayNoDate" data-act="dayNoDate" data-id="${t.id}" data-day="${iso}">No date</button></div>`).join("") || '<p class="dayEmpty">Nothing due this day.</p>'}</div>`;
   closePop(); $("#calModal").hidden = false;
@@ -1783,6 +1830,92 @@ const Memory = (() => {
   async function decline(cat){ const d = (await load()) || {}; d.help = d.help || {}; d.help[cat] = {declined: Date.now()}; await save(d); }
   return {load, forget, decline, cached: () => cache};
 })();
+/* ============ inbox (weekly schedule) ============ */
+const Inbox = (() => {
+  let items = [], refining = null, busy = false, err = "";
+  const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+  async function load(){
+    if (!Sync.signedIn()) { items = []; return dot(); }
+    const {data: rows} = await Sync.client().from("inbox").select("id,kind,status,data,updated_at").eq("status", "new").order("created_at", {ascending: false}).limit(5);
+    // a schedule for a week that's already over isn't useful any more
+    items = (rows || []).filter(r => r.kind !== "week" || (r.data.dates || [])[6] >= todayIso());
+    dot(); if (!$("#inbox").hidden) render();
+  }
+  function dot(){ $(".inboxDot").hidden = !items.length; }
+  const taskChip = (x, i) => {
+    if (x.suggest) return `<span class="wkChip suggest" title="Suggested">+ ${esc(x.suggest)}</span>`;
+    const t = find(x.id); if (!t) return "";
+    return `<button class="wkChip c-${t.color}" data-act="open" data-id="${t.id}" title="${esc(label(t.color))}">${esc(t.title)}</button>`;
+  };
+  function weekCard(it){
+    const d = it.data, dates = d.dates || [];
+    const first = fromIso(dates[0]), last = fromIso(dates[6]);
+    const range = `${first.toLocaleDateString([], {month: "short", day: "numeric"})} – ${last.toLocaleDateString([], first.getMonth() === last.getMonth() ? {day: "numeric"} : {month: "short", day: "numeric"})}`;
+    const anyTasks = DAYS.some(k => (d.days[k] || []).length);
+    const q = d.question;
+    return `<article class="wk" data-id="${esc(it.id)}">
+      <header class="wkHead"><div><h3>Weekly Schedule</h3><span class="wkRange">${range}</span></div></header>
+      ${d.note ? `<p class="wkNote">${taskRefs(d.note)}</p>` : ""}
+      ${q ? `<div class="wkQ"><p>${esc(q.text)}</p><div class="aiOpts">${q.options.map(o => `<button class="aiOpt" data-act="wkAnswer" data-text="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>` : ""}
+      ${anyTasks ? `<div class="wkDays">${DAYS.map((k, i) => { const list = d.days[k] || [], day = fromIso(dates[i]);
+        return `<div class="wkDay ${list.length ? "" : "light"}"><div class="wkDayHead"><b>${day.toLocaleDateString([], {weekday: "short"})}</b><span>${day.getDate()}</span></div>
+          <div class="wkList">${list.length ? list.map(taskChip).join("") : '<span class="wkLight">Light day</span>'}</div></div>`; }).join("")}</div>` : ""}
+      ${refining === it.id ? `<form class="wkRefine" data-id="${esc(it.id)}">
+          <div class="aiOpts">${["Too much this week", "I can't do one of these", "Something's more urgent"].map(o => `<button type="button" class="aiOpt" data-act="wkHint" data-text="${esc(o)}">${esc(o)}</button>`).join("")}</div>
+          <div class="wkRefineRow"><input id="wkFeedback" placeholder="Tell the assistant what to change…" autocomplete="off"><button class="btn primary" type="submit">Update</button></div>
+        </form>` : ""}
+      ${err ? `<p class="wkErr">${esc(err)}</p>` : ""}
+      <footer class="wkActs">${busy ? '<span class="wkBusy">Updating your week…</span>' : `
+        ${anyTasks ? '<button class="btn primary" data-act="wkAccept">✓ Accept</button>' : ""}
+        ${q && !anyTasks ? "" : `<button class="btn" data-act="wkRefine">${refining === it.id ? "Cancel" : "Refine"}</button>`}
+        <span class="spacer"></span><button class="wkDismiss" data-act="wkDismiss">Dismiss</button>`}</footer>
+    </article>`;
+  }
+  function render(){
+    const sh = $("#inboxSheet");
+    sh.innerHTML = `<div class="edTop"><h2 style="margin:0;font-size:22px">Inbox</h2><button class="x" data-act="closeInbox" aria-label="Close">×</button></div>
+      ${items.length ? items.map(it => it.kind === "week" ? weekCard(it) : "").join("") : `<div class="inboxEmpty"><b>Nothing here right now.</b>Your weekly schedule arrives Sunday afternoon.</div>`}`;
+    const f = $(".wkRefine", sh); if (f){ f.addEventListener("submit", e => { e.preventDefault(); const v = $("#wkFeedback").value.trim(); if (v) refine(f.dataset.id, v); }); setTimeout(() => $("#wkFeedback") && $("#wkFeedback").focus(), 50); }
+  }
+  function open(){ closePop(); render(); $("#inbox").hidden = false; document.body.classList.add("modalOpen"); load(); }
+  function close(){ refining = null; err = ""; $("#inbox").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); }
+  const cur = id => items.find(x => x.id === id);
+  async function refine(id, feedback){
+    busy = true; err = ""; render();
+    const {data: d, error} = await Sync.client().functions.invoke("plan", {body: {mode: "refine", id, feedback}});
+    busy = false;
+    if (error || !d || !d.data){ err = "Couldn't update the schedule. Try again in a moment."; return render(); }
+    refining = null; const it = cur(id); if (it) it.data = d.data; render();
+  }
+  async function setStatus(id, status){
+    items = items.filter(x => x.id !== id); dot(); render();
+    await Sync.client().from("inbox").update({status}).eq("id", id);
+  }
+  function accept(id){
+    const it = cur(id); if (!it) return;
+    const d = it.data, shown = shownBoards()[0] || "home";
+    change("Week planned", () => {
+      DAYS.forEach((k, i) => (d.days[k] || []).forEach(x => {
+        if (x.id){ const t = find(x.id); if (t) t.plan = d.dates[i]; }
+        else if (x.suggest) data.tasks.push(normTask({title: x.suggest, workspace: shown, color: "green", plan: d.dates[i]}));
+      }));
+    }, {undo: false});
+    setStatus(id, "accepted"); close();
+  }
+  async function generate(){ // used by the temporary test button
+    const {error} = await Sync.client().functions.invoke("plan", {body: {mode: "new"}});
+    await load(); return !error;
+  }
+  return {load, open, close, render, generate, isOpen: () => !$("#inbox").hidden,
+    act(name, a){
+      const id = a.closest(".wk") && a.closest(".wk").dataset.id;
+      if (name === "wkAccept") accept(id);
+      if (name === "wkDismiss") setStatus(id, "dismissed");
+      if (name === "wkRefine"){ refining = refining === id ? null : id; err = ""; render(); }
+      if (name === "wkHint"){ const i = $("#wkFeedback"); i.value = a.dataset.text + (a.dataset.text.startsWith("I can't") ? ": " : ""); i.focus(); }
+      if (name === "wkAnswer") refine(id, a.dataset.text);
+    }};
+})();
 /* ============ notifications ============ */
 const VAPID_PUB = "BPu7hX_7qY0rXNp-bPAhXPDH38mwawqy22Dfvr1YrvdseKW7kA2DcbaVn1oJEUSILlpnDStfW7wmyIKnxNGMOjk";
 const Push = (() => {
@@ -1845,10 +1978,10 @@ async function openNotifs(msg = ""){
       <div class="setLine"><div><h3>Daily summary</h3><p>What's due today and overdue, once a day.</p></div>${sw("digest", n.digest)}</div>
       <div class="setLine ${n.digest ? "" : "dim"}"><div><h3>Send it at</h3></div><button class="timeBtn ${timeOpen ? "on" : ""}" data-act="timeToggle">${fmtTime(n.time)}</button></div>
       ${timeOpen && n.digest ? timePicker(n.time) : ""}
-      <div class="setLine"><div><h3>Sunday planning</h3><p>Sunday afternoon, an offer to help plan your week.</p></div>${sw("weekly", n.weekly)}</div>
+      <div class="setLine"><div><h3>Weekly schedule</h3><p>Sunday afternoon, your week planned and waiting in your Inbox.</p></div>${sw("weekly", n.weekly)}</div>
       <div class="setLine"><div><h3>Check-ins</h3><p>A nudge from the assistant when a kind of task keeps slipping.</p></div>${sw("checkins", n.checkins)}</div>
       ${sub ? '<div class="setLine"><div><h3>Test</h3><p>Send a notification to your devices now.</p></div><button class="btn" data-act="pushTest">Send</button></div>' : ""}
-      ${sub && Sync.email() === "jonah.lozevski@gmail.com" ? `<div class="setLine"><div><h3>Try each kind</h3><p>Temporary, only on your account.</p></div><div class="setBtns"><button class="btn" data-act="pushKind" data-kind="digest">Summary</button><button class="btn" data-act="pushKind" data-kind="weekly">Sunday</button><button class="btn" data-act="pushKind" data-kind="checkin">Check-in</button></div></div>` : ""}
+      ${sub && Sync.email() === "jonah.lozevski@gmail.com" ? `<div class="setLine"><div><h3>Try each kind</h3><p>Temporary, only on your account.</p></div><div class="setBtns"><button class="btn" data-act="pushKind" data-kind="digest">Summary</button><button class="btn" data-act="pushKind" data-kind="weekly">Weekly</button><button class="btn" data-act="pushKind" data-kind="checkin">Check-in</button></div></div>` : ""}
     </div>`;
   $("#notifs").hidden = false; document.body.classList.add("modalOpen");
 }
@@ -1985,6 +2118,7 @@ $("#chatForm").addEventListener("submit", e => {
   const i = $("#chatInput"), q = i.value.trim(); if (!q) return;
   i.value = ""; sendChat(q);
 });
+$("#inboxBtn").addEventListener("click", () => Inbox.open());
 $("#chatBtn").addEventListener("click", () => $("#chat").hidden ? openChat() : closeChat());
 
 /* ============ guided tour ============ */
@@ -2094,7 +2228,7 @@ document.addEventListener("click", e => {
   if (act !== "delete") deleteArmed = false;
   switch (act){
     case "board": data.settings.board = a.dataset.board; save(); render(); break;
-    case "open": closeCal(); openEditor(id); break;
+    case "open": closeCal(); if (Inbox.isOpen()) Inbox.close(); openEditor(id); break;
     case "calDay": openCalDay(a.dataset.day); break;
     case "dayNoDate": { const t = find(id), day = a.dataset.day; if (!t) break;
       change(`${t.title}: due date removed`, () => { t.due = ""; });
@@ -2147,6 +2281,8 @@ document.addEventListener("click", e => {
     case "settings": openSettings(); break;
     case "signOut": Sync.signOut(); break;
     case "notifs": openNotifs(); break;
+    case "closeInbox": Inbox.close(); break;
+    case "wkAccept": case "wkDismiss": case "wkRefine": case "wkHint": case "wkAnswer": Inbox.act(a.dataset.act, a); break;
     case "closeNotifs": closeNotifs(); break;
     case "timeToggle": timeOpen = !timeOpen; openNotifs(); break;
     case "timeSet": setTimePart(a.dataset.val); openNotifs(); break;
@@ -2220,6 +2356,7 @@ document.addEventListener("keydown", e => {
     if (!$("#chat").hidden && !editingId) return closeChat();
     if (!$("#settings").hidden) return closeSettings();
     if (!$("#notifs").hidden) return closeNotifs();
+    if (Inbox.isOpen()) return Inbox.close();
     if (editingId) return closeEditor();
   }
   // press "n" anywhere (when not typing) to jump to the task box
@@ -2325,6 +2462,7 @@ lastW = $("#board").clientWidth;
 if (migratedNotice) toast(`Brought over ${data.tasks.length} tasks from your old board`);
 Sync.init();
 Lightbox.init();
+if (new URLSearchParams(location.search).has("inbox")){ history.replaceState(null, "", location.pathname); setTimeout(() => Inbox.open(), 300); } // opened from the weekly schedule notification
 if (new URLSearchParams(location.search).has("chat")){ history.replaceState(null, "", location.pathname); setTimeout(openChat, 300); } // opened from a notification
 $("#picInput").addEventListener("change", e => { const t = find(e.target.dataset.id); if (t) Pics.add(t, [...e.target.files]); e.target.value = ""; });
 /* Updates: check for a new version whenever the app comes back to the screen. When one has
@@ -2338,7 +2476,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:"){
   let hadController = !!navigator.serviceWorker.controller, reloading = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (!hadController){ hadController = true; return; } // first install, not an update
-    const busy = () => !$("#editor").hidden || !$("#settings").hidden || !$("#notifs").hidden || !$("#auth").hidden || document.activeElement?.matches("input,textarea");
+    const busy = () => !$("#editor").hidden || !$("#settings").hidden || !$("#notifs").hidden || !$("#inbox").hidden || !$("#auth").hidden || document.activeElement?.matches("input,textarea");
     const go = () => { if (!reloading){ reloading = true; location.reload(); } };
     if (!busy()) return go();
     // something is open: reload as soon as it's closed, or when the app is put away

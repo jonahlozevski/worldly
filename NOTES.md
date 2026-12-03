@@ -45,3 +45,10 @@ tasks. Per-device only: current board/view and layout.
   IMPORTANT: deploy notify with `--no-verify-jwt` (the scheduler has no login; the function checks x-cron-secret itself).
 - `profiles`: facts the assistant learned from chats and (daily, from finished tasks) from work — max 60, refined daily by the AI (merges related facts, drops duplicates/outdated, ≤25), removable in Settings; late counts per life area; `kinds` = AI label per late task.
 - New tables need `grant ... to service_role` here (auto-grants are off).
+
+## Weekly schedule + Inbox
+Sunday 3pm (user tz) `notify` calls function `plan` (deploy with --no-verify-jwt) which builds next Mon–Sun from open
+tasks + profile `rules` (learned planning preferences, max 15) + facts, and stores it in table `inbox` (kind "week").
+Push "Weekly Schedule — Your week is ready." opens ./?inbox=1. Inbox icon (top bar) has a red dot when items wait.
+Accept sets each task's `plan` (YYYY-MM-DD): shown as a day tag on the card and used by the calendar while open.
+Refine sends feedback to `plan` {mode:"refine"}; first schedule may ask one capacity question instead.

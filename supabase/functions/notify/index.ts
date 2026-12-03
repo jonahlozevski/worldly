@@ -191,9 +191,11 @@ async function weekly(user: string, subs: Sub[], force = false) {
   const now = localNow(subs[0].tz || "UTC");
   if (!force && (now.weekday !== 0 || now.minutes < 15 * 60 || now.minutes >= 15 * 60 + 15)) return; // Sunday 3:00 pm
   if (!force && !(await once(user, "weekly", now.date))) return;
-  const text = "It's Sunday. Want help planning your week?";
-  await chatSay(user, text, ["Yes, let's plan", "Not this week"], {weekly: now.date});
-  await sendTo(subs, {title: "Plan your week", body: "Want help laying out the week ahead?", url: "./?chat=1", tag: "weekly"});
+  // build the schedule now and put it in their Inbox, then let them know it's there
+  const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/plan`, {method: "POST",
+    headers: {"Content-Type": "application/json", "x-cron-secret": Deno.env.get("CRON_SECRET")!}, body: JSON.stringify({user, mode: "new"})});
+  if (!r.ok) { console.error("plan failed", await r.text()); return; }
+  await sendTo(subs, {title: "Weekly Schedule", body: "Your week is ready.", url: "./?inbox=1", tag: "weekly"});
 }
 
 Deno.serve(async (req) => {
