@@ -1,0 +1,1767 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Jonah's Task Board</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Task Board">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap">
+<style>
+:root{
+  --ink:#19191e; --ink2:#4a4a52; --muted:#8a8a93; --faint:#b4b4bb; --line:#ececef;
+  --bg:#ffffff; --soft:#f5f5f7; --soft2:#ededf1;
+  --red:#f6d3d0;    --red-ink:#d0574c;
+  --yellow:#fff0a8; --yellow-ink:#c9a21c;
+  --green:#dff3df;  --green-ink:#4f9e5c;
+  --blue:#dbe8fb;   --blue-ink:#4b8fe0;
+  --grey:#ececef;   --grey-ink:#9a9aa1;
+  --late:#d93131;
+  --cardW:260px; --cardH:250px;
+  --radius:18px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body,button,input,textarea,select{font-family:"General Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+[hidden]{display:none!important}
+body.modalOpen{overflow:hidden}
+
+.wrap{max-width:1220px;margin:0 auto;padding:max(3.5vh,20px) 48px 40px}
+
+/* ---------- header ---------- */
+.top{display:flex;align-items:center;gap:18px;margin-bottom:18px}
+.capture{flex:1;min-width:0;display:flex;align-items:center}
+.capture input{width:100%;border:0;outline:0;background:transparent;font-size:30px;font-weight:400;padding:10px 0;color:var(--ink)}
+.capture input::placeholder{color:#9a9aa1}
+.controls{display:flex;align-items:center;gap:14px;flex-shrink:0}
+.addToggle{display:none;place-items:center;width:48px;height:48px;margin-left:-8px;color:var(--ink);transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+.addToggle svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:butt}
+.addToggle:active{transform:scale(.9)}
+.top.adding .addToggle{transform:rotate(90deg)}
+.iconBtn{width:48px;height:48px;border-radius:14px;background:none;box-shadow:none;display:grid;place-items:center;transition:transform .15s,background .15s}
+.iconBtn:hover{transform:scale(1.08)}
+.iconBtn:active{transform:none}
+.iconBtn:focus{outline:none}
+.iconBtn:focus-visible{outline:none;background:var(--soft)}
+.iconBtn svg{width:32px;height:32px}
+
+/* board tabs */
+.tabs{display:flex;gap:6px;margin-bottom:18px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{display:flex;align-items:center;gap:6px;padding:4px 0;margin-right:18px;color:var(--faint);font-size:14px;font-weight:600;white-space:nowrap}
+.tab:hover{color:var(--ink2)}
+.tab svg{width:20px;height:20px;flex:0 0 20px;transition:filter .15s,opacity .15s}
+.tab:not(.on) svg{filter:grayscale(1);opacity:.45}
+.tab.on{color:var(--ink)}
+.tab .count{font-size:11px;font-weight:700;min-width:20px;height:20px;padding:0 6px;border-radius:10px;display:grid;place-items:center;background:rgba(0,0,0,.06)}
+.tab.on .count{background:rgba(255,255,255,.18)}
+.tab .lateDot{width:7px;height:7px;border-radius:50%;background:var(--late)}
+
+/* progress strip */
+.tabRow{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px}
+.tabRow .tabs{margin-bottom:0}
+.archLink{font-size:14px;font-weight:600;color:var(--faint);white-space:nowrap}
+.archLink:hover{color:var(--ink2)}
+.archLink.on{color:var(--ink)}
+.archGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:30px 24px;padding-top:14px}
+.archGrid .slot{position:relative;width:100%;height:220px;touch-action:auto}
+.archGrid .face{background:var(--grey)!important}
+.archGrid .title{text-decoration:line-through;text-decoration-thickness:2px;color:rgba(25,25,30,.45)}
+.archGrid .catMark{color:var(--ink)!important;opacity:.05!important}
+.archWhen{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(25,25,30,.4)}
+.progress:empty{display:none}
+.progress{display:flex;align-items:center;gap:14px;margin:-10px 0 18px;font-size:12px;color:var(--faint)}
+.progress .stat{display:flex;align-items:center;gap:7px;font-weight:600;color:var(--ink2)}
+.progress .stat b{font-size:15px;color:var(--ink)}
+.progress .tick{width:20px;height:20px;border-radius:50%;background:var(--green);color:var(--green-ink);display:grid;place-items:center;font-size:12px;font-weight:700}
+.progress .chips{display:flex;gap:6px;flex-wrap:wrap}
+.progress .chip{padding:4px 10px;border-radius:999px;background:var(--grey);color:var(--grey-ink);font-size:12px;font-weight:600;text-decoration:line-through;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.progress .lateStat{color:var(--late);font-weight:600}
+.progress .week{display:flex;gap:5px;align-items:center}
+.progress .week i{display:grid;place-items:center;width:22px;height:22px;border-radius:7px;background:var(--soft);color:var(--faint);font-size:10px;font-weight:700;font-style:normal}
+.progress .week i.has{background:var(--green);color:var(--green-ink)}
+.progress .week i.today{box-shadow:inset 0 0 0 2px var(--soft2)}
+.progress .week i.has.today{box-shadow:inset 0 0 0 2px var(--green-ink)}
+
+/* ---------- board ---------- */
+.board{position:relative;min-height:540px}
+.slot{position:absolute;width:var(--cardW);height:var(--cardH);touch-action:none;user-select:none;-webkit-user-select:none}
+.slot.dragging{cursor:grabbing}
+.slot.dragging .card{transform:rotate(-1.2deg) scale(1.03);box-shadow:0 18px 40px rgba(0,0,0,.16)}
+.slot.settle{transition:left .35s cubic-bezier(.2,.8,.2,1),top .35s cubic-bezier(.2,.8,.2,1)}
+.board.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:40px 26px;padding-top:14px}
+.board.grid .slot{position:relative;width:auto;touch-action:auto}
+.board.stack{display:flex;flex-direction:column;gap:22px;min-height:0;padding-top:10px}
+.board.stack .slot{position:relative;left:auto!important;top:auto!important;width:100%;height:auto;touch-action:auto}
+.board.stack .card,.board.stack .flip{height:auto}
+.board.stack .front{min-height:140px}
+
+.card{position:relative;width:100%;height:100%;perspective:1200px;cursor:pointer;transition:transform .15s,box-shadow .15s;border-radius:var(--radius)}
+.flip{position:relative;width:100%;height:100%;transition:transform .5s cubic-bezier(.3,.7,.2,1);transform-style:preserve-3d}
+.card.flipped .flip{transform:rotateY(180deg)}
+.face{border-radius:var(--radius);padding:22px 22px 20px;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);overflow:hidden}
+.front{position:relative;height:100%;display:flex;flex-direction:column}
+.back{position:absolute;inset:0;transform:rotateY(180deg);display:flex;flex-direction:column;gap:6px}
+.c-red .face,.c-red.sheet{background:var(--red)}
+.c-yellow .face,.c-yellow.sheet{background:var(--yellow)}
+.c-green .face,.c-green.sheet{background:var(--green)}
+.c-blue .face,.c-blue.sheet{background:var(--blue)}
+
+.pin{position:absolute;top:-10px;left:50%;transform:translateX(-50%);width:18px;height:24px;z-index:5;pointer-events:none}
+.card.flipped .pin{display:none}
+.pin:before{content:"";position:absolute;left:2px;top:0;width:15px;height:15px;border-radius:50%;background:#e6534b;box-shadow:inset -2px -2px 0 rgba(0,0,0,.12),0 2px 4px rgba(0,0,0,.2)}
+.pin:after{content:"";position:absolute;left:8.5px;top:12px;width:2px;height:10px;background:#8a8a8a;border-radius:1px}
+.board.stack .pin{display:none}
+
+.cardTop{display:flex;align-items:center;gap:6px;margin-bottom:12px;min-height:28px}
+.spacer{flex:1}
+.dueChip{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(25,25,30,.45);white-space:nowrap}
+.dueChip b{font-weight:700;color:rgba(25,25,30,.6)}
+.dueChip.empty b{color:rgba(25,25,30,.3)}
+.dueChip:hover b{color:var(--ink)}
+.dueChip.today b{color:var(--ink)}
+.dueChip.late,.dueChip.late b{color:var(--late)}
+.estimate{font-size:11px;font-weight:600;color:rgba(25,25,30,.45);white-space:nowrap}
+
+.dot,.check:not(.isDone .check){opacity:0;transition:opacity .15s}
+.card:hover .dot,.card:hover .check{opacity:1}
+@media (hover:none){.dot,.check{opacity:1}}
+.dot{width:26px;height:26px;border-radius:50%;display:grid;place-items:center}
+.dot:hover{background:rgba(255,255,255,.6)}
+.dot i{width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.c-red .dot i{background:var(--red-ink)} .c-yellow .dot i{background:var(--yellow-ink)} .c-green .dot i{background:var(--green-ink)} .c-blue .dot i{background:var(--blue-ink)}
+.check{width:28px;height:28px;border-radius:50%;border:2px solid rgba(25,25,30,.22);display:grid;place-items:center;color:transparent;transition:all .15s}
+.check:hover{border-color:rgba(25,25,30,.5);color:rgba(25,25,30,.4)}
+.check svg{width:14px;height:14px}
+.isDone .check{background:var(--ink);border-color:var(--ink);color:#fff}
+.archiveBtn{display:inline-flex;align-items:center;justify-content:center;line-height:1;height:28px;padding:0 10px;border-radius:14px;background:rgba(255,255,255,.7);font-size:11px;font-weight:700;color:var(--ink2)}
+.archiveBtn:hover{background:#fff}
+
+.title{margin:0;font-size:19px;line-height:1.3;font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.isDone .title{text-decoration:line-through;text-decoration-thickness:2px;color:rgba(25,25,30,.45)}
+.isDone .face{background:var(--grey)!important}
+.next{margin:8px 0 0;font-size:13px;font-weight:600;color:rgba(25,25,30,.6);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.next b{color:var(--ink2)}
+.prog{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:11px;font-weight:700;color:rgba(25,25,30,.5)}
+.bar{flex:1;height:5px;border-radius:3px;background:rgba(25,25,30,.08);overflow:hidden}
+.bar i{display:block;height:100%;background:rgba(25,25,30,.45);border-radius:3px;transition:width .3s}
+.subs{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:7px;min-height:0;overflow:hidden}
+.subs li{display:flex;align-items:flex-start;gap:8px;font-size:13.5px;line-height:1.35;font-weight:600}
+.subs li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.subs li.done span{text-decoration:line-through;color:rgba(25,25,30,.4)}
+.subs .more{font-size:12px;color:rgba(25,25,30,.45);padding-left:26px}
+.subCheck{flex:0 0 18px;width:18px;height:18px;margin-top:1px;border-radius:5px;border:2px solid rgba(25,25,30,.25);display:grid;place-items:center;background:rgba(255,255,255,.35)}
+.subCheck:hover{border-color:rgba(25,25,30,.55)}
+.done>.subCheck{background:rgba(25,25,30,.6);border-color:transparent}
+.done>.subCheck:after{content:"";width:7px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+
+.catMark{position:absolute;right:-14px;bottom:-16px;width:130px;height:130px;pointer-events:none;opacity:.09;color:var(--ink)}
+.c-red .catMark{color:#b3261e;opacity:.08}.c-yellow .catMark{color:#8a6d00;opacity:.08}.c-green .catMark{color:#1e6b2c;opacity:.08}.c-blue .catMark{color:#1d4f9a;opacity:.08}
+.isDone .catMark{color:var(--ink)!important;opacity:.05!important}
+.catMark svg{width:100%;height:100%}
+.cats{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
+.catBtn{width:100%;aspect-ratio:1;border-radius:12px;background:rgba(255,255,255,.5);display:grid;place-items:center;color:rgba(25,25,30,.45)}
+.catBtn svg{width:20px;height:20px}
+.catBtn:hover{background:rgba(255,255,255,.85);color:var(--ink)}
+.catBtn.on{background:#fff;color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.corner{position:absolute;right:0;bottom:0;width:38px;height:38px;border-bottom-right-radius:var(--radius);background:linear-gradient(135deg,transparent 50%,rgba(25,25,30,.07) 50%);opacity:.7;transition:opacity .15s,width .15s,height .15s}
+.card:hover .corner{opacity:1}
+.corner:hover{width:46px;height:46px;background:linear-gradient(135deg,transparent 50%,rgba(25,25,30,.13) 50%)}
+.back label{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(25,25,30,.45)}
+.back input,.back textarea{width:100%;border:0;outline:0;background:rgba(255,255,255,.45);border-radius:10px;padding:8px 10px;font-size:14px;font-weight:600;line-height:1.4}
+.back textarea{flex:1;resize:none;margin-bottom:22px;background:transparent!important;padding:0}
+.back input:focus,.back textarea:focus{background:rgba(255,255,255,.75)}
+
+.boardEmpty{padding:80px 0;text-align:center;color:var(--muted);font-size:15px}
+.board.grid .boardEmpty{grid-column:1/-1}
+.boardEmpty{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);padding:0!important;width:max-content;max-width:calc(100vw - 32px);pointer-events:none}
+@media (min-width:761px){ body.chatOpen .boardEmpty{left:calc(50% - 200px)} }
+#listView{padding-top:16px}
+.boardTag{margin-right:2px}
+.boardTag svg{width:15px;height:15px;display:block}
+#calView{padding-top:2px}
+.bigCalHead{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0 14px;position:relative;min-height:36px}
+.bigCalHead b{font-size:26px;letter-spacing:-.01em;text-align:center}
+.bigCalHead>button[data-act=calViewMove]{width:34px;height:34px;border-radius:50%;font-size:24px;color:var(--ink2)}
+.bigCalHead>button[data-act=calViewMove]:hover{background:var(--soft)}
+.calBackToday{position:absolute;left:calc(50% + 150px);font-size:12px;font-weight:600;color:var(--muted);padding:6px 10px;border-radius:9px;background:var(--soft)}
+.calEdge{position:fixed;top:50%;transform:translateY(-50%);z-index:5;width:40px;height:96px;border-radius:18px;display:grid;place-items:center;color:#c4c4cc;transition:color .15s,background .15s}
+.calEdge:hover{color:var(--ink);background:var(--soft)}
+.calEdge svg{width:22px;height:44px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.calEdge.left{left:max(4px,calc((100vw - 1220px) / 2 - 40px))}
+.calEdge.right{right:max(4px,calc((100vw - 1220px) / 2 - 40px))}
+@media (min-width:761px){ body.chatOpen .calEdge.right{right:404px} body.chatOpen .calEdge.left{left:4px} }
+@media (max-width:760px){ .calEdge{width:30px;height:64px} .calEdge svg{width:14px;height:28px} .calEdge.left{left:0} .calEdge.right{right:0} }
+.bigCalDays{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;margin-bottom:4px}
+.bigCalDays i{font-style:normal;font-size:11px;font-weight:700;color:var(--faint);padding:2px 0}
+.bigCalGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.calCell{position:relative;min-height:var(--cellH,100px);border-radius:12px;background:var(--soft);padding:5px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.calCell.out{background:#fafafb}
+.calNum{position:absolute;top:7px;right:9px;font-size:12px;font-weight:700;line-height:1;color:var(--ink2)}
+.calCell .calTask:first-of-type{width:calc(100% - 22px)}
+.calCell.out .calNum{color:#cfcfd5;font-weight:500}
+.calCell.now .calNum{color:var(--late)}
+.calCell.now{box-shadow:inset 0 0 0 2px #f3c7c3}
+.calTask{display:flex;align-items:center;gap:5px;width:100%;height:var(--pillH,20px);flex:0 0 var(--pillH,20px);text-align:left;padding:0 7px;border-radius:6px;font-size:12px;font-weight:600;line-height:1;min-width:0}
+.calTask span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calTask svg{width:12px;height:12px;flex:0 0 12px}
+.calTask.c-red{background:var(--red)}.calTask.c-yellow{background:var(--yellow)}.calTask.c-green{background:var(--green)}.calTask.c-blue{background:var(--blue)}
+.calTask:hover{filter:brightness(.97)}
+.calTask.done{background:var(--grey)!important;color:var(--faint)}
+.calTask.done span{text-decoration:line-through}
+.calCell.out .calTask{opacity:.55}
+.calLoose{margin-top:26px}
+.calTask[hidden]{display:none}
+.calCell.roomy .calTask{font-size:13.5px;padding:0 9px;border-radius:8px}
+.calCell.roomy .calTask svg{width:14px;height:14px;flex-basis:14px}
+.calCell.dropOver{box-shadow:inset 0 0 0 2px var(--ink);background:#ececf0}
+#calView .calTask{cursor:grab}
+#calView .calTask:active{cursor:grabbing}
+.calTask:focus{outline:none}
+.calLoose.dropOver{border-radius:12px;box-shadow:0 0 0 2px var(--ink);background:var(--soft)}
+.calLooseHint{font-weight:500;text-transform:none;letter-spacing:0;color:var(--faint);margin-left:8px}
+.calMore{height:var(--pillH,20px);flex:0 0 var(--pillH,20px);width:100%;border-radius:6px;font-size:11.5px;font-weight:700;color:var(--ink2);background:rgba(25,25,30,.06);text-align:left;padding:0 7px}
+.calMore:hover{background:rgba(25,25,30,.1)}
+.dayList{display:flex;flex-direction:column;gap:6px}
+.dayRow{position:relative}
+.dayNoDate{position:absolute;right:8px;top:50%;transform:translateY(-50%);opacity:0;padding:6px 12px;border-radius:8px;background:rgba(255,255,255,.85);font-size:12.5px;font-weight:700;color:var(--ink2);transition:opacity .12s}
+.dayRow:hover .dayNoDate{opacity:1}
+.dayNoDate:hover{background:#fff;color:var(--late)}
+@media (hover:none){.dayNoDate{opacity:1}}
+.calCell{cursor:pointer}
+.calCell:hover{background:#ececf0}
+.calCell.out:hover{background:#f3f3f5}
+.dayEmpty{margin:0;color:var(--faint);font-size:14px}
+.dayList h3{margin:0 0 8px;font-size:19px}
+.dayList .calTask{height:36px;flex:none;font-size:14px;padding:0 12px;border-radius:10px}
+.calLoose h3{margin:0 0 12px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+.calLooseList{display:flex;flex-wrap:wrap;gap:10px;min-height:34px}
+.calLooseEmpty{display:flex;align-items:center;height:34px;font-size:13.5px;color:var(--faint)}
+.calLooseList .calTask{width:auto;max-width:280px;height:34px;flex:none;font-size:13.5px;padding:0 14px;gap:7px;border-radius:10px}
+.calInline{display:none}
+@media (max-width:760px){
+  .calEdge{display:none!important}
+  .calInline{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;font-size:26px;color:var(--ink2)}
+  .calInline:active{background:var(--soft)}
+  .bigCalHead b{font-size:21px}
+  .bigCalGrid{gap:4px}
+  .calCell{min-height:var(--cellH,54px);padding:22px 6px 5px;border-radius:10px;flex-direction:row;flex-wrap:wrap;align-content:flex-start;gap:4px}
+  .calNum{top:6px;right:7px}
+  .calCell .calTask,.calCell .calTask:first-of-type{width:9px;height:9px;flex:0 0 9px;padding:0;border-radius:50%;gap:0}
+  .calCell .calTask span,.calCell .calTask svg{display:none}
+  .calCell .calTask.c-red{background:var(--red-ink)} .calCell .calTask.c-yellow{background:var(--yellow-ink)} .calCell .calTask.c-green{background:var(--green-ink)} .calCell .calTask.c-blue{background:var(--blue-ink)}
+  .calCell .calTask.done{background:var(--grey-ink)!important;opacity:.6}
+  .calCell .calMore{display:none}
+}
+.boardEmpty b{display:block;color:var(--ink2);font-size:20px;margin-bottom:6px}
+
+/* ---------- list view ---------- */
+.list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:30px;align-items:start}
+.col h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+.col h3 i{width:10px;height:10px;border-radius:50%}
+.col h3 em{font-style:normal;color:var(--faint)}
+.row{display:flex;align-items:center;gap:12px;padding:9px 8px 9px 0;border-radius:10px;cursor:pointer}
+.row:hover{background:var(--soft)}
+.row .stripe{flex:0 0 5px;align-self:stretch;min-height:22px;border-radius:3px}
+.row .rt{flex:1;min-width:0}
+.row .rt b{display:block;font-size:15px;font-weight:500;overflow-wrap:anywhere}
+.row .rt small{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--muted)}
+.row .rt small .lateTxt{color:var(--late)}
+.rowSubs{list-style:none;margin:6px 0 2px;padding:0;display:flex;flex-direction:column;gap:5px}
+.rowSubs li{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:500;color:var(--ink2)}
+.rowSubs li span{overflow-wrap:anywhere}
+.rowSubs li:before{content:"";flex:0 0 4px;height:4px;border-radius:50%;background:var(--faint)}
+.rowSubs li.done span{text-decoration:line-through;color:var(--faint)}
+.row.done .rt b,.row.archived .rt b{text-decoration:line-through;color:var(--faint)}
+.row .mini{opacity:0;font-size:11px;font-weight:700;padding:5px 9px;border-radius:12px;background:var(--soft2);color:var(--ink2)}
+.row:hover .mini{opacity:1}
+.s-red{background:var(--red)} .s-yellow{background:var(--yellow)} .s-green{background:var(--green)} .s-blue{background:var(--blue)} .s-grey{background:var(--grey)}
+.d-red{background:var(--red-ink)} .d-yellow{background:var(--yellow-ink)} .d-green{background:var(--green-ink)} .d-blue{background:var(--blue-ink)} .d-grey{background:var(--grey-ink)}
+.colEmpty{font-size:13px;color:var(--faint);padding:6px 0}
+.archive{margin-top:44px;border-top:1px solid var(--line);padding-top:18px}
+.archive summary{cursor:pointer;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);list-style:none}
+.archive summary::-webkit-details-marker{display:none}
+.archive summary:before{content:"▸ ";}
+.archive[open] summary:before{content:"▾ ";}
+.archiveGroups{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 30px;margin-top:12px}
+.archiveGroups h4{grid-column:1/-1;margin:14px 0 2px;font-size:12px;font-weight:600;color:var(--faint)}
+
+/* ---------- footer ---------- */
+.wrap{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.wrap>main{flex:1}
+.foot{display:flex;justify-content:center;gap:28px;margin-top:40px;padding-bottom:4px}
+.foot button{font-size:12px;color:#aaa}
+.foot button:hover{color:var(--ink2)}
+.saveState{position:fixed;right:14px;bottom:10px;font-size:11px;color:#bbb}
+.saveState.err{color:var(--late)}
+.authSheet{max-width:380px;width:calc(100% - 32px);padding:28px}
+.authSheet h2{margin:0 0 6px;font-size:24px}
+.authSheet p{margin:0 0 18px;color:var(--muted);font-size:14px}
+.authSheet input{display:block;width:100%;margin:0 0 10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:16px;background:var(--soft);outline:0}
+.authSheet input:focus{border-color:var(--faint);background:#fff}
+.authSheet .authErr{color:var(--late);margin:4px 0 10px}
+.authSheet .authMain{width:100%;margin-top:6px}
+.authSheet .authAlt{display:block;margin:14px auto 0;color:var(--muted);font-size:13px}
+
+/* ---------- popover ---------- */
+.pop{position:fixed;z-index:60;background:#fff;border-radius:14px;padding:6px;box-shadow:0 2px 6px rgba(0,0,0,.06),0 16px 40px rgba(0,0,0,.14);min-width:180px}
+.pop button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:9px;font-size:14px;font-weight:600;text-align:left}
+.pop button:hover{background:var(--soft)}
+.pop button i{width:14px;height:14px;border-radius:50%}
+.pop button.on:after{content:"✓";margin-left:auto;color:var(--muted)}
+.pop hr{border:0;border-top:1px solid var(--line);margin:5px 4px}
+.pop .sub{font-size:12px;color:var(--muted)}
+.calModal{z-index:58}
+.calSheet{width:min(560px,100%);padding:26px 30px 24px}
+.cal{width:100%}
+.dueField{width:100%;text-align:left;background:rgba(255,255,255,.55);border-radius:11px;padding:10px 12px;font-size:15px;font-weight:600}
+.dueField:hover{background:rgba(255,255,255,.9)}
+.dueField span{color:rgba(25,25,30,.4);font-weight:500}
+.dueField.asap{color:var(--late);letter-spacing:.06em}
+.calHead{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;align-items:center;justify-items:center;margin-bottom:14px;font-size:20px}
+.calHead b{grid-column:2/7;text-align:center}
+.calHead .x{margin-left:6px;background:var(--soft)}
+.calHead>button:not(.x){width:40px;height:40px;border-radius:50%;font-size:24px;color:var(--ink2)}
+.calHead>button:not(.x):hover{background:var(--soft)}
+.calGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.calGrid i{font-style:normal;font-size:12px;font-weight:700;color:var(--faint);padding:6px 0}
+.calGrid button{width:100%;height:48px;border-radius:12px;font-size:16px;font-weight:600}
+.calGrid button.out{color:#cfcfd5;font-weight:500}
+.calGrid button:hover{background:var(--soft)}
+.calGrid button.now{color:var(--late)}
+.calGrid button.sel{background:var(--ink);color:#fff}
+.calFoot{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px;border-top:1px solid var(--line);padding-top:16px}
+.calOpt{padding:11px 0;border-radius:12px;font-size:14px;font-weight:700;background:var(--soft);color:var(--ink2)}
+.calOpt:hover{background:var(--soft2)}
+.calOpt.on{background:var(--ink);color:#fff}
+.calOpt.asap{color:var(--late);background:#fdeeee;letter-spacing:.06em}
+.calOpt.asap:hover{background:#fbe0de}
+.calOpt.asap.on{background:var(--late);color:#fff}
+.calAsap{padding:9px 16px;border-radius:11px;font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--late);background:#fdeeee}
+.calAsap.on{background:var(--late);color:#fff}
+.calClear{padding:9px 16px;border-radius:11px;font-size:13px;font-weight:600;color:var(--muted);background:var(--soft)}
+.dueChip:focus{outline:none}
+
+/* ---------- modal ---------- */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(25,25,30,.28);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:grid;place-items:center;padding:20px;animation:fade .15s}
+@keyframes fade{from{opacity:0}}
+.sheet{width:min(620px,100%);max-height:calc(100vh - 40px);overflow:auto;border-radius:24px;padding:24px 28px 22px;box-shadow:0 30px 80px rgba(0,0,0,.25);animation:rise .2s cubic-bezier(.2,.8,.2,1)}
+.sheet.plain{background:#fff}
+@keyframes rise{from{transform:translateY(12px) scale(.98);opacity:0}}
+.edTop{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.seg{display:flex;gap:4px;background:rgba(255,255,255,.5);padding:4px;border-radius:12px;flex-wrap:wrap}
+.seg button{padding:6px 12px;border-radius:9px;font-size:13px;font-weight:600;color:var(--ink2)}
+.seg button{display:flex;align-items:center;gap:6px}
+.seg button svg{width:16px;height:16px;transition:filter .15s,opacity .15s}
+.seg button:not(.on) svg{filter:grayscale(1);opacity:.45}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.x{margin-left:auto;width:36px;height:36px;border-radius:50%;font-size:22px;line-height:1;color:var(--ink2);background:rgba(255,255,255,.5)}
+.x:hover{background:#fff}
+.x svg{width:16px;height:16px}
+.x.on{background:var(--ink);color:#fff}
+.sheet{position:relative}
+.sheet.viewing{padding-bottom:50px;min-height:300px;overflow:hidden}
+.viewMeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:600;color:rgba(25,25,30,.5)}
+.viewMeta svg{width:16px;height:16px;vertical-align:-3px;margin-right:5px}
+.viewMeta i{font-style:normal;opacity:.5}
+.viewMeta .lateTxt{color:var(--late)}
+.viewTitle{margin:10px 0 0;font-size:30px;line-height:1.2;font-weight:700;position:relative;z-index:1;overflow-wrap:anywhere}
+.sheet.isDoneSheet{background:var(--grey)!important}
+.isDoneSheet .catMark{color:var(--ink)!important;opacity:.05!important}
+.isDoneSheet .viewTitle{text-decoration:line-through;color:rgba(25,25,30,.45)}
+.viewSubs{list-style:none;margin:20px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;position:relative;z-index:1}
+.viewSubs{max-height:min(330px,45vh);overflow-y:auto;overscroll-behavior:contain;padding-right:6px}
+.viewNotes{max-height:30vh;overflow-y:auto}
+.sheet.viewing{display:flex;flex-direction:column}
+.sheet.viewing>*{flex-shrink:0}
+.sheet.viewing>.viewSubs,.sheet.viewing>.viewNotes{flex-shrink:1;min-height:64px}
+.viewSubs li{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600}
+.viewSubs li.done span{text-decoration:line-through;color:rgba(25,25,30,.4)}
+.viewNotes{margin:20px 0 0;font-size:15px;line-height:1.5;white-space:pre-wrap;color:var(--ink2);position:relative;z-index:1;overflow-wrap:anywhere}
+.viewing .edFoot{position:relative;z-index:1;margin-top:30px}
+.viewing .catMark{width:200px;height:200px;right:-24px;bottom:-28px}
+.edTitle{width:100%;border:0;outline:0;background:transparent;resize:none;font-size:26px;font-weight:700;line-height:1.25;padding:4px 0;overflow:hidden}
+.edGrid{display:grid;grid-template-columns:auto minmax(140px,1fr);gap:14px 18px;margin:14px 0 6px}
+.edGrid .wide{grid-column:1/-1}
+.field{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.edGrid .field{margin-top:0}
+.lbl{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(25,25,30,.5)}
+.lbl em{font-style:normal;margin-left:6px;color:rgba(25,25,30,.35)}
+.sheet input:not([type=checkbox]),.sheet textarea.box{width:100%;border:0;outline:0;background:rgba(255,255,255,.55);border-radius:11px;padding:10px 12px;font-size:15px;font-weight:500}
+.sheet input:focus,.sheet textarea.box:focus{background:rgba(255,255,255,.9)}
+.sheet.plain input{background:var(--soft)}
+.sheet textarea.box{resize:vertical;min-height:90px;line-height:1.45}
+.swatches{display:flex;gap:5px;flex-wrap:wrap}
+@media (min-width:761px){.edGrid .swatches{flex-wrap:nowrap}}
+.sw{display:flex;align-items:center;gap:6px;padding:7px 10px;white-space:nowrap;border-radius:10px;background:rgba(255,255,255,.5);font-size:13px;font-weight:600}
+.sw i{width:12px;height:12px;border-radius:50%}
+.sw.on{background:#fff;box-shadow:0 0 0 2px var(--ink)}
+.dueRow{display:flex;gap:8px;align-items:center}
+.asapLink{color:var(--late);text-decoration:none;font-weight:700;letter-spacing:.06em;padding:8px 10px;border-radius:9px}
+.asapLink.on{background:var(--late);color:#fff}
+.link{font-size:12px;font-weight:600;color:var(--ink2);text-decoration:underline;white-space:nowrap}
+.edSubs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.edSubs li{display:flex;align-items:center;gap:10px}
+.edSubs li input{flex:1;background:transparent!important;padding:6px 4px!important;font-weight:600!important}
+.edSubs li input:focus{background:rgba(255,255,255,.7)!important}
+.edSubs li.done input{text-decoration:line-through;color:rgba(25,25,30,.4)}
+.subDel{width:28px;height:28px;border-radius:50%;color:rgba(25,25,30,.35);font-size:18px}
+.subDel:hover{background:rgba(255,255,255,.7);color:var(--late)}
+.edFoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:22px}
+.btn{padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;background:rgba(255,255,255,.6)}
+.btn:hover{background:#fff}
+.btn.primary{background:var(--ink);color:#fff}
+.btn.primary:hover{background:#000}
+.btn.danger{color:var(--late)}
+.btn.danger.armed{background:var(--late);color:#fff}
+.meta{margin-top:14px;font-size:11px;color:rgba(25,25,30,.4)}
+.setGroup{margin-top:20px}
+.setGroup h3{margin:0 0 4px;font-size:15px}
+.setGroup p{margin:0 0 10px;font-size:13px;color:var(--muted)}
+.setRow{display:grid;grid-template-columns:22px 1fr;align-items:center;gap:10px;margin-bottom:8px}
+.setRow i{width:14px;height:14px;border-radius:50%}
+.setBtns{display:flex;gap:8px;flex-wrap:wrap}
+.setBtns .btn{background:var(--soft)}
+.setBtns .btn:hover{background:var(--soft2)}
+
+/* ---------- toast ---------- */
+body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
+@media (min-width:761px){ body.chatOpen{margin-right:400px} }
+.chat{position:fixed;top:0;right:0;bottom:0;z-index:55;width:min(400px,100vw);background:#fff;box-shadow:-10px 0 40px rgba(0,0,0,.1);display:flex;flex-direction:column;animation:slideIn .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes slideIn{from{transform:translateX(30px);opacity:0}}
+.chatHead{display:flex;align-items:center;gap:10px;padding:20px 18px 14px 22px;border-bottom:1px solid var(--line)}
+.chatHead b{font-size:17px}
+.statusDot{width:9px;height:9px;border-radius:50%;background:#b4b4bb;flex:0 0 9px}
+.statusDot[data-state=online]{background:#3fbf5f;box-shadow:0 0 0 3px rgba(63,191,95,.18)}
+.statusDot[data-state=connecting]{background:#f2b52e;animation:pulse 1.2s infinite}
+.statusDot[data-state=error]{background:#d93131}
+@keyframes pulse{50%{opacity:.35}}
+.chatStatus{font-size:11px;font-weight:600;color:var(--faint)}
+.chatHead .x{margin-left:auto;background:var(--soft)}
+.chatLog{flex:1;overflow:auto;padding:18px 18px 10px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:85%;padding:10px 14px;border-radius:18px;font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.user{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:6px}
+.msg.ai{align-self:flex-start;background:var(--soft);border-bottom-left-radius:6px}
+.msg.event{align-self:center;background:none;padding:2px 8px;font-size:12px;font-weight:600;color:var(--muted);text-align:center}
+.msgTime{align-self:center;font-size:10.5px;color:var(--faint);margin-top:6px}
+.chatEmpty{margin:auto;text-align:center;color:var(--faint);font-size:13px;line-height:1.5;padding:0 20px}
+.chatForm{display:flex;gap:8px;padding:12px 14px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.chatForm input{flex:1;border:0;outline:0;background:var(--soft);border-radius:20px;padding:11px 16px;font-size:15px}
+.chatForm button{width:40px;height:40px;border-radius:50%;background:var(--ink);color:#fff;font-size:18px;font-weight:700}
+.tourShade{position:fixed;inset:0;z-index:62;background:rgba(25,25,30,.32)}
+.tourCard{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:64;width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:hidden;background:#fff;border-radius:24px;box-shadow:0 24px 70px rgba(0,0,0,.25);transition:width .35s cubic-bezier(.2,.8,.2,1),height .35s cubic-bezier(.2,.8,.2,1)}
+.tourCard.big{width:min(620px,calc(100vw - 32px))}
+.tourInner{padding:26px 30px 22px}
+.tourCard h3{margin:12px 0 8px;font-size:24px;text-wrap:balance}
+.tourCard p{margin:0;font-size:16px;line-height:1.5;color:var(--ink2)}
+.tourStage{margin-top:18px;pointer-events:none;animation:fade .3s}
+.tourStage .tourDemo{margin:0;padding:18px;border-radius:18px;display:flex;flex-direction:column;gap:12px;box-shadow:none;width:auto;animation:none}
+.tdTop{display:flex;align-items:center;justify-content:space-between;font-size:18px}
+.tourDemo .x{width:34px;height:34px;display:grid;place-items:center;margin:0}
+.tourDemo .x svg{width:15px;height:15px}
+.tourDemo .sw{font-size:13px;padding:6px 10px}
+.tdCats{display:flex;gap:6px}
+.tdCats .catBtn{width:38px;height:38px;aspect-ratio:auto;border-radius:10px}
+.tdCats .catBtn svg{width:18px;height:18px}
+.tdRow{display:flex;align-items:center;gap:14px}
+.tdRow .dueField{width:auto;font-size:14px;padding:8px 12px}
+.tdSub{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.tdSub .subCheck{display:inline-block}
+.tdInput{display:flex;align-items:center;gap:2px;padding:18px 20px;border-radius:16px;background:var(--soft);font-size:24px}
+.tdCaret{width:2px;height:28px;background:var(--ink);margin-left:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.tdInput kbd{margin-left:auto;font:inherit;font-size:12px;font-weight:700;padding:6px 10px;border-radius:8px;background:#fff;color:var(--ink2);box-shadow:0 1px 0 var(--soft2)}
+.tourCard .tdHint{margin-top:10px;font-size:14px;color:var(--muted)}
+.tdTabs{display:flex;flex-wrap:wrap;gap:4px 0;padding:18px 20px;border-radius:16px;background:var(--soft)}
+.tdTabs .tab{font-size:16px}
+.tdTabs .tab svg{width:22px;height:22px;flex-basis:22px}
+.tdNotes{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:14px 4px 4px}
+.tdNotes .slot{position:relative;height:200px}
+.tdNotes .check{opacity:1!important}
+.tdNotes .title{font-size:17px}
+.tdIcons{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:10px}
+.tdIcons span{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;border-radius:16px;background:var(--soft);font-size:13px;font-weight:600;color:var(--ink2);text-align:center}
+.tdIcons span:first-child{background:#f3f1fd}
+.tdIcons i svg{width:36px;height:36px;display:block}
+.tdWeek{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding-top:30px}
+.tdWeek .calCell{min-height:96px;--pillH:24px;padding-top:24px}
+.tdWeek .calTask{font-size:11px}
+.tdDragging{position:absolute;top:0;left:62%;width:30%!important;transform:rotate(-4deg);box-shadow:0 10px 24px rgba(0,0,0,.18);font-size:12px!important}
+.tdArch{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tdArchCard{background:var(--grey);border-radius:16px;padding:16px;min-height:120px;display:flex;flex-direction:column;gap:10px}
+.tdArchCard .cardTop{margin:0}
+.tdArchCard b{font-size:16px;text-decoration:line-through;text-decoration-thickness:2px;color:rgba(25,25,30,.45)}
+.tdChat{border-radius:16px;background:var(--soft);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.tdChatHead{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.tdChatHead b{font-size:15px;color:var(--ink)}
+.tdChat .msg.ai{background:#fff}
+.tdDone{display:flex;justify-content:center;gap:16px;padding:16px 0 4px}
+.tdMini{width:72px;height:72px;border-radius:14px;position:relative;transform:rotate(var(--r));box-shadow:0 6px 16px rgba(0,0,0,.08)}
+.tdMini i{position:absolute;top:-6px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#e6534b}
+.tdMini.c-red{background:var(--red)}.tdMini.c-yellow{background:var(--yellow)}.tdMini.c-green{background:var(--green)}.tdMini.c-blue{background:var(--blue)}
+.tourDots{display:flex;gap:5px}
+.tourDots i{width:6px;height:6px;border-radius:3px;background:var(--soft2);transition:width .2s}
+.tourDots i.on{width:18px;background:var(--ink)}
+.tourBtns{display:flex;align-items:center;gap:8px;margin-top:22px}
+.tourBtns .btn{background:var(--soft)}
+.tourBtns .btn.primary{background:var(--ink);color:#fff}
+.tourSkip{font-size:13px;font-weight:600;color:var(--muted)}
+.tourSkip:hover{color:var(--ink)}
+@media (max-width:560px){ .tdNotes .slot{height:180px} .tdIcons{grid-template-columns:1fr 1fr} .tdInput{font-size:19px} .tdWeek .calTask span{display:none} .tdWeek .calCell{min-height:70px} }
+.editorStack{display:flex;flex-direction:column;align-items:center;gap:18px;width:min(620px,100%);max-height:calc(100vh - 40px)}
+.editorStack>.sheet{width:100%;min-height:0}
+.getStarted{position:relative;display:flex;align-items:center;gap:9px;padding:12px 26px;border-radius:999px;color:#fff;font-size:20px;font-weight:600;letter-spacing:-.01em;
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 6px 20px rgba(30,30,45,.12);
+  backdrop-filter:blur(12px) saturate(1.3);-webkit-backdrop-filter:blur(12px) saturate(1.3);overflow:hidden;transition:transform .15s,background .15s}
+.getStarted:hover{background:rgba(255,255,255,.22)}
+.getStarted:active{transform:scale(.98)}
+.getStarted:before{content:"";position:absolute;top:0;bottom:0;left:-50%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.22),transparent);transform:skewX(-20deg);animation:gsSheen 6s ease-in-out infinite;pointer-events:none}
+.gsText{text-shadow:0 0 8px rgba(255,255,255,.35)}
+.getStarted svg{width:20px;height:20px;fill:#fff;filter:drop-shadow(0 0 4px rgba(255,255,255,.45));animation:gsTwinkle 3s ease-in-out infinite}
+.getStarted{animation:gsIn 1.4s ease .6s both} /* MOCKUP: delayed fade-in; remove this line to show it immediately */
+@keyframes gsIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes gsSheen{0%,65%{left:-50%}100%{left:130%}}
+@keyframes gsTwinkle{0%,100%{opacity:1}50%{opacity:.75}}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:70;display:flex;align-items:center;gap:14px;background:var(--ink);color:#fff;padding:12px 14px 12px 18px;border-radius:14px;font-size:14px;font-weight:500;box-shadow:0 10px 30px rgba(0,0,0,.2);transition:all .2s;max-width:calc(100vw - 32px)}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{color:#fff;font-weight:700;padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.14)}
+.toast button:hover{background:rgba(255,255,255,.25)}
+.toast .toastX{background:none;padding:4px 6px;margin-left:-6px;font-size:20px;font-weight:400;line-height:1;color:rgba(255,255,255,.55)}
+.toast .toastX:hover{background:none;color:#fff}
+.toast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- small screens ---------- */
+@media (max-width:760px){
+  .wrap{padding:20px 16px 40px}
+  .top{flex-wrap:wrap;gap:12px}
+  .addToggle{display:grid;order:1}
+  .capture{flex-basis:100%;order:2;max-height:0;overflow:hidden;opacity:0;transition:max-height .28s cubic-bezier(.2,.8,.2,1),opacity .2s}
+  .top.adding .capture{max-height:80px;opacity:1}
+  .capture input{font-size:22px;background:transparent;padding:6px 2px 10px}
+  .top{margin-bottom:10px}
+  .controls{order:1;margin-left:auto}
+  .iconBtn{width:42px;height:42px}
+  .iconBtn svg{width:28px;height:28px}
+  .list{grid-template-columns:1fr;gap:26px}
+  .edGrid{grid-template-columns:1fr}
+  .sheet{padding:20px 18px;border-radius:20px}
+  .modal{padding:12px}
+  .row .mini{opacity:1}
+  .title{-webkit-line-clamp:4}
+}
+@media (hover:none){ .corner{opacity:1} }
+@media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top" id="top">
+    <button class="addToggle" id="addToggle" aria-label="New task" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg></button>
+    <form class="capture" id="capture" autocomplete="off">
+      <input id="captureInput" placeholder="What do you need to do?" aria-label="New task" enterkeyhint="done">
+    </form>
+    <div class="controls">
+      <button class="iconBtn" id="arrangeBtn" title="Tidy up the board" aria-label="Tidy up the board">
+        <svg viewBox="0 0 28 28"><g transform="translate(1.6 .6)"><g transform="rotate(35 15 15)"><rect x="13.7" y="3" width="2.6" height="13" rx="1.3" fill="#b07a4a"/><path d="M10.5 15.5h9l2.5 9.5a1 1 0 01-1 1.2H9a1 1 0 01-1-1.2z" fill="#f5c842"/></g><path d="M7 1.5c.4 3.1 2.8 5.5 5.9 5.9-3.1.4-5.5 2.8-5.9 5.9-.4-3.1-2.8-5.5-5.9-5.9 3.1-.4 5.5-2.8 5.9-5.9z" fill="#9b8cf0"/></g></svg>
+      </button>
+      <button class="iconBtn" id="viewBtn" title="Switch to list" aria-label="Switch to list"></button>
+      <button class="iconBtn" id="chatBtn" title="Assistant" aria-label="Open assistant"><svg viewBox="0 0 28 28"><defs><linearGradient id="aiG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5aa9e6"/><stop offset="1" stop-color="#9b8cf0"/></linearGradient></defs><path d="M14 3Q16.8 11.2 25 14Q16.8 16.8 14 25Q11.2 16.8 3 14Q11.2 11.2 14 3z" fill="url(#aiG)" stroke="url(#aiG)" stroke-width="2.2" stroke-linejoin="round"/><rect x="13.05" y="8.6" width="1.9" height="6.6" rx=".95" fill="#fff"/><circle cx="14" cy="18.2" r="1.15" fill="#fff"/></svg></button>
+    </div>
+  </header>
+
+  <div class="tabRow"><nav class="tabs" id="tabs" aria-label="Boards"></nav><button class="archLink" id="archLink" data-act="toggleArchive"></button></div>
+  <section class="progress" id="progress" aria-live="polite"></section>
+
+  <main>
+    <section id="boardView"><div class="board" id="board"></div></section>
+    <section id="listView" hidden></section>
+    <section id="calView" hidden></section>
+  </main>
+
+  <footer class="foot">
+    <button data-act="settings">Settings</button>
+    <button data-act="export">Export backup</button>
+    <button data-act="import">Import backup</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+  </footer>
+</div>
+
+<div class="saveState" id="saveState">Saved</div>
+<div class="pop" id="pop" hidden></div>
+<div class="modal" id="editor" hidden><div class="editorStack"><div class="sheet" id="editorSheet" role="dialog" aria-modal="true" aria-label="Edit task"></div><button class="getStarted" id="getStarted" data-act="getStarted" hidden><span class="gsText">Get Started</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3Q12.6 9.4 19 11Q12.6 12.6 11 19Q9.4 12.6 3 11Q9.4 9.4 11 3z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M19 1.5Q19.6 3.9 22 4.5Q19.6 5.1 19 7.5Q18.4 5.1 16 4.5Q18.4 3.9 19 1.5z"/></svg></button></div></div>
+<div class="modal" id="auth" hidden><div class="sheet plain authSheet" role="dialog" aria-modal="true" aria-label="Sign in">
+  <h2>Sign in</h2>
+  <p>Sign in once on each device to keep your tasks in sync.</p>
+  <form id="authForm">
+    <input id="authEmail" type="email" autocomplete="username" placeholder="Email" required>
+    <input id="authPass" type="password" autocomplete="current-password" placeholder="Password (8+ characters)" minlength="8" required>
+    <p class="authErr" id="authErr" hidden></p>
+    <button class="btn authMain" type="submit" data-mode="in">Sign in</button>
+    <button class="sub authAlt" type="button" data-act="authSignUp">First time? Create account</button>
+  </form>
+</div></div>
+<div class="modal" id="settings" hidden><div class="sheet plain" id="settingsSheet" role="dialog" aria-modal="true" aria-label="Settings"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<div class="tourShade" id="tourShade" hidden></div>
+<div class="tourCard" id="tourCard" role="dialog" aria-label="Guided tour" hidden></div>
+<div class="modal calModal" id="calModal" hidden><div class="sheet plain calSheet" id="calSheet" role="dialog" aria-modal="true" aria-label="Pick a due date"></div></div>
+<aside class="chat" id="chat" aria-label="Assistant" hidden>
+  <div class="chatHead"><b>Assistant</b><span class="statusDot" id="aiDot" data-state="offline"></span><span class="chatStatus" id="aiStatus">Not connected</span><button class="x" data-act="closeChat" aria-label="Close">×</button></div>
+  <div class="chatLog" id="chatLog"></div>
+  <form class="chatForm" id="chatForm" autocomplete="off"><input id="chatInput" placeholder="Ask anything…"><button aria-label="Send">↑</button></form>
+</aside>
+
+<script>
+"use strict";
+/* ============ constants & helpers ============ */
+const KEY = "daydeck-v2", OLD_KEY = "daydeck-v1";
+const BOARDS = ["home", "work", "business"];
+const COLORS = ["red", "yellow", "green", "blue"];
+const GAP_X = 26, GAP_Y = 40, PAD_TOP = 14;
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const pad = n => String(n).padStart(2, "0");
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : "t" + Date.now().toString(36) + Math.random().toString(36).slice(2));
+const isoDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const fromIso = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const todayIso = () => isoDate(new Date());
+const dayDiff = s => Math.round((fromIso(s) - fromIso(todayIso())) / 864e5);
+const cssNum = v => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(v));
+const CHECK_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>';
+const LIST_SVG = '<svg viewBox="0 0 28 28"><circle cx="4.5" cy="6.5" r="2" fill="#f08a80"/><rect x="9" y="5.4" width="16" height="2.2" rx="1.1" fill="#c9c9d1"/><circle cx="4.5" cy="14" r="2" fill="#f5c842"/><rect x="9" y="12.9" width="13" height="2.2" rx="1.1" fill="#c9c9d1"/><circle cx="4.5" cy="21.5" r="2" fill="#6cc985"/><rect x="9" y="20.4" width="15" height="2.2" rx="1.1" fill="#c9c9d1"/></svg>';
+const CAL_SVG = '<svg viewBox="0 0 28 28"><rect x="4" y="4.5" width="20" height="19.5" rx="4" fill="#f2f2f6"/><path d="M4 8.5a4 4 0 014-4h12a4 4 0 014 4v.5H4z" fill="#f08a80"/><g fill="#d6d6de"><rect x="7.5" y="12" width="3.6" height="3.6" rx="1.1"/><rect x="12.2" y="12" width="3.6" height="3.6" rx="1.1"/><rect x="16.9" y="12" width="3.6" height="3.6" rx="1.1"/><rect x="7.5" y="17" width="3.6" height="3.6" rx="1.1"/><rect x="16.9" y="17" width="3.6" height="3.6" rx="1.1"/></g><rect x="12.2" y="17" width="3.6" height="3.6" rx="1.1" fill="#f08a80"/></svg>';
+const BOARD_SVG = '<svg viewBox="0 0 28 28"><path d="M5 6.5A2.5 2.5 0 017.5 4h13A2.5 2.5 0 0123 6.5V19l-6 6H7.5A2.5 2.5 0 015 22.5z" fill="#fff0a8"/><path d="M23 19h-4a2 2 0 00-2 2v4z" fill="#ecd56a"/><circle cx="14" cy="5" r="2.6" fill="#e6534b"/></svg>';
+
+function fmtDate(iso){
+  const d = fromIso(iso), sameYear = d.getFullYear() === new Date().getFullYear();
+  return d.toLocaleDateString([], sameYear ? {month:"short", day:"numeric"} : {month:"short", day:"numeric", year:"numeric"});
+}
+function mmdd(iso){ const d = fromIso(iso); return `${pad(d.getMonth() + 1)}/${pad(d.getDate())}`; }
+function dueInfo(t){
+  if (!t.due) return null;
+  if (t.due === "asap") return {text: "ASAP", cls: "late", n: -0.5};
+  const n = dayDiff(t.due);
+  if (t.status === "open" && n === 0) return {text: "Today", cls: "today", n};
+  return {text: mmdd(t.due), cls: t.status === "open" && n < 0 ? "late" : "", n};
+}
+const CATS = {
+  home: ["Home", '<path d="M12 2.5l10 9h-3V22h-5.5v-6h-3v6H5V11.5H2z"/>'],
+  car: ["Car", '<path d="M6.5 5h11l2.6 6H21a1 1 0 011 1v6h-2v2.5h-3.5V18h-9v2.5H4V18H2v-6a1 1 0 011-1h.9zm1.3 2l-1.7 4h11.8l-1.7-4zM6 13.5a1.5 1.5 0 100 3 1.5 1.5 0 000-3zm12 0a1.5 1.5 0 100 3 1.5 1.5 0 000-3z" fill-rule="evenodd"/>'],
+  family: ["Family", '<defs><mask id="famCut"><rect width="24" height="24" fill="#fff"/><g fill="#000" stroke="#000" stroke-width="2.2"><circle cx="12" cy="13.2" r="2.5"/><path d="M7.6 23v-1.6a4.4 4.4 0 018.8 0V23z"/></g></mask></defs><g mask="url(#famCut)"><circle cx="7" cy="6.5" r="3.2"/><path d="M1 21.5v-2.8a6 6 0 0112 0v2.8z"/><circle cx="17" cy="6.5" r="3.2"/><path d="M11 21.5v-2.8a6 6 0 0112 0v2.8z"/></g><circle cx="12" cy="13.2" r="2.5"/><path d="M7.6 23v-1.6a4.4 4.4 0 018.8 0V23z"/>'],
+  money: ["Money", '<path d="M1 6h22v12H1zm11 2.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7z" fill-rule="evenodd"/>'],
+  shopping: ["Shopping", '<path d="M4.5 8h15l-1.2 13.2a1 1 0 01-1 .8H6.7a1 1 0 01-1-.8zM8 8V6.5a4 4 0 018 0V8h-2V6.5a2 2 0 00-4 0V8z"/>'],
+  package: ["Package", '<path d="M4.5 3h15L22 8v12a1 1 0 01-1 1H3a1 1 0 01-1-1V8zm.9 4H11V5H6.4zM13 5v2h5.6l-1-2zM6 15v3h5v-3z" fill-rule="evenodd"/>'],
+  message: ["Message", '<path d="M12 3c5.5 0 10 3.6 10 8.2s-4.5 8.2-10 8.2c-1.2 0-2.3-.15-3.4-.45-1.4 1.1-3.3 1.9-5.6 1.9 1.1-.9 1.8-2 2-3.4C3.2 16 2 13.7 2 11.2 2 6.6 6.5 3 12 3z"/>'],
+  computer: ["Computer", '<path d="M2 4h20v13H14v2h3v2H7v-2h3v-2H2zm2 2v9h16V6z" fill-rule="evenodd"/>'],
+  gaming: ["Gaming", '<path d="M7 7h10a5 5 0 014.9 6l-.9 4.5a2.5 2.5 0 01-4.3 1.2L14.5 16h-5l-2.2 2.7A2.5 2.5 0 013 17.5L2.1 13A5 5 0 017 7zm-1 3v1.5H4.5v2H6V15h2v-1.5h1.5v-2H8V10zm10.5-.2a1.3 1.3 0 100 2.6 1.3 1.3 0 000-2.6zm-2.3 2.8a1.3 1.3 0 100 2.6 1.3 1.3 0 000-2.6z" fill-rule="evenodd"/>'],
+  gym: ["Gym", '<g transform="rotate(-45 12 12)"><rect x="0.5" y="10.5" width="3" height="3" rx="1"/><rect x="3" y="7" width="3.5" height="10" rx="1.2"/><rect x="7" y="5" width="3" height="14" rx="1.2"/><rect x="10" y="10.8" width="4" height="2.4"/><rect x="14" y="5" width="3" height="14" rx="1.2"/><rect x="17.5" y="7" width="3.5" height="10" rx="1.2"/><rect x="20.5" y="10.5" width="3" height="3" rx="1"/></g>'],
+  project: ["Project", '<g transform="rotate(-42 12 12)"><path d="M9.6 6.6L12 1.2l2.4 5.4z"/><rect x="9.6" y="7.4" width="4.8" height="12.2" rx=".7"/><rect x="9.6" y="20.3" width="4.8" height="2.9" rx="1.2"/></g><g transform="rotate(42 12 12)"><path d="M9.9 8.9h4.2c.2-3.5-.8-6.3-2.1-8-1.3 1.7-2.3 4.5-2.1 8z"/><rect x="9.7" y="9.6" width="4.6" height="2.9" rx=".6"/><path d="M10.5 13.2h3l-.5 8.9a1 1 0 01-2 0z"/></g>'],
+  art: ["Art", '<path d="M12 2C6.5 2 2 6 2 11c0 4.5 3.5 8 8 8h1.5a1.5 1.5 0 001.2-2.4 1.5 1.5 0 011.2-2.4H16c3.3 0 6-2.5 6-5.2C22 5.6 17.5 2 12 2zM7 12.5a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm3-4a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm4 0a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm3 4a1.5 1.5 0 110-3 1.5 1.5 0 010 3z"/>']
+};
+const BOARD_ICONS = {
+  all: '<svg viewBox="0 0 24 24"><path d="M3 5.5A2.5 2.5 0 015.5 3H20a1 1 0 011 1v13a1 1 0 01-1 1H5.5A1.25 1.25 0 004.25 19.25 1.25 1.25 0 005.5 20.5H21V21.5a.5.5 0 01-.5.5h-15A2.5 2.5 0 013 19.5z" fill="#ef7d6d"/><path d="M4.6 19.25c0-.5.4-.85.9-.85H21v2H5.5a.9.9 0 01-.9-.9z" fill="#fdeeee"/><path d="M12.5 3h5v9.5L15 10.4l-2.5 2.1z" fill="#f5c842"/></svg>',
+  home: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#5aa9e6"/><path fill="#6cc985" d="M6.6 5.6c1.6.4 2.2 1.8 1.6 3-.6 1.1-2.1 1.3-2.4 2.5-.4 1.4.9 2.5.4 3.8-.3.8-1.3 1-2.1.6A10 10 0 016.6 5.6zM13.8 2.2c2 .6 2.6 2.4 1.5 3.4-.9.9-.2 2.2 1 2.6 1.6.6 3.1.1 4.4 1.3.4 3.1-1 6.2-3.6 7.8-.8-1.2-.4-2.7-1.4-3.7-1-1-2.6-.5-3.4-1.7-.8-1.2.3-2.6-.4-3.8-.5-.9-1.9-1-2.3-2-.3-.8.2-2 4.2-3.9z"/></svg>',
+  work: '<svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2.2" fill="#9b8cf0"/><g fill="#efedfd"><rect x="7" y="5" width="3" height="2.6" rx=".6"/><rect x="14" y="5" width="3" height="2.6" rx=".6"/><rect x="7" y="9.5" width="3" height="2.6" rx=".6"/><rect x="14" y="9.5" width="3" height="2.6" rx=".6"/><rect x="7" y="14" width="3" height="2.6" rx=".6"/><rect x="14" y="14" width="3" height="2.6" rx=".6"/></g><rect x="10.5" y="17.5" width="3" height="4.5" rx=".6" fill="#6f5fd0"/></svg>',
+  business: '<svg viewBox="0 0 24 24"><path fill="#f0c987" d="M12 2C6.5 2 2 6 2 11c0 4.5 3.5 8 8 8h1.5a1.5 1.5 0 001.2-2.4 1.5 1.5 0 011.2-2.4H16c3.3 0 6-2.5 6-5.2C22 5.6 17.5 2 12 2z"/><circle cx="7" cy="11" r="1.7" fill="#e6534b"/><circle cx="10" cy="7" r="1.7" fill="#9b6bd8"/><circle cx="14.5" cy="7" r="1.7" fill="#4fae5f"/><circle cx="17.5" cy="11" r="1.7" fill="#4b8fe0"/></svg>'
+};
+const catSvg = k => CATS[k] ? `<svg viewBox="0 0 24 24" fill="currentColor">${CATS[k][1]}</svg>` : "";
+const dueN = t => t.due === "asap" ? -0.5 : dayDiff(t.due);
+const isLate = t => t.status === "open" && t.due && t.due !== "asap" && dayDiff(t.due) < 0;
+
+/* ============ data ============ */
+function freshData(){
+  return {
+    version: 2,
+    settings: {
+      board: "home", view: "board", layoutW: {}, pxPos: true,
+      names: {home: "Life", work: "Work", business: "Art"},
+      labels: Object.fromEntries(BOARDS.map(b => [b, {red: "ASAP", yellow: "This week", green: "Whenever", blue: "TBD"}]))
+    },
+    tasks: [],
+    inbox: [],  // reserved for AI-suggested tasks (later phase)
+    log: []     // assistant chat + record of every AI action
+  };
+}
+function normTask(t){
+  return {
+    id: String(t.id || uid()),
+    title: String(t.title || "").trim() || "Untitled",
+    workspace: BOARDS.includes(t.workspace) ? t.workspace : "home",
+    color: COLORS.includes(t.color) ? t.color : "green",
+    status: ["open", "done", "archived"].includes(t.status) ? t.status : "open",
+    created: +t.created || Date.now(),
+    doneAt: +t.doneAt || null,
+    archivedAt: +t.archivedAt || null,
+    due: (t.due === "asap" || /^\d{4}-\d{2}-\d{2}$/.test(t.due || "")) ? t.due : "",
+    estimate: String(t.estimate || ""),
+    cat: CATS[t.cat] ? t.cat : "",
+    order: Number.isFinite(t.order) ? t.order : null,
+    nextStep: String(t.nextStep || ""),
+    notes: String(t.notes || ""),
+    subtasks: (Array.isArray(t.subtasks) ? t.subtasks : []).map(s => ({id: String(s.id || uid()), text: String(s.text || ""), done: !!s.done})),
+    x: Number.isFinite(t.x) ? t.x : null,
+    y: Number.isFinite(t.y) ? t.y : null,
+    z: +t.z || 0
+  };
+}
+/* Old DayDeck format: kind = lightning/medium/long, due = "MM/DD", completed = bool */
+function migrateV1(x){
+  const out = freshData();
+  const kindToColor = {lightning: "green", medium: "yellow", long: "red"};
+  const year = new Date().getFullYear();
+  const due = v => {
+    v = String(v || "");
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+    const m = v.match(/^(\d{1,2})\/(\d{1,2})$/);
+    return m ? `${year}-${pad(m[1])}-${pad(m[2])}` : "";
+  };
+  out.tasks = (Array.isArray(x.tasks) ? x.tasks : []).filter(t => t && t.title && t.kind !== "project").map(t => normTask({
+    id: t.id, title: t.title, workspace: t.workspace || "home",
+    color: kindToColor[t.kind] || "green",
+    status: t.completed ? "done" : "open",
+    created: t.created,
+    due: due(t.due), estimate: t.estimate, notes: t.notes, subtasks: t.subtasks
+  }));
+  return out;
+}
+function normalizeData(x){
+  if (!x || typeof x !== "object") return freshData();
+  if (x.version !== 2) return migrateV1(x);
+  const out = freshData(), s = x.settings || {};
+  out.settings.board = (s.board === "all" || BOARDS.includes(s.board)) ? s.board : "home";
+  out.settings.view = ["list", "archive", "calendar"].includes(s.view) ? s.view : "board";
+  out.settings.layoutW = (s.layoutW && typeof s.layoutW === "object") ? s.layoutW : {};
+  out.settings.seed1 = !!s.seed1; out.settings.seed3 = !!s.seed3; out.settings.seed2 = !!s.seed2;
+  BOARDS.forEach(b => {
+    COLORS.forEach(c => { if (s.labels && s.labels[b] && s.labels[b][c] != null) out.settings.labels[b][c] = String(s.labels[b][c]); });
+    if (out.settings.labels[b].red === "Now") out.settings.labels[b].red = "ASAP";
+  });
+  out.tasks = (Array.isArray(x.tasks) ? x.tasks : []).filter(t => t && t.title).map(normTask);
+  out.settings.pxPos = !!s.pxPos;
+  if (!out.settings.pxPos){ // older versions stored x as a fraction of board width
+    out.tasks.forEach(t => { if (t.x != null) t.x = t.x * (out.settings.layoutW[t.workspace] || 1124); });
+    out.settings.pxPos = true;
+  }
+  out.inbox = Array.isArray(x.inbox) ? x.inbox : [];
+  out.log = Array.isArray(x.log) ? x.log.slice(-1000) : [];
+  return out;
+}
+
+let data = freshData();
+let migratedNotice = false;
+
+/* ============ cloud sync (Supabase) ============
+   Every task is one row in the "tasks" table. This device remembers the last copy it
+   agreed on with the server ("base"); anything different from that is a local change
+   to upload. Changes from other devices arrive live and are merged in task by task. */
+const SB_URL = "https://tjayxryojlwbpcfvgcik.supabase.co";
+const SB_KEY = "sb_publishable_bG_vx3jKw6Dfo8B3snbLkw_KxI4BfIb";
+const Sync = (() => {
+  const META = "daydeck-sync";
+  let sb = null, user = null, meta = {base: {}, dirtyAt: {}, lastPull: null, uid: null};
+  let pushTimer = null, pulling = false, pushing = false, status = "local", signUpMode = false;
+  try { meta = Object.assign(meta, JSON.parse(localStorage.getItem(META) || "{}")); } catch {}
+  const keep = () => { try { localStorage.setItem(META, JSON.stringify(meta)); } catch {} };
+  const js = t => JSON.stringify(t);
+  function setStatus(s){
+    status = s;
+    const el = $("#saveState"); if (!el) return;
+    el.classList.toggle("err", s === "error");
+    el.textContent = {local: "Saved on this device", syncing: "Syncing…", synced: "Synced", offline: "Offline · saved on this device", error: "Sync problem · saved on this device"}[s];
+  }
+  function markDirty(){
+    const now = Date.now();
+    data.tasks.forEach(t => { if (meta.base[t.id] !== js(t)) meta.dirtyAt[t.id] = meta.dirtyAt[t.id] || now; else delete meta.dirtyAt[t.id]; });
+    Object.keys(meta.base).forEach(id => { if (!find(id)) meta.dirtyAt[id] = meta.dirtyAt[id] || now; });
+    keep();
+  }
+  function changed(){ if (!user) return; markDirty(); clearTimeout(pushTimer); pushTimer = setTimeout(push, 500); }
+  async function push(){
+    if (!user || pushing) return;
+    if (!navigator.onLine){ setStatus("offline"); return; }
+    const rows = [], now = Date.now(), sent = {};
+    data.tasks.forEach(t => { const s = js(t); if (meta.base[t.id] !== s){ rows.push({id: t.id, data: t, deleted: false, modified: now}); sent[t.id] = s; } });
+    Object.keys(meta.base).forEach(id => { if (!find(id)){ rows.push({id, data: {}, deleted: true, modified: now}); sent[id] = null; } });
+    if (!rows.length){ setStatus("synced"); return; }
+    pushing = true; setStatus("syncing");
+    const {error} = await sb.from("tasks").upsert(rows, {onConflict: "user_id,id"});
+    pushing = false;
+    if (error){ setStatus(navigator.onLine ? "error" : "offline"); return; }
+    Object.entries(sent).forEach(([id, s]) => { if (s === null) delete meta.base[id]; else meta.base[id] = s; delete meta.dirtyAt[id]; });
+    keep();
+    // something changed while we were uploading: send that too
+    if (data.tasks.some(t => meta.base[t.id] !== js(t))) push(); else setStatus("synced");
+  }
+  async function pull(){
+    if (!user || pulling || !navigator.onLine) return;
+    pulling = true;
+    let q = sb.from("tasks").select("id,data,deleted,modified,updated_at").order("updated_at").limit(1000);
+    if (meta.lastPull) q = q.gt("updated_at", meta.lastPull);
+    const {data: rows, error} = await q;
+    pulling = false;
+    if (error){ setStatus(navigator.onLine ? "error" : "offline"); return; }
+    if (!rows.length){ if (status !== "syncing") setStatus("synced"); return; }
+    let touched = false;
+    rows.forEach(r => {
+      const local = find(r.id), localS = local ? js(local) : null;
+      const dirty = meta.dirtyAt[r.id] && (local ? meta.base[r.id] !== localS : r.id in meta.base);
+      if (dirty && meta.dirtyAt[r.id] > r.modified) return; // our newer local edit wins; it will upload
+      if (r.deleted){
+        if (local){ data.tasks = data.tasks.filter(t => t.id !== r.id); touched = true; }
+        delete meta.base[r.id];
+      } else {
+        const t = normTask(r.data), s = js(t);
+        if (local){ if (localS !== s){ Object.assign(local, t); touched = true; } }
+        else { data.tasks.push(t); touched = true; }
+        meta.base[r.id] = s;
+      }
+      delete meta.dirtyAt[r.id];
+    });
+    meta.lastPull = rows[rows.length - 1].updated_at; keep();
+    if (touched){
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {}
+      render();
+      if (editingId){ if (!find(editingId)) closeEditor(); else if (!editMode) renderEditor(); }
+    }
+    if (rows.length === 1000) return pull();
+    push();
+  }
+  function syncNow(){ pull().then(push); }
+  async function started(session){
+    user = session && session.user || null;
+    if (!user){ setStatus("local"); return; }
+    if (meta.uid !== user.id){ meta = {base: {}, dirtyAt: {}, lastPull: null, uid: user.id}; keep(); } // new account on this device: upload what's here, download the rest
+    $("#auth").hidden = true; if (!editingId) document.body.classList.remove("modalOpen");
+    markDirty(); setStatus("syncing");
+    await pull(); await push();
+    sb.channel("tasks-" + user.id)
+      .on("postgres_changes", {event: "*", schema: "public", table: "tasks", filter: `user_id=eq.${user.id}`}, () => pull())
+      .subscribe();
+  }
+  function showAuth(){
+    signUpMode = false; renderMode();
+    $("#authErr").hidden = true; $("#auth").hidden = false; document.body.classList.add("modalOpen");
+    setTimeout(() => $("#authEmail").focus(), 50);
+  }
+  function renderMode(){
+    $("#authForm .authMain").textContent = signUpMode ? "Create account" : "Sign in";
+    $("#authForm .authAlt").textContent = signUpMode ? "Already have an account? Sign in" : "First time? Create account";
+    $("#auth h2").textContent = signUpMode ? "Create account" : "Sign in";
+  }
+  function init(){
+    if (!window.supabase){ setStatus("local"); return; } // library couldn't load (offline first visit): still works on this device
+    sb = window.supabase.createClient(SB_URL, SB_KEY, {auth: {persistSession: true, autoRefreshToken: true}});
+    $("#authForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const email = $("#authEmail").value.trim(), password = $("#authPass").value, err = $("#authErr"), btn = $("#authForm .authMain");
+      err.hidden = true; btn.disabled = true; btn.textContent = "One moment…";
+      const res = signUpMode ? await sb.auth.signUp({email, password}) : await sb.auth.signInWithPassword({email, password});
+      btn.disabled = false; renderMode();
+      if (res.error){ err.textContent = res.error.message; err.hidden = false; return; }
+      if (!res.data.session){ err.textContent = "Account made. Check your email to confirm, then sign in."; err.hidden = false; signUpMode = false; renderMode(); }
+    });
+    sb.auth.onAuthStateChange((ev, session) => {
+      if (ev === "SIGNED_IN" && (!user || user.id !== session.user.id)) started(session);
+      if (ev === "SIGNED_OUT"){ user = null; setStatus("local"); }
+    });
+    sb.auth.getSession().then(({data: d}) => { if (d.session) started(d.session); else showAuth(); });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) syncNow(); });
+    window.addEventListener("online", syncNow);
+    window.addEventListener("offline", () => setStatus("offline"));
+    setInterval(syncNow, 30000);
+  }
+  async function signOut(){
+    await sb.auth.signOut();
+    user = null; meta = {base: {}, dirtyAt: {}, lastPull: null, uid: null}; keep();
+    data = freshData(); data.settings.seed1 = data.settings.seed3 = true; save();
+    closeSettings(); render(); showAuth();
+  }
+  return {init, changed, showAuth, signOut, syncNow, toggleMode(){ signUpMode = !signUpMode; renderMode(); $("#authErr").hidden = true; },
+    email: () => user ? user.email : "", statusText: () => ({synced: "Everything is synced.", syncing: "Syncing…", offline: "Offline right now; changes upload when you're back online.", error: "Couldn't reach the server; changes are saved here and will retry.", local: ""})[status]};
+})();
+function load(){
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); } catch {}
+  if (raw) { try { data = normalizeData(JSON.parse(raw)); return; } catch {} }
+  let old = null;
+  try { old = localStorage.getItem(OLD_KEY); } catch {}
+  if (old) {
+    try { data = migrateV1(JSON.parse(old)); migratedNotice = data.tasks.length > 0; save(); return; } catch {}
+  }
+  data = freshData();
+}
+function save(){
+  const el = $("#saveState");
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data));
+    el.textContent = "Saved"; el.classList.remove("err");
+    if (typeof Sync !== "undefined") Sync.changed();
+  } catch {
+    el.textContent = "Not saved: export a backup"; el.classList.add("err");
+  }
+}
+const find = id => data.tasks.find(t => t.id === id);
+const cur = () => data.settings.board;
+const isAll = () => cur() === "all";
+const inCur = t => isAll() || t.workspace === cur();
+const labelBoard = () => isAll() ? "home" : cur();          // "All" uses Life's color names
+const boardName = b => b === "all" ? "All" : data.settings.names[b];
+const label = (c, b = labelBoard()) => (data.settings.labels[b] || data.settings.labels.home)[c] || c;
+const nextZ = () => data.tasks.reduce((m, t) => Math.max(m, t.z || 0), 0) + 1;
+
+/* undo: whole-data snapshot */
+let undoFn = null, toastTimer = null;
+function change(msg, fn, {undo = true} = {}){
+  const snap = JSON.stringify(data);
+  fn();
+  save(); render();
+  if (editingId) renderEditor();
+  if (msg) toast(msg, undo ? () => { data = normalizeData(JSON.parse(snap)); save(); render(); if (editingId) { find(editingId) ? renderEditor() : closeEditor(); } } : null);
+}
+function toast(msg, onUndo){
+  const el = $("#toast");
+  undoFn = onUndo || null;
+  el.innerHTML = `<span>${esc(msg)}</span>${onUndo ? '<button data-act="undo">Undo</button>' : ""}<button class="toastX" data-act="closeToast" aria-label="Dismiss">×</button>`;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.classList.remove("show"); undoFn = null; }, onUndo ? 5000 : 2200);
+}
+
+/* ============ ordering ============ */
+function sortKey(t){
+  const n = t.due ? dueN(t) : 1e6;
+  return [t.status === "done" ? 1 : 0, n < 0 ? 0 : 1, COLORS.indexOf(t.color), n, t.created];
+}
+function bySort(a, b){
+  const A = sortKey(a), B = sortKey(b);
+  for (let i = 0; i < A.length; i++) if (A[i] !== B[i]) return A[i] - B[i];
+  return 0;
+}
+const onBoard = () => data.tasks.filter(t => inCur(t) && t.status !== "archived");
+
+/* ============ render ============ */
+let flipped = new Set();
+function render(){
+  renderTabs();
+  renderProgress();
+  const view = data.settings.view, list = view === "list", arch = view === "archive";
+  const nArch = data.tasks.filter(t => inCur(t) && t.status === "archived").length;
+  $("#archLink").textContent = arch ? "← Back to board" : `Archive${nArch ? " (" + nArch + ")" : ""}`;
+  $("#archLink").classList.toggle("on", arch);
+  if (arch){ $("#boardView").hidden = false; $("#listView").hidden = true; $("#calView").hidden = true; $("#viewBtn").innerHTML = BOARD_SVG; $("#arrangeBtn").style.visibility = "hidden"; renderArchive(); return; }
+  const calv = view === "calendar";
+  $("#boardView").hidden = list || calv;
+  $("#listView").hidden = !list;
+  $("#calView").hidden = !calv;
+  $("#viewBtn").innerHTML = calv ? CAL_SVG : list ? LIST_SVG : BOARD_SVG;
+  $("#viewBtn").title = calv ? "Calendar view (tap for board)" : list ? "List view (tap for calendar)" : "Board view (tap for list)";
+  $("#viewBtn").setAttribute("aria-label", $("#viewBtn").title);
+  $("#arrangeBtn").style.visibility = (list || calv) ? "hidden" : "visible";
+  calv ? renderCalView() : list ? renderList() : renderBoard();
+}
+
+function renderTabs(){
+  $("#tabs").innerHTML = ["all", ...BOARDS].map(b => {
+    const open = data.tasks.filter(t => (b === "all" || t.workspace === b) && t.status === "open");
+    const late = open.some(isLate);
+    return `<button class="tab ${b === cur() ? "on" : ""}" data-act="board" data-board="${b}">
+      ${BOARD_ICONS[b]}${esc(boardName(b))}${late && b !== "all" ? '<span class="lateDot" title="Has overdue tasks"></span>' : ""}</button>`;
+  }).join("");
+}
+
+function renderProgress(){
+  const weekAgo = Date.now() - 7 * 864e5;
+  const mine = data.tasks.filter(inCur);
+  const recent = mine.filter(t => t.doneAt && t.doneAt >= weekAgo && t.status !== "open").sort((a, b) => b.doneAt - a.doneAt);
+  const late = mine.filter(isLate).length;
+  // 7-day mini bars
+  const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - (6 - i)); return isoDate(d); });
+  const perDay = days.map(d => recent.filter(t => isoDate(new Date(t.doneAt)) === d).length);
+  const bars = perDay.map((n, i) => `<i class="${n ? "has" : ""} ${i === 6 ? "today" : ""}" title="${fromIso(days[i]).toLocaleDateString([], {weekday: "long"})}: ${n} done">${n || fromIso(days[i]).toLocaleDateString([], {weekday: "narrow"})}</i>`).join("");
+  const chips = recent.slice(0, 5).map(t => `<span class="chip" title="${esc(t.title)}">${esc(t.title)}</span>`).join("");
+  $("#progress").innerHTML = ""; // progress line removed by request; overdue still shows as red dots on the board names
+}
+
+function card(t){
+  const d = dueInfo(t), subs = t.subtasks, done = subs.filter(s => s.done).length;
+  const MAX = 4, shown = subs.slice(0, MAX);
+  const isDone = t.status === "done";
+  return `<article class="card c-${t.color} ${isDone ? "isDone" : ""} ${flipped.has(t.id) ? "flipped" : ""}" data-id="${t.id}">
+    <span class="pin"></span>
+    <div class="flip">
+      <div class="face front">
+        <div class="cardTop">
+          ${isAll() ? `<span class="boardTag" title="${esc(data.settings.names[t.workspace])}">${BOARD_ICONS[t.workspace]}</span>` : ""}
+          <button class="dueChip ${d ? d.cls : "empty"}" data-act="due" title="Set due date">DUE: <b>${d ? esc(d.text) : "MM/DD"}</b></button>
+          <span class="spacer"></span>
+          ${isDone ? `<button class="archiveBtn" data-act="archive" title="Move to archive">Archive</button>` : ""}
+          <button class="check" data-act="done" title="${isDone ? "Mark not done" : "Mark done"}" aria-label="${isDone ? "Mark not done" : "Mark done"}">${CHECK_SVG}</button>
+        </div>
+        <h3 class="title">${esc(t.title)}</h3>
+        ${subs.length ? `
+          <ul class="subs">${shown.map(s => `<li class="${s.done ? "done" : ""}"><button class="subCheck" data-act="sub" data-sub="${s.id}" aria-label="Toggle subtask"></button><span>${esc(s.text)}</span></li>`).join("")}
+          ${subs.length > MAX ? `<li class="more">+${subs.length - MAX} more</li>` : ""}</ul>` : ""}
+        ${t.cat ? `<span class="catMark" aria-hidden="true">${catSvg(t.cat)}</span>` : ""}
+        <button class="corner" data-act="flip" title="Flip for notes" aria-label="Flip card"></button>
+      </div>
+      <div class="face back">
+        <textarea data-field="notes" placeholder="Add details or information…">${esc(t.notes)}</textarea>
+        <button class="corner" data-act="flip" title="Flip back" aria-label="Flip card"></button>
+      </div>
+    </div>
+  </article>`;
+}
+
+function boardMetrics(){
+  const board = $("#board");
+  const W = board.clientWidth || 1000;
+  const cw = cssNum("--cardW"), ch = cssNum("--cardH");
+  const cols = Math.max(1, Math.floor((W + GAP_X) / (cw + GAP_X)));
+  const stack = W < 560;
+  const fill = cols > 1 ? Math.min(340, (W - (cols - 1) * GAP_X) / cols) : cw; // stretch cards a bit to fill the row
+  return {W, cw, ch, cols, stack, fill};
+}
+function gridSpot(i, m){
+  const w = m.fill || m.cw; // card width used for this grid
+  return {x: (i % m.cols) * (w + GAP_X), y: PAD_TOP + Math.floor(i / m.cols) * (m.ch + GAP_Y)};
+}
+function freeSpot(tasks, m){
+  for (let i = 0; i < 400; i++){
+    const s = gridSpot(i, m), sx = s.x;
+    const hit = tasks.some(t => t.x != null && Math.abs(t.x - sx) < m.cw * .7 && Math.abs(t.y - s.y) < m.ch * .7);
+    if (!hit) return s;
+  }
+  return gridSpot(tasks.length, m);
+}
+const orderKey = t => Number.isFinite(t.order) ? t.order : 1e9 + t.created / 1e13;
+function renderBoard(){
+  const board = $("#board"), m = boardMetrics();
+  const tasks = onBoard().sort((a, b) => orderKey(a) - orderKey(b) || a.created - b.created);
+  board.classList.toggle("stack", m.stack);
+  board.classList.toggle("grid", !m.stack);
+  board.style.minHeight = "";
+  if (!tasks.length){
+    board.innerHTML = `<div class="boardEmpty"><b>${isAll() ? "All your boards are clear." : `Your ${esc(boardName(cur()))} board is clear.`}</b>Type above and press Enter to add a task.</div>`;
+    return;
+  }
+  board.innerHTML = tasks.map(t => `<div class="slot" data-id="${t.id}">${card(t)}</div>`).join("");
+}
+
+function renderArchive(){
+  const board = $("#board");
+  board.classList.remove("stack", "grid"); board.style.minHeight = "";
+  const ts = data.tasks.filter(t => inCur(t) && t.status === "archived").sort((a, b) => (b.archivedAt || 0) - (a.archivedAt || 0));
+  if (!ts.length){ board.innerHTML = `<div class="boardEmpty"><b>Nothing archived yet.</b>Finished tasks you archive will collect here.</div>`; return; }
+  board.innerHTML = `<div class="archGrid">${ts.map(t => `<div class="slot" data-id="${t.id}"><article class="card" data-id="${t.id}"><div class="flip"><div class="face front">
+    <div class="cardTop"><span class="archWhen">${t.archivedAt ? new Date(t.archivedAt).toLocaleDateString([], {month: "short", day: "numeric"}) : ""}</span><span class="spacer"></span><button class="archiveBtn" data-act="restore">Restore</button></div>
+    <h3 class="title">${esc(t.title)}</h3>${t.cat ? `<span class="catMark">${catSvg(t.cat)}</span>` : ""}</div></div></article></div>`).join("")}</div>`;
+}
+function tidyUp(){
+  const tasks = onBoard().sort(bySort);
+  change("Board tidied", () => { tasks.forEach((t, i) => { t.order = i; }); });
+}
+
+function row(t){
+  const d = dueInfo(t), subs = t.subtasks, done = subs.filter(s => s.done).length;
+  const bits = [];
+  if (d) bits.push(d.cls === "late" ? `<span class="lateTxt">${esc(d.text)}</span>` : esc(d.text));
+  if (t.status === "archived" && t.archivedAt) bits.push("archived " + new Date(t.archivedAt).toLocaleDateString([], {month: "short", day: "numeric"}));
+  const stripe = t.status === "archived" ? "s-grey" : "s-" + t.color;
+  const action = t.status === "done" ? `<button class="mini" data-act="archive">Archive</button>`
+    : t.status === "archived" ? `<button class="mini" data-act="restore">Restore</button>`
+    : `<button class="mini" data-act="done">Done</button>`;
+  return `<div class="row ${t.status}" data-id="${t.id}" data-act="open"><span class="stripe ${stripe}"></span><span class="rt"><b>${esc(t.title)}</b>${bits.length ? `<small>${bits.join(" · ")}</small>` : ""}${subs.length ? `<ul class="rowSubs">${subs.map(x => `<li class="${x.done ? "done" : ""}"><span>${esc(x.text)}</span></li>`).join("")}</ul>` : ""}</span>${action}</div>`;
+}
+let calV = null; // {y, m}
+function renderCalView(){
+  if (!calV){ const d = new Date(); calV = {y: d.getFullYear(), m: d.getMonth()}; }
+  const first = new Date(calV.y, calV.m, 1), start = first.getDay();
+  const total = Math.ceil((start + new Date(calV.y, calV.m + 1, 0).getDate()) / 7) * 7;
+  const tasks = data.tasks.filter(t => inCur(t) && t.status !== "archived");
+  const byDay = {};
+  tasks.filter(t => t.due && t.due !== "asap").forEach(t => (byDay[t.due] = byDay[t.due] || []).push(t));
+  const pill = t => `<button draggable="true" class="calTask c-${t.color} ${t.status === "done" ? "done" : ""}" data-act="open" data-id="${t.id}" title="${esc(t.title)}">${isAll() ? BOARD_ICONS[t.workspace] : ""}<span>${esc(t.title)}</span></button>`;
+  let cells = "";
+  for (let k = 0; k < total; k++){
+    const day = new Date(calV.y, calV.m, 1 - start + k), iso = isoDate(day), out = day.getMonth() !== calV.m;
+    const list = (byDay[iso] || []).sort(bySort);
+    cells += `<div data-act="calDay" data-day="${iso}" class="calCell ${out ? "out" : ""} ${iso === todayIso() ? "now" : ""}"><span class="calNum">${day.getDate()}</span>${list.map(pill).join("")}</div>`;
+  }
+  const loose = tasks.filter(t => t.status === "open" && (!t.due || t.due === "asap")).sort(bySort);
+  $("#calView").innerHTML = `
+    <div class="bigCal">
+      <button class="calEdge left" data-act="calViewMove" data-n="-1" aria-label="Previous month"><svg viewBox="0 0 24 48"><path d="M18 4L6 24l12 20"/></svg></button>
+      <button class="calEdge right" data-act="calViewMove" data-n="1" aria-label="Next month"><svg viewBox="0 0 24 48"><path d="M6 4l12 20L6 44"/></svg></button>
+      <div class="bigCalHead">
+        <button class="calInline" data-act="calViewMove" data-n="-1" aria-label="Previous month">‹</button>
+        <b>${first.toLocaleDateString([], {month: "long", year: "numeric"})}</b>
+        <button class="calInline" data-act="calViewMove" data-n="1" aria-label="Next month">›</button>
+      </div>
+      <div class="bigCalDays">${"SMTWTFS".split("").map(x => `<i>${x}</i>`).join("")}</div>
+      <div class="bigCalGrid">${cells}</div>
+    </div>
+    <div class="calLoose"><h3>ASAP &amp; no due date</h3><div class="calLooseList">${loose.length ? loose.map(pill).join("") : '<span class="calLooseEmpty">Everything has a date</span>'}</div></div>`;
+  sizeCal();
+}
+// Size day boxes so the whole month + the unscheduled row fit on one screen (2 tasks per day without growing)
+function sizeCal(){
+  const grid = $(".bigCalGrid"); if (!grid || $("#calView").hidden) return;
+  const rows = grid.children.length / 7, gap = 5;
+  const top = grid.getBoundingClientRect().top + window.scrollY;
+  const lh = $(".calLoose h3"), looseH = lh ? 26 + lh.offsetHeight + 12 + 34 : 0; // always budget ONE row of unscheduled tasks, so the calendar looks the same everywhere
+  const avail = window.innerHeight - top - looseH - 10;
+  const h = window.innerWidth <= 760 ? 54 : Math.max(52, Math.min(3 * 34 + 2 * 2 + 10, (avail - (rows - 1) * gap) / rows));
+  grid.style.setProperty("--cellH", h + "px");
+  // Days with more tasks than fit: show what fits plus a "+N more" button (keeps every week on screen)
+  const mobile = window.innerWidth <= 760; // phones show colored dots instead of names, so nothing needs hiding
+  const fit = mobile ? 99 : Math.max(1, Math.floor((h - 10 + 2) / 22));
+  grid.querySelectorAll(".calCell").forEach(cell => {
+    cell.querySelector(".calMore")?.remove();
+    const pills = [...cell.querySelectorAll(".calTask")];
+    pills.forEach(p => p.hidden = false);
+    if (mobile){ cell.style.removeProperty("--pillH"); cell.classList.remove("roomy"); return; }
+    if (pills.length <= fit){
+      const slots = Math.max(pills.length, 3), ph = Math.min(34, Math.max(20, (h - 10 - 2 * (slots - 1)) / slots));
+      cell.style.setProperty("--pillH", ph + "px");
+      cell.classList.toggle("roomy", ph >= 27);
+      return;
+    }
+    const ph = Math.min(34, (h - 10 - 2 * (fit - 1)) / fit); // same row height as a full day of `fit` tasks
+    cell.style.setProperty("--pillH", ph + "px");
+    cell.classList.toggle("roomy", ph >= 27);
+    const show = fit - 1;
+    pills.slice(show).forEach(p => p.hidden = true);
+    cell.insertAdjacentHTML("beforeend", `<button class="calMore" data-act="calDay" data-day="${cell.dataset.day}">+${pills.length - show} more</button>`);
+  });
+}
+let dragTaskId = null;
+document.addEventListener("dragstart", e => {
+  const b = e.target.closest?.("#calView .calTask"); if (!b) return;
+  dragTaskId = b.dataset.id; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", dragTaskId);
+});
+document.addEventListener("dragend", () => { dragTaskId = null; document.querySelectorAll(".dropOver").forEach(c => c.classList.remove("dropOver")); });
+document.addEventListener("dragover", e => {
+  const cell = dragTaskId && e.target.closest?.(".calCell, .calLoose"); if (!cell) return;
+  e.preventDefault(); e.dataTransfer.dropEffect = "move";
+  document.querySelectorAll(".dropOver").forEach(c => c !== cell && c.classList.remove("dropOver"));
+  cell.classList.add("dropOver");
+});
+document.addEventListener("drop", e => {
+  const cell = dragTaskId && e.target.closest?.(".calCell, .calLoose"); if (!cell) return;
+  e.preventDefault();
+  const t = find(dragTaskId), day = cell.dataset.day || ""; dragTaskId = null;
+  if (!t || t.due === day || (!day && (t.due === "" || t.due === "asap"))) return;
+  if (!day){ change(`${t.title}: due date removed`, () => { t.due = ""; }); return; }
+  if (t) change(`${t.title} → due ${fromIso(day).toLocaleDateString([], {month: "short", day: "numeric"})}`, () => { t.due = day; });
+});
+function openCalDay(iso){
+  const ts = data.tasks.filter(t => inCur(t) && t.status !== "archived" && t.due === iso).sort(bySort);
+  $("#calSheet").innerHTML = `<div class="dayList"><h3>${fromIso(iso).toLocaleDateString([], {weekday: "long", month: "long", day: "numeric"})}</h3>
+    ${ts.map(t => `<div class="dayRow"><button class="calTask c-${t.color} ${t.status === "done" ? "done" : ""}" data-act="open" data-id="${t.id}">${isAll() ? BOARD_ICONS[t.workspace] : ""}<span>${esc(t.title)}</span></button><button class="dayNoDate" data-act="dayNoDate" data-id="${t.id}" data-day="${iso}">No date</button></div>`).join("") || '<p class="dayEmpty">Nothing due this day.</p>'}</div>`;
+  closePop(); $("#calModal").hidden = false;
+}
+function renderList(){
+  const mine = data.tasks.filter(inCur);
+  const open = mine.filter(t => t.status === "open").sort(bySort);
+  const done = mine.filter(t => t.status === "done").sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
+  const arch = mine.filter(t => t.status === "archived").sort((a, b) => (b.archivedAt || 0) - (a.archivedAt || 0));
+  const col = (title, dot, items) => `<div class="col"><h3><i class="${dot}"></i>${esc(title)} <em>${items.length}</em></h3>${items.length ? items.map(row).join("") : '<div class="colEmpty">Nothing here</div>'}</div>`;
+  const groups = {};
+  arch.forEach(t => { const k = t.archivedAt ? new Date(t.archivedAt).toLocaleDateString([], {month: "long", year: "numeric"}) : "Earlier"; (groups[k] = groups[k] || []).push(t); });
+  const keepOpen = $("#listView details")?.open;
+  $("#listView").innerHTML = `
+    <div class="list">
+      ${COLORS.map(c => col(label(c), "d-" + c, open.filter(t => t.color === c))).join("")}
+      ${col("Done", "d-grey", done)}
+    </div>`;
+}
+
+/* ============ task actions ============ */
+function addTask(title){
+  title = title.trim(); if (!title) return;
+  const t = normTask({title, workspace: isAll() ? "home" : cur(), color: "green", order: onBoard().reduce((m, x) => Math.max(m, Number.isFinite(x.order) ? x.order : -1), -1) + 1});
+  change(null, () => data.tasks.push(t));
+  toast(`Added to ${data.settings.names[t.workspace]}`, null);
+}
+function toggleDone(id){
+  const t = find(id); if (!t) return;
+  const nowDone = t.status !== "done";
+  change(nowDone ? `Done: ${t.title}` : `Reopened: ${t.title}`, () => {
+    if (nowDone){ t.status = "done"; t.doneAt = Date.now(); }
+    else { t.status = "open"; t.doneAt = null; }
+  });
+}
+function archiveTask(id){
+  const t = find(id); if (!t) return;
+  change(`Archived: ${t.title}`, () => { t.status = "archived"; t.archivedAt = Date.now(); t.x = t.y = null; });
+}
+function restoreTask(id){
+  const t = find(id); if (!t) return;
+  change(`Back on the board: ${t.title}`, () => { t.status = t.doneAt ? "done" : "open"; t.archivedAt = null; t.x = t.y = null; });
+}
+function deleteTask(id){
+  const t = find(id); if (!t) return;
+  if (editingId === id) closeEditor();
+  change(`Deleted: ${t.title}`, () => { data.tasks = data.tasks.filter(x => x !== t); flipped.delete(id); });
+}
+function setColor(id, c){
+  const t = find(id); if (!t || t.color === c) return;
+  change(null, () => { t.color = c; });
+}
+function toggleSub(id, sid){
+  const t = find(id), s = t && t.subtasks.find(x => x.id === sid); if (!s) return;
+  s.done = !s.done; save();
+  if (editingId) renderEditor();
+  render();
+  if (t.subtasks.length && t.subtasks.every(x => x.done) && t.status === "open")
+    toast("All subtasks done! Mark the task done?", null), showDoneHint(id);
+}
+function showDoneHint(id){
+  const el = $("#toast");
+  el.innerHTML = `<span>All subtasks done 🎉</span><button data-act="done" data-id="${id}">Mark task done</button><button class="toastX" data-act="closeToast" aria-label="Dismiss">×</button>`;
+}
+function flip(id){
+  const el = document.querySelector(`#board .card[data-id="${id}"]`);
+  flipped.has(id) ? flipped.delete(id) : flipped.add(id);
+  if (el) el.classList.toggle("flipped", flipped.has(id));
+  const t = find(id); if (t && !boardMetrics().stack){ t.z = nextZ(); el.parentElement.style.zIndex = t.z; save(); }
+}
+
+/* ============ popover: color + due ============ */
+function closePop(){ $("#pop").hidden = true; }
+function placePop(el, anchor){
+  const r = anchor.getBoundingClientRect();
+  el.hidden = false;
+  const w = el.offsetWidth, h = el.offsetHeight;
+  let left = Math.min(window.innerWidth - w - 10, Math.max(10, r.right - w));
+  let top = r.bottom + 8; if (top + h > window.innerHeight - 10) top = r.top - h - 8;
+  el.style.left = left + "px"; el.style.top = Math.max(10, top) + "px";
+}
+function colorPop(id, anchor){
+  const t = find(id); if (!t) return;
+  const pop = $("#pop");
+  pop.innerHTML = COLORS.map(c => `<button data-act="setColor" data-color="${c}" data-id="${id}" class="${t.color === c ? "on" : ""}"><i class="d-${c}"></i>${esc(label(c, t.workspace))}</button>`).join("")
+    + `<hr><button data-act="settings" class="sub">Edit what colors mean…</button>`;
+  placePop(pop, anchor);
+}
+let cal = null; // {id, y, m, anchor}
+function duePick(id, anchor){
+  const t = find(id); if (!t) return;
+  const d = t.due && t.due !== "asap" ? fromIso(t.due) : new Date();
+  cal = {id, y: d.getFullYear(), m: d.getMonth(), anchor};
+  renderCal();
+}
+function renderCal(){
+  const t = find(cal.id), pop = $("#calSheet");
+  const first = new Date(cal.y, cal.m, 1), start = first.getDay();
+  let cells = "";
+  const total = Math.ceil((start + new Date(cal.y, cal.m + 1, 0).getDate()) / 7) * 7;
+  for (let k = 0; k < total; k++){ // fill blank spots with greyed days from neighbouring months
+    const day = new Date(cal.y, cal.m, 1 - start + k), iso = isoDate(day), out = day.getMonth() !== cal.m;
+    cells += `<button class="${out ? "out" : ""} ${iso === t.due ? "sel" : ""} ${iso === todayIso() ? "now" : ""}" data-act="pickDay" data-day="${iso}">${day.getDate()}</button>`;
+  }
+  pop.innerHTML = `<div class="cal">
+    <div class="calHead"><button data-act="calMove" data-n="-1">‹</button><b>${first.toLocaleDateString([], {month: "long", year: "numeric"})}</b><button data-act="calMove" data-n="1">›</button></div>
+    <div class="calGrid">${"SMTWTFS".split("").map(x => `<i>${x}</i>`).join("")}${cells}</div>
+    <div class="calFoot">
+      <button class="calOpt asap ${t.due === "asap" ? "on" : ""}" data-act="pickDay" data-day="asap">ASAP</button>
+      <button class="calOpt ${!t.due ? "on" : ""}" data-act="pickDay" data-day="">No date</button>
+    </div></div>`;
+  closePop();
+  $("#calModal").hidden = false;
+}
+function closeCal(){ $("#calModal").hidden = true; }
+$("#calModal").addEventListener("pointerdown", e => { if (e.target.id === "calModal") closeCal(); });
+
+/* ============ editor ============ */
+let editingId = null, deleteArmed = false, editMode = false;
+function openEditor(id){
+  if (!find(id)) return;
+  editingId = id; deleteArmed = false; editMode = false; closePop();
+  renderEditor();
+  $("#editor").hidden = false;
+  document.body.classList.add("modalOpen");
+}
+function closeEditor(){
+  editingId = null;
+  $("#editor").hidden = true;
+  document.body.classList.remove("modalOpen");
+  render();
+}
+function autosize(el){ if (!el) return; el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; }
+function renderEditor(){
+  const t = find(editingId); if (!t) return closeEditor();
+  const sh = $("#editorSheet"), b = t.workspace;
+  const done = t.subtasks.filter(s => s.done).length;
+  sh.className = "sheet c-" + t.color + (editMode ? "" : " viewing") + (t.status !== "open" ? " isDoneSheet" : "");
+  sh.dataset.id = t.id;
+  const PENCIL = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.2 4.2l4.6 4.6L8.6 20H4v-4.6zm1.4-1.4l1.6-1.6a1.5 1.5 0 012.1 0l2.5 2.5a1.5 1.5 0 010 2.1l-1.6 1.6z"/></svg>';
+  $("#getStarted").hidden = editMode || t.status !== "open";
+  $("#getStarted").dataset.id = t.id;
+  if (!editMode){
+    const d = dueInfo(t);
+    const meta = [`${BOARD_ICONS[b]}${esc(data.settings.names[b])}`, esc(label(t.color, b))];
+    if (d) meta.push(`<span class="${d.cls === "late" ? "lateTxt" : ""}">Due ${esc(d.text)}</span>`);
+    if (t.status === "done") meta.push("Done"); if (t.status === "archived") meta.push("Archived");
+    sh.innerHTML = `
+      <div class="edTop"><div class="viewMeta">${meta.join('<i>·</i>')}</div>
+        ${t.status === "archived" ? "" : `<button class="x ${t.status === "done" ? "on" : ""}" data-act="done" aria-label="${t.status === "done" ? "Mark not done" : "Mark done"}" title="${t.status === "done" ? "Mark not done" : "Mark done"}">${CHECK_SVG}</button>`}
+        <button class="x" data-act="editMode" aria-label="Edit" title="Edit" style="margin-left:0">${PENCIL}</button>
+        <button class="x" data-act="close" aria-label="Close" style="margin-left:0">×</button></div>
+      <h2 class="viewTitle">${esc(t.title)}</h2>
+      ${t.subtasks.length ? `<ul class="viewSubs">${t.subtasks.map(s => `<li class="${s.done ? "done" : ""}"><button class="subCheck" data-act="sub" data-sub="${s.id}" aria-label="Toggle subtask"></button><span>${esc(s.text)}</span></li>`).join("")}</ul>` : ""}
+      ${t.notes.trim() ? `<p class="viewNotes">${esc(t.notes)}</p>` : ""}
+      ${t.status === "archived" ? `<div class="edFoot"><button class="btn primary" data-act="restore">Put back on board</button></div>` : ""}
+      ${t.cat ? `<span class="catMark" aria-hidden="true">${catSvg(t.cat)}</span>` : ""}`;
+    return;
+  }
+  sh.innerHTML = `
+    <div class="edTop">
+      <div class="seg" role="group" aria-label="Board">${BOARDS.map(x => `<button data-act="moveBoard" data-board="${x}" class="${x === b ? "on" : ""}">${BOARD_ICONS[x]}${esc(data.settings.names[x])}</button>`).join("")}</div>
+      <button class="x on" data-act="editMode" aria-label="Done editing" title="Done editing">${PENCIL}</button>
+      <button class="x" data-act="close" aria-label="Close" style="margin-left:0">×</button>
+    </div>
+    <textarea class="edTitle" data-field="title" rows="1" aria-label="Task title">${esc(t.title)}</textarea>
+    <div class="edGrid">
+      <div class="field"><span class="lbl">Color</span>
+        <div class="swatches">${COLORS.map(c => `<button class="sw ${t.color === c ? "on" : ""}" data-act="setColor" data-color="${c}" data-id="${t.id}"><i class="d-${c}"></i>${esc(label(c, b))}</button>`).join("")}</div>
+      </div>
+      <div class="field"><span class="lbl">Due date</span>
+        <button class="dueField ${t.due === "asap" ? "asap" : ""}" data-act="due">${t.due === "asap" ? "ASAP" : t.due ? fromIso(t.due).toLocaleDateString([], {weekday: "short", month: "short", day: "numeric", year: "numeric"}) : '<span>Pick a date</span>'}</button>
+      </div>
+      <div class="field wide"><span class="lbl">Category${t.cat ? `<em>${CATS[t.cat][0]}</em>` : ""}</span>
+        <div class="cats">${Object.keys(CATS).map(k => `<button class="catBtn ${t.cat === k ? "on" : ""}" data-act="setCat" data-cat="${k}" title="${CATS[k][0]}" aria-label="${CATS[k][0]}">${catSvg(k)}</button>`).join("")}</div>
+      </div>
+
+    </div>
+    <div class="field"><span class="lbl">Subtasks${t.subtasks.length ? `<em>${done}/${t.subtasks.length}</em>` : ""}</span>
+      <ul class="edSubs">${t.subtasks.map(s => `<li class="${s.done ? "done" : ""}">
+        <button class="subCheck" data-act="sub" data-sub="${s.id}" aria-label="Toggle subtask"></button>
+        <input data-subtext="${s.id}" value="${esc(s.text)}" aria-label="Subtask">
+        <button class="subDel" data-act="subDel" data-sub="${s.id}" aria-label="Delete subtask">×</button></li>`).join("")}</ul>
+      <input id="subAdd" placeholder="+ Add a subtask, then press Enter">
+    </div>
+    <div class="field"><span class="lbl">Details</span>
+      <textarea class="box" data-field="notes" placeholder="Add details or information…">${esc(t.notes)}</textarea>
+    </div>
+    <div class="edFoot">
+      ${t.status === "archived"
+        ? `<button class="btn primary" data-act="restore">Put back on board</button>`
+        : `<button class="btn primary" data-act="editMode">✓ Save changes</button><button class="btn" data-act="archive">Archive</button>`}
+      <span class="spacer"></span>
+      <button class="btn danger" data-act="delete">Delete</button>
+    </div>
+    <div class="meta">Created ${new Date(t.created).toLocaleDateString([], {month: "short", day: "numeric", year: "numeric"})}${t.doneAt ? " · done " + new Date(t.doneAt).toLocaleDateString([], {month: "short", day: "numeric"}) : ""}</div>`;
+  requestAnimationFrame(() => autosize($(".edTitle", sh)));
+}
+
+/* ============ settings ============ */
+function openSettings(){
+  closePop();
+  const b = labelBoard(), sh = $("#settingsSheet");
+  sh.innerHTML = `
+    <div class="edTop"><h2 style="margin:0;font-size:22px">Settings</h2><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>
+    <div class="setGroup"><h3>What the colors mean on “${esc(data.settings.names[b])}”</h3>
+      <p>Each board can use the colors differently. Grey is always for archived tasks.</p>
+      ${COLORS.map(c => `<div class="setRow"><i class="d-${c}"></i><input data-label="${c}" value="${esc(label(c, b))}" maxlength="24"></div>`).join("")}
+    </div>
+    <div class="setGroup"><h3>Guided tour</h3>
+      <p>Walk through how the board works again.</p>
+      <div class="setBtns"><button class="btn" data-act="startTour">Show the tour</button></div>
+    </div>
+    <div class="setGroup"><h3>Account</h3>
+      <p>${Sync.email() ? `Signed in as ${esc(Sync.email())}. ${esc(Sync.statusText())}` : "Not signed in. Tasks are only saved on this device."}</p>
+      <div class="setBtns">${Sync.email() ? '<button class="btn" data-act="signOut">Sign out</button>' : '<button class="btn" data-act="signIn">Sign in</button>'}</div>
+    </div>`;
+  $("#settings").hidden = false;
+  document.body.classList.add("modalOpen");
+}
+function closeSettings(){ $("#settings").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); render(); if (editingId) renderEditor(); }
+
+/* ============ backup ============ */
+function exportBackup(){
+  if (location.protocol !== "file:"){ // shared link: browsers there block file downloads, so copy instead
+    const txt = JSON.stringify(data);
+    navigator.clipboard.writeText(txt).then(() => toast("Backup copied. Paste it into a note to keep it safe."), () => toast("Couldn't copy the backup in this browser."));
+    return;
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: "application/json"}));
+  a.download = `daydeck-backup-${todayIso()}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$("#importFile").addEventListener("change", e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    let next;
+    try {
+      const x = JSON.parse(r.result);
+      if (!x || !Array.isArray(x.tasks)) throw 0;
+      next = normalizeData(x);
+    } catch { toast("That file isn't a task board backup"); return; }
+    change(`Replaced with backup: ${next.tasks.length} tasks`, () => { data = next; });
+    if (!$("#settings").hidden) closeSettings();
+  };
+  r.readAsText(f);
+  e.target.value = "";
+});
+
+/* ============ assistant / chat log ============ */
+// log(role, text, source): role = "user" | "ai" | "event". Future AI + sync code calls logEvent()
+function logEntry(role, text, source = "app"){ data.log.push({id: uid(), role, text, source, at: Date.now()}); save(); if (!$("#chat").hidden) renderChat(); }
+function logEvent(text, source){ logEntry("event", text, source); }
+// state: "online" (green) | "connecting" (amber, pulsing) | "offline" (grey, not set up) | "error" (red, broken)
+function setAiStatus(state, text){
+  const labels = {online: "Online", connecting: "Connecting…", offline: "Not connected", error: "Connection problem"};
+  $("#aiDot").dataset.state = state; $("#aiStatus").textContent = text || labels[state] || state;
+}
+function renderChat(){
+  const el = $("#chatLog");
+  if (!data.log.length){ el.innerHTML = `<div class="chatEmpty">This is where the assistant lives.<br>Tasks it adds from texts or notifications will be recorded here, and you can ask it things like “what should I do first?”</div>`; return; }
+  let lastDay = "";
+  el.innerHTML = data.log.map(m => {
+    const d = new Date(m.at), day = d.toLocaleDateString([], {weekday: "short", month: "short", day: "numeric"});
+    const stamp = day !== lastDay ? `<div class="msgTime">${day} · ${d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})}</div>` : "";
+    lastDay = day;
+    return stamp + `<div class="msg ${m.role}">${esc(m.text)}</div>`;
+  }).join("");
+  el.scrollTop = el.scrollHeight;
+}
+function reflowSoon(){ setTimeout(() => { lastW = $("#board").clientWidth; render(); }, 240); }
+function openChat(){ $("#chat").hidden = false; document.body.classList.add("chatOpen"); renderChat(); reflowSoon(); setTimeout(() => $("#chatInput").focus(), 50); }
+function closeChat(){ $("#chat").hidden = true; document.body.classList.remove("chatOpen"); reflowSoon(); }
+// Placeholder brain until AI is connected: answers "what first" with plain sorting across all boards.
+function localReply(q){
+  if (/first|next|priorit|should i|start|focus/i.test(q)){
+    const top = data.tasks.filter(t => t.status === "open").sort(bySort).slice(0, 3);
+    if (!top.length) return "You have nothing open. Enjoy it.";
+    return "Based on due dates and colors, I'd start with:\n" + top.map((t, i) => `${i + 1}. ${t.title} (${data.settings.names[t.workspace]}${t.due ? ", due " + dueInfo(t).text : ""})`).join("\n") + "\n\n(Smarter answers once the AI is connected.)";
+  }
+  return "I'm not connected to the AI yet, so I can't answer that one. Once it's set up, I'll be able to answer questions and add tasks for you.";
+}
+$("#chatForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const i = $("#chatInput"), q = i.value.trim(); if (!q) return;
+  i.value = "";
+  logEntry("user", q);
+  setTimeout(() => logEntry("ai", localReply(q)), 250);
+});
+$("#chatBtn").addEventListener("click", () => $("#chat").hidden ? openChat() : closeChat());
+
+/* ============ guided tour ============ */
+const TOUR_EVERY_LOAD = false; // true = show on every refresh (testing). false = first visit only; replay from Settings.
+const TOUR = [
+  {t: "Welcome to Jonah's Task Board", b: "A calm board for everything you need to do. Want a quick look around? It takes about a minute."},
+  {t: "Add a task", b: "Type what you need to do and press Enter. It lands on the board you're viewing.", demo: "add"},
+  {t: "Three boards", b: "Keep Life, Work and Art separate. All shows every task at once. A red dot means something on that board is overdue.", demo: "boards"},
+  {t: "Sticky notes", b: "Tap a note to open it. Tick subtasks right on the note. The circle marks it done, and the folded corner flips it over for details.", demo: "note"},
+  {t: "Edit a task", b: "Inside a task, tap the pencil to change its priority color, category, due date and subtasks.", demo: "edit"},
+  {t: "Tidy and switch views", b: "The broom sorts your notes by what's most urgent. The next button switches between board, list and calendar.", demo: "views"},
+  {t: "Calendar", b: "Drag a task onto a day to give it a due date, or drag it to a new day to move it. Tap a day to see everything on it.", demo: "calendar"},
+  {t: "Archive", b: "Done tasks can be archived. They stay in the Archive so you can look back at what you've finished, and restore any of them.", demo: "archive"},
+  {t: "Assistant", b: "Ask questions here, like what to do first. Soon it will also add tasks from your messages and keep a record of everything it does.", demo: "assistant"},
+  {t: "You're all set", b: "The example tasks are yours to edit or delete. You can replay this tour any time from Settings.", demo: "done"}
+];
+const tourIso = n => { const d = new Date(); d.setDate(d.getDate() + n); return isoDate(d); };
+const TOUR_DEMOS = {
+  add: () => `<div class="tdInput"><span>Book oil change</span><i class="tdCaret"></i><kbd>Enter ↵</kbd></div><p class="tdHint">On a phone, tap the <b>+</b> at the top first.</p>`,
+  boards: () => `<div class="tdTabs">${["all", ...BOARDS].map(b => `<span class="tab ${b === "home" ? "on" : ""}">${BOARD_ICONS[b]}${esc(boardName(b))}${b === "work" ? '<span class="lateDot"></span>' : ""}</span>`).join("")}</div>`,
+  note: () => `<div class="tdNotes"><div class="slot">${card(normTask({id: "tour-a", title: "Book oil change", color: "red", cat: "car", due: tourIso(1), subtasks: [{text: "Call the shop", done: true}, {text: "Pick a time"}]}))}</div><div class="slot">${card(normTask({id: "tour-b", title: "Return package", color: "green", cat: "package"}))}</div></div>`,
+  edit: () => `<div class="tourDemo c-yellow sheet">
+    <div class="tdTop"><b>Book oil change</b><span class="x on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.2 4.2l4.6 4.6L8.6 20H4v-4.6zm1.4-1.4l1.6-1.6a1.5 1.5 0 012.1 0l2.5 2.5a1.5 1.5 0 010 2.1l-1.6 1.6z"/></svg></span></div>
+    <div class="swatches">${COLORS.map(c => `<span class="sw ${c === "yellow" ? "on" : ""}"><i class="d-${c}"></i>${esc(data.settings.labels.home[c])}</span>`).join("")}</div>
+    <div class="tdCats">${["home", "car", "money", "family", "computer", "art"].map(k => `<span class="catBtn ${k === "car" ? "on" : ""}">${catSvg(k)}</span>`).join("")}</div>
+    <div class="tdRow"><span class="dueField">${fromIso(tourIso(8)).toLocaleDateString([], {weekday: "short", month: "short", day: "numeric"})}</span><span class="tdSub"><i class="subCheck"></i>Call the shop</span></div>
+  </div>`,
+  views: () => `<div class="tdIcons">
+    <span><i>${$("#arrangeBtn").innerHTML}</i>Tidy by priority</span>
+    <span><i>${BOARD_SVG}</i>Board</span><span><i>${LIST_SVG}</i>List</span><span><i>${CAL_SVG}</i>Calendar</span></div>`,
+  calendar: () => { const p = (c, t) => `<span class="calTask c-${c}"><span>${t}</span></span>`;
+    const cells = [[], [p("red", "Oil change")], [], [p("yellow", "Groceries"), p("green", "Leg day")], [], [], []];
+    return `<div class="tdWeek">${cells.map((c, i) => `<div class="calCell ${i === 5 ? "dropOver" : ""}"><span class="calNum">${7 + i}</span>${c.join("")}</div>`).join("")}<span class="calTask c-blue tdDragging"><span>Call Mom back</span></span></div>`; },
+  archive: () => `<div class="tdArch">${["Return library books", "Renew license"].map((t, i) => `<div class="tdArchCard"><div class="cardTop"><span class="archWhen">${i ? "Nov 28" : "Dec 1"}</span><span class="spacer"></span><span class="archiveBtn">Restore</span></div><b>${t}</b></div>`).join("")}</div>`,
+  assistant: () => `<div class="tdChat"><div class="tdChatHead"><b>Assistant</b><span class="statusDot" data-state="online"></span><span>Online</span></div>
+    <div class="msg event">Added "Book oil change" from a text message</div>
+    <div class="msg user">What should I do first?</div>
+    <div class="msg ai">Start with Book oil change. It's due tomorrow and marked ASAP.</div></div>`,
+  done: () => `<div class="tdDone">${["red", "yellow", "green", "blue"].map((c, i) => `<span class="tdMini c-${c}" style="--r:${[-4, 3, -2, 4][i]}deg"><i></i></span>`).join("")}</div>`
+};
+let tourStep = -1, tourTimer = null;
+function startTour(){ if (editingId) closeEditor(); tourStep = 0; showTourStep(); }
+function endTour(){
+  tourStep = -1;
+  $("#tourCard").hidden = true; $("#tourShade").hidden = true;
+  $("#tourCard").style.height = "";
+  try { localStorage.setItem("daydeck-tour-seen", "1"); } catch {}
+}
+function showTourStep(){
+  const st = TOUR[tourStep], el = $("#tourCard"), wasOpen = !el.hidden;
+  const from = wasOpen ? el.offsetHeight : 0;
+  const last = tourStep === TOUR.length - 1;
+  el.classList.toggle("big", tourStep > 0);
+  el.innerHTML = `<div class="tourInner">
+    <div class="tourDots">${TOUR.map((_, i) => `<i class="${i === tourStep ? "on" : ""}"></i>`).join("")}</div>
+    <h3>${esc(st.t)}</h3><p>${esc(st.b)}</p>
+    ${st.demo ? `<div class="tourStage" aria-hidden="true">${TOUR_DEMOS[st.demo]()}</div>` : ""}
+    <div class="tourBtns">
+      ${last ? "" : `<button class="tourSkip" data-act="tourEnd">${tourStep ? "Skip tour" : "No thanks"}</button>`}
+      <span class="spacer"></span>
+      ${tourStep ? '<button class="btn" data-act="tourBack">Back</button>' : ""}
+      <button class="btn primary" data-act="${last ? "tourEnd" : "tourNext"}">${last ? "Start using the board" : tourStep ? "Next" : "Show me around"}</button>
+    </div></div>`;
+  el.hidden = false; $("#tourShade").hidden = false;
+  // smooth size change: measure the final size with an invisible copy, then animate from the old height
+  const ghost = el.cloneNode(true);
+  ghost.removeAttribute("id"); ghost.style.cssText = "visibility:hidden;height:auto;transition:none;animation:none";
+  document.body.appendChild(ghost); const to = ghost.offsetHeight; ghost.remove();
+  clearTimeout(tourTimer);
+  if (!wasOpen){ el.style.height = ""; return; }
+  el.style.height = from + "px";
+  el.offsetHeight; // apply the starting height before animating
+  el.style.height = to + "px";
+  tourTimer = setTimeout(() => { el.style.height = ""; }, 400);
+}
+
+/* ============ events ============ */
+$("#addToggle").addEventListener("click", () => {
+  const open = !$("#top").classList.contains("adding");
+  $("#top").classList.toggle("adding", open);
+  $("#addToggle").setAttribute("aria-expanded", open);
+  if (open) setTimeout(() => $("#captureInput").focus(), 60); else $("#captureInput").blur();
+});
+$("#capture").addEventListener("submit", e => {
+  e.preventDefault();
+  const i = $("#captureInput");
+  addTask(i.value); i.value = "";
+});
+$("#arrangeBtn").addEventListener("click", tidyUp);
+$("#viewBtn").addEventListener("click", () => {
+  const order = ["board", "list", "calendar"];
+  data.settings.view = order[(order.indexOf(data.settings.view) + 1) % 3];
+  save(); render();
+});
+
+document.addEventListener("click", e => {
+  const pop = $("#pop");
+  if (!pop.hidden && !e.target.closest("#pop") && !e.target.closest('[data-act="color"]')) closePop();
+
+  const a = e.target.closest("[data-act]"); if (!a) return;
+  const id = a.dataset.id || a.closest("[data-id]")?.dataset.id;
+  const act = a.dataset.act;
+  if (act !== "delete") deleteArmed = false;
+  switch (act){
+    case "board": data.settings.board = a.dataset.board; save(); render(); break;
+    case "open": closeCal(); openEditor(id); break;
+    case "calDay": openCalDay(a.dataset.day); break;
+    case "dayNoDate": { const t = find(id), day = a.dataset.day; if (!t) break;
+      change(`${t.title}: due date removed`, () => { t.due = ""; });
+      data.tasks.some(x => inCur(x) && x.status !== "archived" && x.due === day) ? openCalDay(day) : closeCal(); break; }
+    case "done": toggleDone(id); break;
+    case "archive": archiveTask(id); break;
+    case "restore": restoreTask(id); break;
+    case "color": pop.hidden || pop.dataset.for !== id ? (pop.dataset.for = id, colorPop(id, a)) : closePop(); break;
+    case "setColor": setColor(id, a.dataset.color); closePop(); break;
+    case "due": duePick(id, a); break;
+    case "calMove": cal.m += +a.dataset.n; if (cal.m < 0){ cal.m = 11; cal.y--; } if (cal.m > 11){ cal.m = 0; cal.y++; } renderCal(); break;
+    case "closeCal": closeCal(); break;
+    case "pickDay": { const t = find(cal.id); closeCal(); if (t) change(null, () => { t.due = a.dataset.day; }); break; }
+    case "setAsap": { const t = find(id); change(null, () => { t.due = t.due === "asap" ? "" : "asap"; }); break; }
+    case "clearDue": change(null, () => { find(id).due = ""; }); break;
+    case "flip": flip(id); break;
+    case "calViewMove": calV.m += +a.dataset.n; if (calV.m < 0){ calV.m = 11; calV.y--; } if (calV.m > 11){ calV.m = 0; calV.y++; } renderCalView(); break;
+    case "calViewToday": calV = null; renderCalView(); break;
+    case "toggleArchive": data.settings.view = data.settings.view === "archive" ? "board" : "archive"; save(); render(); break;
+    case "setCat": { const t = find(id); change(null, () => { t.cat = t.cat === a.dataset.cat ? "" : a.dataset.cat; }); break; }
+    case "sub": toggleSub(id, a.dataset.sub); break;
+    case "subDel": { const t = find(id); change("Subtask removed", () => { t.subtasks = t.subtasks.filter(s => s.id !== a.dataset.sub); }); break; }
+    case "moveBoard": { const t = find(id); if (t.workspace === a.dataset.board) break;
+      change(`Moved to ${data.settings.names[a.dataset.board]}`, () => { t.workspace = a.dataset.board; t.x = t.y = null; }); break; }
+    case "close": closeEditor(); break;
+    case "closeChat": closeChat(); break;
+    case "getStarted": { const t = find(id); if (!t) break; closeEditor(); openChat();
+      logEntry("user", `Help me get started on "${t.title}"`);
+      setTimeout(() => logEntry("ai", `Once I'm connected, I'll start working on "${t.title}" for you, or ask you the few questions I need to get it moving.`), 300); break; }
+    case "editMode": editMode = !editMode; deleteArmed = false; renderEditor(); $("#editorSheet").scrollTop = 0; break;
+    case "delete":
+      if (!deleteArmed){ deleteArmed = true; a.classList.add("armed"); a.textContent = "Tap again to delete"; setTimeout(() => { if (deleteArmed){ deleteArmed = false; if (a.isConnected){ a.classList.remove("armed"); a.textContent = "Delete"; } } }, 2500); }
+      else { deleteArmed = false; deleteTask(id); }
+      break;
+    case "settings": openSettings(); break;
+    case "signOut": Sync.signOut(); break;
+    case "signIn": closeSettings(); Sync.showAuth(); break;
+    case "authSignUp": Sync.toggleMode(); break;
+    case "closeSettings": closeSettings(); break;
+    case "archiveAllDone": { const ts = onBoard().filter(t => t.status === "done");
+      if (!ts.length){ toast("No done tasks to archive"); break; }
+      change(`Archived ${ts.length} done task${ts.length > 1 ? "s" : ""}`, () => ts.forEach(t => { t.status = "archived"; t.archivedAt = Date.now(); t.x = t.y = null; })); break; }
+    case "export": exportBackup(); break;
+    case "import": $("#importFile").click(); break;
+    case "tourNext": tourStep++; showTourStep(); break;
+    case "tourBack": tourStep--; showTourStep(); break;
+    case "tourEnd": endTour(); break;
+    case "startTour": closeSettings(); startTour(); break;
+    case "closeToast": $("#toast").classList.remove("show"); undoFn = null; break;
+    case "undo": if (undoFn){ const f = undoFn; undoFn = null; $("#toast").classList.remove("show"); f(); } break;
+  }
+});
+
+/* text fields: update without re-rendering (keeps cursor in place) */
+document.addEventListener("input", e => {
+  const el = e.target;
+  if (el.dataset.label){ data.settings.labels[labelBoard()][el.dataset.label] = el.value.trim() || el.dataset.label; save(); return; }
+  if (el.dataset.name){ data.settings.names[el.dataset.name] = el.value.trim() || el.dataset.name; save(); return; }
+  const t = find(el.closest("[data-id]")?.dataset.id); if (!t) return;
+  const f = el.dataset.field;
+  if (f && f !== "due"){
+    if (f === "title"){ const v = el.value.replace(/\s*\n\s*/g, " "); if (v !== el.value) el.value = v; if (v.trim()) t.title = v.trim(); autosize(el); }
+    else t[f] = el.value;
+    save();
+    // keep the matching field on the other side (card back <-> editor) in sync
+    if (editingId === t.id && el.closest(".card")) renderEditor();
+    return;
+  }
+  if (el.dataset.subtext){ const s = t.subtasks.find(x => x.id === el.dataset.subtext); if (s){ s.text = el.value; save(); } }
+});
+document.addEventListener("change", e => {
+  const el = e.target;
+  if (el.dataset.field === "due" && el.closest("#editorSheet")){
+    const t = find(editingId); if (!t) return;
+    change(null, () => { t.due = /^\d{4}-\d{2}-\d{2}$/.test(el.value) ? el.value : ""; });
+  }
+});
+document.addEventListener("keydown", e => {
+  if (e.target.id === "subAdd" && e.key === "Enter"){
+    e.preventDefault();
+    const t = find(editingId), v = e.target.value.trim(); if (!t || !v) return;
+    t.subtasks.push({id: uid(), text: v, done: false});
+    save(); renderEditor(); render();
+    $("#subAdd").focus();
+    return;
+  }
+  if (e.target.classList.contains("edTitle") && e.key === "Enter"){ e.preventDefault(); e.target.blur(); return; }
+  if (e.key === "Escape"){
+    if (tourStep >= 0) return endTour();
+    if (!$("#pop").hidden) return closePop();
+    if (!$("#calModal").hidden) return closeCal();
+    if (!$("#chat").hidden && !editingId) return closeChat();
+    if (!$("#settings").hidden) return closeSettings();
+    if (editingId) return closeEditor();
+  }
+  // press "n" anywhere (when not typing) to jump to the task box
+  if (e.key === "n" && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.closest("input,textarea,[contenteditable]") && !editingId && $("#settings").hidden){
+    e.preventDefault(); $("#captureInput").focus();
+  }
+});
+$("#editor").addEventListener("pointerdown", e => { if (e.target.id === "editor") closeEditor(); });
+$("#settings").addEventListener("pointerdown", e => { if (e.target.id === "settings") closeSettings(); });
+
+/* drag on the board; a plain tap on the front of a card opens it */
+let drag = null;
+$("#board").addEventListener("pointerdown", e => {
+  if (e.button !== 0) return;
+  const slot = e.target.closest(".slot"); if (!slot) return;
+  if (e.target.closest("button,input,textarea,select,a,label")) return;
+  const t = find(slot.dataset.id); if (!t) return;
+  closePop();
+  drag = {id: t.id, slot, pid: e.pointerId, sx: e.clientX, sy: e.clientY, left: slot.offsetLeft, top: slot.offsetTop, moved: false, back: !!e.target.closest(".back"), stack: true};
+});
+window.addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+  if (!drag.moved){
+    if (Math.hypot(dx, dy) < 7) return;
+    if (drag.stack){ drag = null; return; }
+    drag.moved = true;
+    const t = find(drag.id); t.z = nextZ(); drag.slot.style.zIndex = t.z;
+    drag.slot.classList.add("dragging");
+    try { drag.slot.setPointerCapture(e.pointerId); } catch {}
+  }
+  const board = $("#board"), m = boardMetrics();
+  const left = Math.max(0, Math.min(m.W - m.cw, drag.left + dx)), top = Math.max(0, drag.top + dy);
+  drag.slot.style.left = left + "px"; drag.slot.style.top = top + "px";
+  board.style.minHeight = Math.max(parseFloat(board.style.minHeight) || 0, top + m.ch + 60) + "px";
+});
+function endDrag(e){
+  if (!drag || e.pointerId !== drag.pid) return;
+  const d = drag; drag = null;
+  d.slot.classList.remove("dragging");
+  if (e.type === "pointercancel") return;
+  if (d.moved){
+    const W = boardMetrics().W, board = $("#board");
+    // save this card (and, if showing the temporary grid, every card) at the current width
+    const slots = board.dataset.temp === "1" ? [...board.querySelectorAll(".slot")] : [d.slot];
+    slots.forEach(sl => { const t = find(sl.dataset.id); if (t){ t.x = parseFloat(sl.style.left) || 0; t.y = parseFloat(sl.style.top) || 0; } });
+    data.settings.layoutW[cur()] = W; board.dataset.temp = "";
+    save();
+  } else if (!d.back){
+    openEditor(d.id);
+  }
+}
+window.addEventListener("pointerup", endDrag);
+window.addEventListener("pointercancel", endDrag);
+
+/* keep layout right when the window size changes */
+let resizeT = null, lastW = 0;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeT);
+  resizeT = setTimeout(() => { sizeCal(); const w = $("#board").clientWidth; if (w !== lastW){ lastW = w; if (data.settings.view === "board") renderBoard(); } }, 120);
+});
+/* other tabs/windows of DayDeck stay in sync */
+window.addEventListener("storage", e => {
+  if (e.key !== KEY || !e.newValue) return;
+  try { data = normalizeData(JSON.parse(e.newValue)); render(); if (editingId) find(editingId) ? renderEditor() : closeEditor(); } catch {}
+});
+/* refresh "today/late" labels when the date rolls over */
+let lastDay = todayIso();
+setInterval(() => { if (todayIso() !== lastDay){ lastDay = todayIso(); render(); } }, 60000);
+
+function seedReal(){
+  const T = (title, workspace, color, cat, subs = [], notes = "") => normTask({title, workspace, color, cat, notes, subtasks: subs.map(text => ({text}))});
+  data.tasks = [
+    T("Book oil change", "home", "red", "car", ["Call the shop", "Pick a time", "Check tire pressure", "Clean out the trunk"]),
+    T("Plan grocery budget", "home", "yellow", "money", ["Check last month's receipts", "Set a weekly limit", "Make a shopping list"]),
+    T("Return package", "home", "green", "package", [], "Print the label first"),
+    T("Call Mom back", "home", "blue", "family"),
+    T("Reply to client emails", "work", "yellow", "message"),
+    T("Update portfolio site", "work", "green", "computer", ["New photos", "Fix contact page", "Write an about section", "Test on phone", "Publish"]),
+    T("Sketch poster ideas", "business", "yellow", "art"),
+    T("Leg day", "home", "green", "gym")
+  ];
+  data.tasks.slice(0, 2).forEach((t, i) => { const d = new Date(); d.setDate(d.getDate() + (i ? 3 : 1)); t.due = isoDate(d); });
+  data.settings.seed1 = true; data.settings.board = "home"; data.settings.view = "board";
+  save();
+}
+// Re-measure once the web font has loaded (text size changes slightly, which shifted the calendar after a refresh)
+try { document.fonts.ready.then(() => sizeCal()); } catch {}
+window.addEventListener("load", () => sizeCal());
+load();
+if (!data.settings.seed1){ data.settings.seed1 = data.settings.seed3 = true; save(); migratedNotice = false; }
+else if (!data.settings.seed3){
+  const more = {"Book oil change": ["Check tire pressure", "Clean out the trunk"], "Plan grocery budget": ["Check last month's receipts", "Set a weekly limit", "Make a shopping list"], "Update portfolio site": ["Write an about section", "Test on phone", "Publish"]};
+  data.tasks.forEach(t => (more[t.title] || []).forEach(text => { if (!t.subtasks.some(x => x.text === text)) t.subtasks.push({id: uid(), text, done: false}); }));
+  data.settings.seed3 = true; save();
+}
+render();
+let tourSeen = false; try { tourSeen = localStorage.getItem("daydeck-tour-seen") === "1"; } catch {}
+function maybeTour(){ if (!$("#auth").hidden) return setTimeout(maybeTour, 600); startTour(); } // wait until signed in
+if (TOUR_EVERY_LOAD || !tourSeen) setTimeout(maybeTour, 350);
+lastW = $("#board").clientWidth;
+if (migratedNotice) toast(`Brought over ${data.tasks.length} tasks from your old board`);
+Sync.init();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
