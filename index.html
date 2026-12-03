@@ -470,7 +470,7 @@ body.modalOpen{overflow:hidden}
 .setRow i{width:14px;height:14px;border-radius:50%}
 .boardRow{grid-template-columns:20px 1fr auto;column-gap:6px}
 .boardRow .switch{margin-left:4px}
-.setLine.acct{padding-bottom:14px}
+@media (max-width:560px){ .setLine.acct{padding-bottom:14px} }
 .boardRow .bIcon{display:grid;place-items:center}.boardRow .bIcon svg{width:20px;height:20px}
 .boardRow.off .bIcon,.boardRow.off input{opacity:.4}
 .switch{position:relative;width:44px;height:26px;border-radius:13px;background:var(--soft2);transition:background .2s}
@@ -488,7 +488,8 @@ body.modalOpen{overflow:hidden}
 .setLine>div{flex:1;min-width:0}.setLine h3{margin:0}.setLine p{margin:2px 0 0;padding-bottom:1px}.setLine.acct p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .setLine .btn{background:var(--soft)}
 .setLine .btn.primary{background:var(--ink);color:#fff}
-.setLine.acct{flex-wrap:wrap}.setLine.acct>div{flex-basis:100%}.setLine.acct .setBtns{flex-wrap:nowrap}
+.setLine.acct .setBtns{flex-wrap:nowrap}
+@media (max-width:560px){ .setLine.acct{flex-wrap:wrap}.setLine.acct>div{flex-basis:100%} } /* phones: buttons go under the email */
 .setBtns .btn{background:var(--soft)}
 .setBtns .btn:hover{background:var(--soft2)}
 
