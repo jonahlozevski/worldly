@@ -467,6 +467,25 @@ body.modalOpen{overflow:hidden}
 .btn.danger.armed{background:var(--late);color:#fff}
 .meta{margin-top:14px;font-size:11px;color:rgba(25,25,30,.4)}
 .setGroup{margin-top:20px}
+.statGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+.statTile{background:var(--soft);border-radius:14px;padding:12px 12px 10px;display:flex;flex-direction:column;gap:2px}
+.statTile b{font-size:22px;line-height:1.15}.statTile span{font-size:12px;font-weight:600;color:var(--muted)}
+.devList{display:flex;flex-direction:column;gap:6px}
+.devRow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--soft)}
+.devRow>div{flex:1;min-width:0}.devRow b{display:block;font-size:14px}.devRow small{font-size:12px;color:var(--muted)}
+.devThis{margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--blue);color:#2a66b3;font-size:10.5px;font-weight:700}
+.acctForm{display:flex;flex-direction:column;gap:8px;margin:2px 0 10px}
+.dangerLink{font-size:14px;font-weight:600;color:var(--late)}
+.delTitle{color:var(--late)}
+.practice{padding:10px 12px;border-radius:12px;background:#ece8fd;color:#5a4bc4!important;font-weight:600}
+.delList{margin:4px 0 12px;padding-left:20px;font-size:14px;color:var(--ink2);line-height:1.6}
+.delStep{margin:12px 0 6px!important;color:var(--ink2)!important;font-size:14px!important}
+.delCheck{display:flex;gap:8px;align-items:flex-start}
+.delPage input:not([type=checkbox]){margin-bottom:4px}
+.linkBtn{font:inherit;font-weight:600;text-decoration:underline;color:var(--ink)}
+.delBtns{display:flex;gap:8px;margin-top:16px}
+.delPage .btn.danger{background:var(--late);color:#fff}.delPage .btn.danger[disabled]{opacity:.35;cursor:not-allowed}
+@media (max-width:760px){ .statGrid{grid-template-columns:1fr 1fr} }
 .setMenu{margin-top:14px;border-radius:14px;background:var(--soft);overflow:hidden}
 .menuRow{display:flex;align-items:center;gap:12px;width:100%;padding:14px 14px;text-align:left;font-size:17px;font-weight:600;color:var(--ink);-webkit-tap-highlight-color:transparent}
 .menuRow+.menuRow{box-shadow:inset 0 1px 0 var(--soft2)}
@@ -537,6 +556,8 @@ body.modalOpen{overflow:hidden}
 .timeBtn:hover,.timeBtn.on{background:var(--soft2)}
 .timePick{background:var(--soft);border-radius:16px;padding:10px;margin:0 0 8px;display:grid;gap:8px;animation:rise .18s ease}
 .timePick.still{animation:none}
+.setLine.stack{flex-direction:column;align-items:stretch;gap:8px}
+.optRow{background:var(--soft);border-radius:12px;padding:4px}
 .tRow{display:grid;gap:4px}
 .tHours{grid-template-columns:repeat(6,1fr)}.tMins{grid-template-columns:repeat(4,1fr)}.tAmpm{grid-template-columns:1fr 1fr}
 .tChip{height:36px;border-radius:10px;font-size:14px;font-weight:600;color:var(--ink2);transition:background-color .15s,color .15s}
@@ -912,7 +933,7 @@ function freshData(){
     version: 2,
     settings: {
       board: "home", view: "board", layoutW: {}, pxPos: true,
-      names: {...DEFAULT_NAMES}, hidden: {}, notify: {digest: true, time: "09:00", checkins: true, weekly: true},
+      names: {...DEFAULT_NAMES}, hidden: {}, notify: {digest: true, time: "09:00", checkins: true, weekly: true, weeklyDay: 0, weeklyTime: "15:00", quiet: {on: false, start: "22:00", end: "08:00"}, snoozeUntil: 0, overdue: {on: true, repeat: "once", scope: "all", time: "17:00"}},
       labels: Object.fromEntries(BOARDS.map(b => [b, {red: "ASAP", yellow: "This week", green: "Whenever", blue: "TBD"}]))
     },
     tasks: [],
@@ -976,7 +997,11 @@ function normalizeData(x){
   out.settings.hidden = {}; BOARDS.forEach(b => { if (s.hidden && s.hidden[b]) out.settings.hidden[b] = true; });
   if (BOARDS.every(b => out.settings.hidden[b])) out.settings.hidden = {};
   const nf = s.notify || {};
-  out.settings.notify = {digest: nf.digest !== false, checkins: nf.checkins !== false, weekly: nf.weekly !== false, time: /^\d{2}:\d{2}$/.test(nf.time || "") ? nf.time : "09:00"};
+  const tm = (v, d) => /^\d{2}:\d{2}$/.test(v || "") ? v : d, q = nf.quiet || {}, od = nf.overdue || {};
+  out.settings.notify = {digest: nf.digest !== false, checkins: nf.checkins !== false, weekly: nf.weekly !== false, time: tm(nf.time, "09:00"),
+    weeklyDay: Number.isInteger(nf.weeklyDay) && nf.weeklyDay >= 0 && nf.weeklyDay < 7 ? nf.weeklyDay : 0, weeklyTime: tm(nf.weeklyTime, "15:00"),
+    quiet: {on: !!q.on, start: tm(q.start, "22:00"), end: tm(q.end, "08:00")}, snoozeUntil: +nf.snoozeUntil || 0,
+    overdue: {on: od.on !== false, repeat: od.repeat === "daily" ? "daily" : "once", scope: od.scope === "asap" ? "asap" : "all", time: tm(od.time, "17:00")}};
   BOARDS.forEach(b => { if (s.names && typeof s.names[b] === "string" && s.names[b].trim()) out.settings.names[b] = s.names[b].trim().slice(0, 16); });
   BOARDS.forEach(b => {
     COLORS.forEach(c => { if (s.labels && s.labels[b] && s.labels[b][c] != null) out.settings.labels[b][c] = String(s.labels[b][c]); });
@@ -1156,6 +1181,7 @@ const Sync = (() => {
     if (meta.uid !== user.id){ meta = {base: {}, dirtyAt: {}, ver: {}, chatBase: {}, lastPull: null, uid: user.id}; keep(); } // new account on this device: upload what's here, download the rest
     if (!keepAuthOpen){ $("#auth").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); }
     markDirty(); setStatus("syncing"); setAiStatus("online"); setTimeout(() => Inbox.load(), 0);
+    sb.from("devices").upsert({id: deviceId(), label: deviceLabel(), last_seen: new Date().toISOString()}, {onConflict: "user_id,id"}).then(() => {});
     await pull(); await push();
     sb.channel("tasks-" + user.id)
       .on("postgres_changes", {event: "*", schema: "public", table: "tasks", filter: `user_id=eq.${user.id}`}, () => pull())
@@ -1227,7 +1253,7 @@ const Sync = (() => {
   }
   return {init, changed, showAuth, signOut, syncNow, client: () => sb, signedIn: () => !!user, toggleMode(){ mode = mode === "in" ? "up" : "in"; renderMode(); $("#authErr").hidden = true; }, forgot(){ mode = "forgot"; renderMode(); $("#authErr").hidden = true; },
     newPassword(){ mode = "newpass"; renderMode(); $("#authErr").hidden = true; $("#authPass").value = ""; $("#auth").hidden = false; document.body.classList.add("modalOpen"); setTimeout(() => $("#authPass").focus(), 50); },
-    email: () => user ? user.email : "", statusText: () => ({synced: "Everything is synced.", syncing: "Syncing…", offline: "Offline right now; changes upload when you're back online.", error: "Couldn't reach the server; changes are saved here and will retry.", local: ""})[status]};
+    email: () => user ? user.email : "", user: () => user, statusText: () => ({synced: "Everything is synced.", syncing: "Syncing…", offline: "Offline right now; changes upload when you're back online.", error: "Couldn't reach the server; changes are saved here and will retry.", local: ""})[status]};
 })();
 function load(){
   let raw = null;
@@ -1902,10 +1928,103 @@ function setSections(){
       <p>What the assistant has learned from your chats and finished tasks. Tap × to remove anything.</p>
       <div class="memList">${isPhone() && setSection === "habits" ? memAllHtml(Memory.cached()) : memHtml(Memory.cached())}</div>
     </div>`},
+    stats: {title: "Your stats", icon: NI.stats, html: statsHtml()},
     account: {title: "Account", icon: '<svg viewBox="0 0 28 28"><circle cx="14" cy="10" r="5" fill="#9aa3b2"/><path d="M4.5 24c1.2-5 5-7.5 9.5-7.5s8.3 2.5 9.5 7.5z" fill="#9aa3b2"/></svg>', sub: Sync.email() ? "" : "Not signed in",
-      html: `<div class="setGroup setLines"><div class="setLine ${Sync.email() ? "acct" : ""}"><div><h3>Account</h3><p>${Sync.email() ? esc(Sync.email()) : "Not signed in"}</p></div>${Sync.email() ? '<div class="setBtns"><button class="btn primary" data-act="newPass">Reset password</button><button class="btn" data-act="signOut">Sign out</button></div>' : '<button class="btn" data-act="signIn">Sign in</button>'}</div></div>`},
+      html: accountHtml()},
+    delete: {title: "Delete account", html: deleteHtml()},
     tour: {html: `<div class="setLine"><div><h3>Guided tour</h3><p>Walk through how the board works again.</p></div><button class="btn" data-act="startTour">Show</button></div>`}
   };
+}
+/* ---- Account page: email, password, devices, delete ---- */
+let acctEmailOpen = false, acctMsg = "", devList = null;
+function accountHtml(){
+  if (!Sync.email()) return `<div class="setGroup setLines"><div class="setLine"><div><h3>Account</h3><p>Not signed in</p></div><button class="btn" data-act="signIn">Sign in</button></div></div>`;
+  const dev = devList ? devList.map(d => `<div class="devRow"><div><b>${esc(d.label)}${d.id === deviceId() ? ' <span class="devThis">This device</span>' : ""}</b><small>${d.push ? "Notifications on · " : ""}Last used ${relDay(d.last_seen)}</small></div>${d.id === deviceId() ? "" : `<button class="wkDismiss" data-act="devRemove" data-id="${esc(d.id)}">Remove</button>`}</div>`).join("") : '<p class="memNone">Loading…</p>';
+  return `<div class="setGroup setLines" style="border-top:0;padding-top:0">
+    <div class="setLine acct"><div><h3>Account</h3><p>${esc(Sync.email())}</p></div><div class="setBtns"><button class="btn primary" data-act="newPass">Reset password</button><button class="btn" data-act="signOut">Sign out</button></div></div>
+    <div class="setLine"><div><h3>Email</h3><p>Change the email you sign in with.</p></div><button class="btn" data-act="emailToggle">${acctEmailOpen ? "Cancel" : "Change"}</button></div>
+    ${acctEmailOpen ? `<form class="acctForm" id="emailForm"><input id="newEmail" type="email" placeholder="New email" autocomplete="email" required><input id="emailPass" type="password" placeholder="Current password" autocomplete="current-password" required><button class="btn primary" type="submit">Save email</button></form>` : ""}
+    ${acctMsg ? `<p class="notifMsg">${esc(acctMsg)}</p>` : ""}
+  </div>
+  <div class="setGroup"><h3>Your devices</h3><p>Where you've used Worldly. Removing one only clears it from this list.</p><div class="devList">${dev}</div></div>
+  <div class="setGroup"><button class="dangerLink" data-act="setOpen" data-sec="delete">Delete account…</button></div>`;
+}
+const relDay = iso => { const d = Math.round((Date.now() - new Date(iso)) / 864e5); return d <= 0 ? "today" : d === 1 ? "yesterday" : d < 30 ? d + " days ago" : new Date(iso).toLocaleDateString([], {month: "short", day: "numeric"}); };
+async function loadDevices(){
+  if (!Sync.signedIn()) return;
+  const [{data: ds}, {data: ps}] = await Promise.all([Sync.client().from("devices").select("id,label,last_seen").order("last_seen", {ascending: false}), Sync.client().from("push_subs").select("device_id")]);
+  const pushIds = new Set((ps || []).map(x => x.device_id));
+  devList = (ds || []).map(d => ({...d, push: pushIds.has(d.id)}));
+  if (!$("#settings").hidden && (setSection === "account" || !isPhone())) openSettings();
+}
+/* ---- Delete account: several deliberate steps; nothing happens by accident ---- */
+let del = {understand: false, typed: "", pw: "", armed: false, count: 0, busy: false, result: null};
+function deleteHtml(){
+  const practice = Sync.email() === "jonah.lozevski@gmail.com";
+  const nTasks = data.tasks.length, nChat = data.log.length, nPics = data.tasks.reduce((n, t) => n + t.images.length, 0);
+  if (del.result) return `<div class="setGroup"><h3>${del.result.practice ? "Practice run complete" : "Account deleted"}</h3>
+    <p>${del.result.practice ? "Every check passed. <b>Nothing was deleted.</b> A real deletion would have removed:" : "Everything has been removed."}</p>
+    <ul class="delList"><li>${del.result.counts.tasks} tasks</li><li>${del.result.counts.chat_messages} chat messages</li><li>${del.result.counts.files} pictures and files</li><li>${del.result.counts.inbox} inbox items</li><li>${del.result.counts.devices} devices</li></ul></div>`;
+  const ready = del.understand && del.typed === "DELETE" && del.pw.length >= 6;
+  return `<div class="setGroup delPage">
+    ${practice ? '<p class="practice">Practice mode on your account: you can go through every step safely. Nothing will be deleted.</p>' : ""}
+    <h3 class="delTitle">Delete account</h3>
+    <p>This permanently deletes your account and everything in it. It cannot be undone, and there is no backup.</p>
+    <ul class="delList"><li>${nTasks} tasks and their subtasks</li><li>${nChat} assistant messages</li><li>${nPics} pictures and files</li><li>Your schedules, preferences and habits</li><li>Notifications on all your devices</li></ul>
+    <p class="delStep"><b>1.</b> Consider saving a copy first with <button class="linkBtn" data-act="export">Export backup</button>.</p>
+    <label class="delStep delCheck"><input type="checkbox" id="delUnderstand" ${del.understand ? "checked" : ""}> <span><b>2.</b> I understand this deletes everything permanently.</span></label>
+    <p class="delStep"><b>3.</b> Type <b>DELETE</b> in capital letters.</p>
+    <input id="delTyped" autocomplete="off" autocapitalize="characters" placeholder="DELETE" value="${esc(del.typed)}">
+    <p class="delStep"><b>4.</b> Enter your password.</p>
+    <input id="delPw" type="password" autocomplete="current-password" placeholder="Password" value="${esc(del.pw)}">
+    ${acctMsg ? `<p class="notifMsg">${esc(acctMsg)}</p>` : ""}
+    <div class="delBtns">${del.busy ? '<span class="wkBusy">Working…</span>' : del.armed
+      ? `<button class="btn danger delFinal" data-act="delFinal" ${del.count > 0 ? "disabled" : ""}>${del.count > 0 ? `Wait ${del.count}…` : practice ? "Run practice deletion" : "Yes, delete everything forever"}</button><button class="btn" data-act="delDisarm">Cancel</button>`
+      : `<button class="btn danger" data-act="delArm" ${ready ? "" : "disabled"}>Delete my account</button>`}</div>
+  </div>`;
+}
+function wireAccount(){
+  const ef = $("#emailForm");
+  if (ef) ef.addEventListener("submit", async e => {
+    e.preventDefault(); acctMsg = "Saving…"; openSettings();
+    const {data: d, error} = await Sync.client().functions.invoke("account", {body: {mode: "email", email: $("#newEmail") ? $("#newEmail").value : "", password: $("#emailPass") ? $("#emailPass").value : ""}});
+    let code = d && d.error; if (error){ try { code = (await error.context.json()).error; } catch { code = "failed"; } }
+    acctMsg = !code ? `Email changed to ${d.email}. Use it next time you sign in.` : ({password: "That password isn't right.", email: "That email doesn't look right.", taken: "That email is already used by another account."})[code] || "Couldn't change the email. Try again.";
+    if (!code){ acctEmailOpen = false; await Sync.client().auth.refreshSession(); }
+    openSettings();
+  });
+  const u = $("#delUnderstand"), t = $("#delTyped"), pw = $("#delPw");
+  const upd = () => { const b = $('[data-act="delArm"]'); if (b) b.disabled = !(del.understand && del.typed === "DELETE" && del.pw.length >= 6); };
+  if (u) u.addEventListener("change", () => { del.understand = u.checked; upd(); });
+  if (t) t.addEventListener("input", () => { del.typed = t.value; upd(); });
+  if (pw) pw.addEventListener("input", () => { del.pw = pw.value; upd(); });
+}
+async function runDelete(){
+  del.busy = true; acctMsg = ""; openSettings();
+  const {data: d, error} = await Sync.client().functions.invoke("account", {body: {mode: "delete", confirm: del.typed, password: del.pw}});
+  del.busy = false;
+  let code = d && d.error; if (error){ try { code = (await error.context.json()).error; } catch { code = "failed"; } }
+  if (code){ acctMsg = code === "password" ? "That password isn't right. Nothing was deleted." : "Couldn't complete it. Nothing was deleted."; del.armed = false; return openSettings(); }
+  del.result = d; del.pw = ""; openSettings();
+  if (!d.practice){ setTimeout(() => { closeSettings(); Sync.signOut(); toast("Your account has been deleted"); }, 2500); }
+}
+/* ---- Your stats ---- */
+function statsHtml(){
+  const done = data.tasks.filter(t => t.doneAt), day = ms => isoDate(new Date(ms));
+  const weekAgo = Date.now() - 7 * 864e5, monthAgo = Date.now() - 30 * 864e5;
+  const days = new Set(done.map(t => day(t.doneAt)));
+  let streak = 0; for (let d = new Date(); days.has(isoDate(d)) || (streak === 0 && isoDate(d) === todayIso()); d.setDate(d.getDate() - 1)){ if (days.has(isoDate(d))) streak++; else if (isoDate(d) !== todayIso()) break; }
+  const dated = done.filter(t => t.due && t.due !== "asap"), onTime = dated.filter(t => day(t.doneAt) <= t.due).length;
+  const byDow = [0, 0, 0, 0, 0, 0, 0]; done.forEach(t => byDow[new Date(t.doneAt).getDay()]++);
+  const best = Math.max(...byDow), bestDay = best ? ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"][byDow.indexOf(best)] : "—";
+  const u = Sync.user && Sync.user(), since = u && u.created_at ? new Date(u.created_at).toLocaleDateString([], {month: "short", day: "numeric", year: "numeric"}) : "—";
+  const tile = (n, l) => `<div class="statTile"><b>${n}</b><span>${l}</span></div>`;
+  return `<div class="setGroup"><h3>Your stats</h3><p>Member since ${since}.</p>
+    <div class="statGrid">
+      ${tile(done.length, "tasks done")}${tile(done.filter(t => t.doneAt > weekAgo).length, "done this week")}
+      ${tile(streak + (streak === 1 ? " day" : " days"), "streak")}${tile(dated.length ? Math.round(onTime / dated.length * 100) + "%" : "—", "done on time")}
+      ${tile(done.filter(t => t.doneAt > monthAgo).length, "done in 30 days")}${tile(bestDay, "your best day")}
+    </div></div>`;
 }
 function memAllHtml(d){ // phones: the full list right inside Settings
   const facts = (d && d.facts || []).slice().reverse();
@@ -1918,20 +2037,22 @@ function openSettings(section){
   if (section !== undefined) setSection = section;
   const sh = $("#settingsSheet"), S = setSections(), phone = isPhone();
   let head, body;
-  if (phone && setSection && S[setSection]){
-    head = `<div class="edTop setNav"><button class="setBack" data-act="setBack"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg>Settings</button><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
+  if ((phone && setSection && S[setSection]) || setSection === "delete"){
+    head = `<div class="edTop setNav"><button class="setBack" data-act="${setSection === "delete" ? "delBack" : "setBack"}"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg>Settings</button><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
     body = S[setSection].html;
   } else if (phone){
     head = `<div class="edTop"><h2 style="margin:0;font-size:22px">Settings</h2><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
     const grp = keys => `<div class="setMenu">${keys.map(k => menuRow("setOpen", k, S[k].icon, S[k].title, S[k].sub)).join("")}</div>`;
-    body = grp(["boards", "colors"]) + grp(["habits", "account"]) + `
+    body = grp(["boards", "colors"]) + grp(["stats", "habits", "account"]) + `
 <div class="setMenu"><button class="menuRow" data-act="startTour"><span class="menuIcon">${NI.tour}</span><span class="menuLabel">Guided tour</span><span class="menuSub">Show</span></button></div>`;
   } else {
     head = `<div class="edTop"><h2 style="margin:0;font-size:22px">Settings</h2><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
-    body = S.boards.html + S.colors.html + S.habits.html + `<div class="setGroup setLines">${S.account.html.replace('<div class="setGroup setLines">', "").replace(/<\/div>$/, "")}${S.tour.html}</div>`;
+    body = setSection === "delete" ? S.delete.html : S.boards.html + S.colors.html + S.stats.html + S.habits.html + `<div class="setGroup setLines">${S.account.html}${S.tour.html}</div>`;
   }
   sh.innerHTML = head + `<div class="setBody ${setAnim}">${body}</div>`;
   setAnim = "";
+  wireAccount();
+  if (devList === null && (setSection === "account" || !phone)) loadDevices();
   $("#settings").hidden = false;
   document.body.classList.add("modalOpen");
   Memory.load().then(d => { const el = $("#memGroup .memList"); if (el && !$("#settings").hidden) el.innerHTML = isPhone() && setSection === "habits" ? memAllHtml(d) : memHtml(d); });
@@ -2128,6 +2249,14 @@ const Inbox = (() => {
       if (name === "mailPrev" && pos > 0) flip(-1, () => { pos--; refining = null; });
     }};
 })();
+/* ============ devices ============ */
+function deviceId(){ let id = null; try { id = localStorage.getItem("worldly-device"); if (!id){ id = uid(); localStorage.setItem("worldly-device", id); } } catch {} return id || "unknown"; }
+function deviceLabel(){
+  const u = navigator.userAgent, app = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  const os = /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? "iPad" : /Android/.test(u) ? "Android" : /Mac/.test(u) ? "Mac" : /Windows/.test(u) ? "Windows PC" : "Computer";
+  const br = /Edg\//.test(u) ? "Edge" : /CriOS|Chrome\//.test(u) ? "Chrome" : /Firefox|FxiOS/.test(u) ? "Firefox" : /Safari/.test(u) ? "Safari" : "";
+  return app ? `${os} · app` : `${os}${br ? " · " + br : ""}`;
+}
 /* ============ notifications ============ */
 const VAPID_PUB = "BPu7hX_7qY0rXNp-bPAhXPDH38mwawqy22Dfvr1YrvdseKW7kA2DcbaVn1oJEUSILlpnDStfW7wmyIKnxNGMOjk";
 const Push = (() => {
@@ -2143,7 +2272,7 @@ const Push = (() => {
     if (perm !== "granted") return "Notifications are blocked. Allow them for Worldly in your device settings.";
     const reg = await navigator.serviceWorker.ready;
     const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: key()});
-    const {error} = await Sync.client().from("push_subs").upsert({endpoint: sub.endpoint, sub: sub.toJSON(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"}, {onConflict: "endpoint"});
+    const {error} = await Sync.client().from("push_subs").upsert({endpoint: sub.endpoint, sub: sub.toJSON(), device_id: deviceId(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"}, {onConflict: "endpoint"});
     return error ? "Couldn't save. Try again." : "";
   }
   async function off(){
@@ -2160,23 +2289,28 @@ const Push = (() => {
 // time picker in the same style as the date picker: hour, minute, AM/PM as tappable chips
 let timeOpen = false;
 const fmtTime = t => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
-function timePicker(t){
+const nGet = k => k.split(".").reduce((o, x) => o[x], data.settings.notify);
+const nSet = (k, v) => { const ks = k.split("."), last = ks.pop(); ks.reduce((o, x) => o[x], data.settings.notify)[last] = v; save(); };
+function timePicker(t, key = "time"){
   const [h, m] = t.split(":").map(Number), h12 = h % 12 || 12, pm = h >= 12;
-  const chip = (label, on, val) => `<button class="tChip ${on ? "on" : ""}" data-act="timeSet" data-val="${val}">${label}</button>`;
-  return `<div class="timePick">
+  const chip = (label, on, val) => `<button class="tChip ${on ? "on" : ""}" data-act="timeSet" data-key="${key}" data-val="${val}">${label}</button>`;
+  return `<div class="timePick" data-key="${key}">
     <div class="tRow tHours">${[...Array(12)].map((_, i) => chip(i + 1, h12 === i + 1, "h" + (i + 1))).join("")}</div>
     <div class="tRow tMins">${[0, 15, 30, 45].map(x => chip(":" + String(x).padStart(2, "0"), m === x, "m" + x)).join("")}</div>
     <div class="tRow tAmpm">${chip("AM", !pm, "am")}${chip("PM", pm, "pm")}</div>
   </div>`;
 }
-function setTimePart(v){
-  let [h, m] = data.settings.notify.time.split(":").map(Number);
+function setTimePart(v, key = "time"){
+  let [h, m] = nGet(key).split(":").map(Number);
   const pm = h >= 12;
   if (v[0] === "h"){ const x = +v.slice(1) % 12; h = x + (pm ? 12 : 0); }
   else if (v[0] === "m") m = +v.slice(1);
   else h = (h % 12) + (v === "pm" ? 12 : 0);
-  data.settings.notify.time = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`; save();
+  nSet(key, `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`);
 }
+// one "label + time button" row whose picker opens underneath
+const timeRow = (label, key, dim) => `<div class="setLine ${dim ? "dim" : ""}"><div><h3>${label}</h3></div><button class="timeBtn ${timeOpen === key ? "on" : ""}" data-act="timeToggle" data-key="${key}">${fmtTime(nGet(key))}</button></div>${timeOpen === key && !dim ? timePicker(nGet(key), key) : ""}`;
+const pickRow = (key, opts) => `<div class="tRow optRow" style="grid-template-columns:repeat(${opts.length},1fr)">${opts.map(([v, l]) => `<button class="tChip ${String(nGet(key)) === String(v) ? "on" : ""}" data-act="optSet" data-key="${key}" data-val="${v}">${l}</button>`).join("")}</div>`;
 // shared pieces for the iPhone-style menus (Settings and Notifications on phones)
 const CHEV = '<svg class="menuChev" viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg>';
 const menuRow = (act, key, icon, label, sub, chev = true) => `<button class="menuRow" data-act="${act}" data-sec="${key}"><span class="menuIcon">${icon}</span><span class="menuLabel">${esc(label)}</span>${sub ? `<span class="menuSub">${esc(sub)}</span>` : ""}${chev ? CHEV : ""}</button>`;
@@ -2188,6 +2322,10 @@ const NI = { // small icons for the notification menu
   weekly: '<svg viewBox="0 0 28 28"><rect x="4" y="6" width="20" height="18" rx="4" fill="#9b8cf0"/><rect x="4" y="6" width="20" height="6" rx="3" fill="#7d6ee0"/><rect x="8" y="15" width="4" height="3" rx="1" fill="#fff"/><rect x="16" y="15" width="4" height="3" rx="1" fill="#fff"/></svg>',
   checkins: '<svg viewBox="0 0 28 28"><path d="M14 3Q16.8 11.2 25 14Q16.8 16.8 14 25Q11.2 16.8 3 14Q11.2 11.2 14 3z" fill="#7d8ff0"/></svg>',
   test: '<svg viewBox="0 0 28 28"><path d="M14 4a7 7 0 017 7v5l2.5 4h-19L7 16v-5a7 7 0 017-7z" fill="#e6534b"/><circle cx="14" cy="23" r="2.5" fill="#e6534b"/></svg>',
+  overdue: '<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#e6534b"/><rect x="12.8" y="8" width="2.4" height="8" rx="1.2" fill="#fff"/><circle cx="14" cy="19.5" r="1.4" fill="#fff"/></svg>',
+  quiet: '<svg viewBox="0 0 28 28"><path d="M19.5 18.5A8.5 8.5 0 019.5 6a9 9 0 1010 12.5z" fill="#5a6acf"/></svg>',
+  snooze: '<svg viewBox="0 0 28 28"><circle cx="14" cy="15" r="9" fill="#f0a35e"/><path d="M10.5 11.5h7l-7 7h7" stroke="#fff" stroke-width="2" fill="none" stroke-linejoin="round"/></svg>',
+  stats: '<svg viewBox="0 0 28 28"><rect x="5" y="14" width="4.5" height="9" rx="1.5" fill="#4fae5f"/><rect x="11.8" y="9" width="4.5" height="14" rx="1.5" fill="#4b8fe0"/><rect x="18.5" y="5" width="4.5" height="18" rx="1.5" fill="#9b8cf0"/></svg>',
   tour: '<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#4fae5f"/><path d="M12 9.5l6 4.5-6 4.5z" fill="#fff"/></svg>'
 };
 let notifSection = null;
@@ -2199,13 +2337,22 @@ async function openNotifs(msg = "", section){
   const lines = {
     device: `<div class="setLine"><div><h3>This device</h3><p>${sub ? "Notifications are on here." : Push.iosNotInstalled() ? "Add Worldly to your Home Screen first." : "Off on this device."}</p></div>
         ${sub ? '<button class="btn" data-act="pushOff">Turn off</button>' : '<button class="btn primary" data-act="pushOn">Turn on</button>'}</div>`,
-    digest: `<div class="setLine"><div><h3>Daily summary</h3><p>What's due today and overdue, once a day.</p></div>${sw("digest", n.digest)}</div>
-      <div class="setLine ${n.digest ? "" : "dim"}"><div><h3>Send it at</h3></div><button class="timeBtn ${timeOpen ? "on" : ""}" data-act="timeToggle">${fmtTime(n.time)}</button></div>
-      ${timeOpen && n.digest ? timePicker(n.time) : ""}`,
-    weekly: `<div class="setLine"><div><h3>Weekly schedule</h3><p>Sunday afternoon, your week planned and waiting in your Inbox.</p></div>${sw("weekly", n.weekly)}</div>`,
+    digest: `<div class="setLine"><div><h3>Daily summary</h3><p>What's due today and overdue, once a day. Skipped on days with nothing due.</p></div>${sw("digest", n.digest)}</div>
+      ${timeRow("Send it at", "time", !n.digest)}`,
+    weekly: `<div class="setLine"><div><h3>Weekly schedule</h3><p>Your week planned and waiting in your Inbox.</p></div>${sw("weekly", n.weekly)}</div>
+      <div class="setLine ${n.weekly ? "" : "dim"} stack"><div><h3>Day</h3></div>${pickRow("weeklyDay", ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d, i) => [i, d]))}</div>
+      ${timeRow("Time", "weeklyTime", !n.weekly)}`,
+    overdue: `<div class="setLine"><div><h3>Overdue nudges</h3><p>A reminder when tasks slip past their due date.</p></div>${sw("overdue.on", n.overdue.on)}</div>
+      <div class="setLine ${n.overdue.on ? "" : "dim"} stack"><div><h3>Which tasks</h3></div>${pickRow("overdue.scope", [["all", "All tasks"], ["asap", label("red") + " only"]])}</div>
+      <div class="setLine ${n.overdue.on ? "" : "dim"} stack"><div><h3>How often</h3></div>${pickRow("overdue.repeat", [["once", "Once per task"], ["daily", "Daily until done"]])}</div>
+      ${timeRow("Send at", "overdue.time", !n.overdue.on)}`,
+    quiet: `<div class="setLine"><div><h3>Quiet hours</h3><p>Nothing is sent between these times.</p></div>${sw("quiet.on", n.quiet.on)}</div>
+      ${timeRow("From", "quiet.start", !n.quiet.on)}${timeRow("Until", "quiet.end", !n.quiet.on)}`,
+    snooze: `<div class="setLine stack"><div><h3>Snooze everything</h3><p>${n.snoozeUntil > Date.now() ? `Snoozed until ${new Date(n.snoozeUntil).toLocaleDateString([], {weekday: "long", month: "short", day: "numeric"})}, ${new Date(n.snoozeUntil).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})}.` : "Pause all notifications for a while, like on vacation."}</p></div>
+      <div class="tRow optRow" style="grid-template-columns:repeat(4,1fr)">${[[0, "Off"], [1, "1 day"], [3, "3 days"], [7, "1 week"]].map(([d, l]) => `<button class="tChip ${(!d && !(n.snoozeUntil > Date.now())) ? "on" : ""}" data-act="snooze" data-days="${d}">${l}</button>`).join("")}</div></div>`,
     checkins: `<div class="setLine"><div><h3>Check-ins</h3><p>A nudge from the assistant when a kind of task keeps slipping.</p></div>${sw("checkins", n.checkins)}</div>`,
     test: (sub ? '<div class="setLine"><div><h3>Test</h3><p>Send a notification to your devices now.</p></div><button class="btn" data-act="pushTest">Send</button></div>' : "")
-      + (sub && Sync.email() === "jonah.lozevski@gmail.com" ? `<div class="setLine"><div><h3>Try each kind</h3><p>Temporary, only on your account.</p></div><div class="setBtns"><button class="btn" data-act="pushKind" data-kind="digest">Summary</button><button class="btn" data-act="pushKind" data-kind="weekly">Weekly</button><button class="btn" data-act="pushKind" data-kind="checkin">Check-in</button></div></div>` : "")
+      + (sub && Sync.email() === "jonah.lozevski@gmail.com" ? `<div class="setLine"><div><h3>Try each kind</h3><p>Temporary, only on your account.</p></div><div class="setBtns"><button class="btn" data-act="pushKind" data-kind="digest">Summary</button><button class="btn" data-act="pushKind" data-kind="weekly">Weekly</button><button class="btn" data-act="pushKind" data-kind="checkin">Check-in</button><button class="btn" data-act="pushKind" data-kind="overdue">Overdue</button></div></div>` : "")
   };
   const note = msg ? `<p class="notifMsg">${esc(msg)}</p>` : "";
   let head, body;
@@ -2216,11 +2363,12 @@ async function openNotifs(msg = "", section){
     head = plainHead("Notifications", "closeNotifs");
     const onOff = v => v ? "On" : "Off";
     body = `<div class="setMenu">${menuRow("notifOpen", "device", NI.device, "This device", sub ? "On" : "Off")}</div>${note}
-      <div class="setMenu">${menuRow("notifOpen", "digest", NI.digest, "Daily summary", n.digest ? fmtTime(n.time) : "Off")}${menuRow("notifOpen", "weekly", NI.weekly, "Weekly schedule", onOff(n.weekly))}${menuRow("notifOpen", "checkins", NI.checkins, "Check-ins", onOff(n.checkins))}</div>
+      <div class="setMenu">${menuRow("notifOpen", "digest", NI.digest, "Daily summary", n.digest ? fmtTime(n.time) : "Off")}${menuRow("notifOpen", "weekly", NI.weekly, "Weekly schedule", n.weekly ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][n.weeklyDay] + " " + fmtTime(n.weeklyTime) : "Off")}${menuRow("notifOpen", "overdue", NI.overdue, "Overdue nudges", onOff(n.overdue.on))}${menuRow("notifOpen", "checkins", NI.checkins, "Check-ins", onOff(n.checkins))}</div>
+      <div class="setMenu">${menuRow("notifOpen", "quiet", NI.quiet, "Quiet hours", n.quiet.on ? fmtTime(n.quiet.start).replace(":00", "") + " – " + fmtTime(n.quiet.end).replace(":00", "") : "Off")}${menuRow("notifOpen", "snooze", NI.snooze, "Snooze", n.snoozeUntil > Date.now() ? "Until " + new Date(n.snoozeUntil).toLocaleDateString([], {weekday: "short"}) : "Off")}</div>
       ${sub ? `<div class="setMenu">${menuRow("notifOpen", "test", NI.test, "Test notifications", "")}</div>` : ""}`;
   } else {
     head = plainHead("Notifications", "closeNotifs");
-    body = `<div class="setGroup setLines" style="border-top:0;padding-top:0">${lines.device}${note}${lines.digest}${lines.weekly}${lines.checkins}${lines.test}</div>`;
+    body = `<div class="setGroup setLines" style="border-top:0;padding-top:0">${lines.device}${note}${lines.digest}${lines.weekly}${lines.overdue}${lines.checkins}${lines.quiet}${lines.snooze}${lines.test}</div>`;
   }
   sh.innerHTML = head + `<div class="setBody ${setAnim}">${body}</div>`;
   setAnim = "";
@@ -2243,7 +2391,7 @@ function openMemAll(){ // everything the assistant knows, in its own scrolling p
     <div class="memScroll"><div class="memList">${facts.map(f => `<span class="memChip">${esc(f.text)}<button data-act="forgetAll" data-id="${esc(f.id)}" aria-label="Remove">×</button></span>`).join("") || '<p class="memNone">Nothing yet.</p>'}</div></div>`;
   $("#memModal").hidden = false;
 }
-function closeSettings(){ setSection = null; $("#settings").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); render(); if (editingId) renderEditor(); }
+function closeSettings(){ setSection = null; acctEmailOpen = false; acctMsg = ""; devList = null; del = {understand: false, typed: "", pw: "", armed: false, count: 0, busy: false, result: null}; $("#settings").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); render(); if (editingId) renderEditor(); }
 
 /* ============ backup ============ */
 function exportBackup(){
@@ -2612,7 +2760,16 @@ document.addEventListener("click", e => {
       sendChat(a.dataset.text); break; }
     case "forget": Memory.forget(a.dataset.id).then(() => openSettings()); break;
     case "memAll": if (isPhone()){ setAnim = "slideIn"; openSettings("habits"); } else openMemAll(); break;
-    case "setOpen": setAnim = "slideIn"; openSettings(a.dataset.sec); break;
+    case "setOpen": setAnim = "slideIn"; if (a.dataset.sec === "delete"){ del = {understand: false, typed: "", pw: "", armed: false, count: 0, busy: false, result: null}; acctMsg = ""; } openSettings(a.dataset.sec); break;
+    case "delBack": setAnim = "slideBack"; acctMsg = ""; openSettings(isPhone() ? "account" : null); break;
+    case "emailToggle": acctEmailOpen = !acctEmailOpen; acctMsg = ""; openSettings(); if (acctEmailOpen) setTimeout(() => $("#newEmail") && $("#newEmail").focus(), 50); break;
+    case "devRemove": Sync.client().from("devices").delete().eq("id", a.dataset.id).then(() => loadDevices()); break;
+    case "delArm": if (!(del.understand && del.typed === "DELETE" && del.pw.length >= 6)) break;
+      del.armed = true; del.count = 5; openSettings();
+      { const tick = setInterval(() => { if (!del.armed){ clearInterval(tick); return; } del.count--; if (del.count <= 0) clearInterval(tick); const b = $(".delFinal"); if (b){ b.disabled = del.count > 0; b.textContent = del.count > 0 ? `Wait ${del.count}…` : (Sync.email() === "jonah.lozevski@gmail.com" ? "Run practice deletion" : "Yes, delete everything forever"); } }, 1000); }
+      break;
+    case "delDisarm": del.armed = false; del.count = 0; openSettings(); break;
+    case "delFinal": if (del.armed && del.count <= 0 && del.understand && del.typed === "DELETE") runDelete(); break;
     case "setBack": setAnim = "slideBack"; openSettings(null); break;
     case "memClose": $("#memModal").hidden = true; openSettings(); break;
     case "forgetAll": Memory.forget(a.dataset.id).then(() => { openMemAll(); openSettings(); }); break;
@@ -2635,12 +2792,14 @@ document.addEventListener("click", e => {
     case "openInbox": closeChat(); Inbox.open(); break;
     case "wkAccept": case "wkDismiss": case "wkRefine": case "wkHint": case "wkAnswer": case "mailNext": case "mailPrev": Inbox.act(a.dataset.act, a); break;
     case "closeNotifs": closeNotifs(); break;
-    case "timeToggle": timeOpen = !timeOpen; openNotifs(); break;
-    case "timeSet": { setTimePart(a.dataset.val); const t = data.settings.notify.time, tp = $(".timePick");
-      $(".timeBtn").textContent = fmtTime(t);
-      if (tp){ const w = document.createElement("div"); w.innerHTML = timePicker(t); const np = w.firstElementChild; np.classList.add("still"); tp.replaceWith(np); }
+    case "timeToggle": timeOpen = timeOpen === a.dataset.key ? false : a.dataset.key; openNotifs(); break;
+    case "optSet": { const k = a.dataset.key, v = a.dataset.val; nSet(k, /^\d+$/.test(v) ? +v : v); openNotifs(); break; }
+    case "snooze": { const d = +a.dataset.days; nSet("snoozeUntil", d ? Date.now() + d * 864e5 : 0); openNotifs(d ? "" : ""); break; }
+    case "timeSet": { const key = a.dataset.key || "time"; setTimePart(a.dataset.val, key); const t = nGet(key), tp = $(`.timePick[data-key="${key}"]`);
+      const tb = $(`.timeBtn[data-key="${key}"]`); if (tb) tb.textContent = fmtTime(t);
+      if (tp){ const w = document.createElement("div"); w.innerHTML = timePicker(t, key); const np = w.firstElementChild; np.classList.add("still"); tp.replaceWith(np); }
       break; }
-    case "notifToggle": data.settings.notify[a.dataset.key] = !data.settings.notify[a.dataset.key]; save(); openNotifs(); break;
+    case "notifToggle": nSet(a.dataset.key, !nGet(a.dataset.key)); openNotifs(); break;
     case "pushOn": a.disabled = true; a.textContent = "One moment…"; Push.on().then(m => openNotifs(m)); break;
     case "pushOff": Push.off().then(() => openNotifs()); break;
     case "pushKind": a.disabled = true; openNotifs("Sending in 5 seconds — switch to another app to see it pop up."); Sync.client().functions.invoke("notify", {body: {mode: "test", kind: a.dataset.kind}}).then(({error}) => openNotifs(error ? "Couldn't send." : "Sent. Switch to another app — it arrives in about 5 seconds.")); break;

@@ -59,3 +59,11 @@ Inbox UI = panel with side arrows (desktop) and ‹ n of N › (all), ←/→ ke
 `assist` can return `actions` (delete/update/create/subtasks with task ids). The app shows them as a list
 with Apply / Cancel; nothing changes until Apply, which is one undoable change. Actions are re-checked
 against the current board when applied.
+
+## Account & more notification options
+- Function `account`: change email (admin update, no verification, needs current password) and delete account
+  (needs password + typed DELETE; app adds a checkbox and a 5-second armed button). jonah.lozevski@gmail.com is a
+  PRACTICE account: delete runs every check and reports counts but removes nothing (PRACTICE list in the function).
+- Table `devices` (id per browser in localStorage "worldly-device", label from user agent, last_seen).
+- notify prefs: weeklyDay/weeklyTime (default Sun 15:00), quiet {on,start,end}, snoozeUntil, overdue {on, repeat once|daily, scope all|asap, time}.
+- Settings has "Your stats" (computed in the app from finished tasks).

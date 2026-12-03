@@ -11,7 +11,14 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 webpush.setVapidDetails("https://jonahlozevski.github.io/worldly/", Deno.env.get("VAPID_PUBLIC")!, Deno.env.get("VAPID_PRIVATE")!);
 
 type Sub = {user_id: string; endpoint: string; sub: any; tz: string};
-const DEFAULTS = {digest: true, time: "09:00", checkins: true, weekly: true};
+const DEFAULTS: any = {digest: true, time: "09:00", checkins: true, weekly: true, weeklyDay: 0, weeklyTime: "15:00",
+  quiet: {on: false, start: "22:00", end: "08:00"}, snoozeUntil: 0, overdue: {on: true, repeat: "once", scope: "all", time: "17:00"}};
+const mins = (t: string) => { const [h, m] = String(t || "0:0").split(":").map(Number); return h * 60 + m; };
+function quietNow(prefs: any, minutes: number) { // inside the person's quiet hours?
+  const q = prefs.quiet || {}; if (!q.on) return false;
+  const a = mins(q.start), b = mins(q.end);
+  return a <= b ? minutes >= a && minutes < b : minutes >= a || minutes < b;
+}
 const CAT_NAMES: Record<string, string> = {money: "finances", car: "car tasks", family: "family tasks", home: "home tasks", shopping: "shopping", package: "packages and returns", message: "messages and replies", computer: "computer tasks", gaming: "gaming", gym: "workouts", project: "projects", art: "art"};
 
 const lastErrors: string[] = [];
@@ -51,6 +58,23 @@ async function digest(user: string, subs: Sub[], prefs: typeof DEFAULTS, force =
   const names = [...late, ...today].slice(0, 3).map((t: any) => t.title).join(", ");
   const bits = [today.length && `${today.length} for today`, late.length && `${late.length} overdue`].filter(Boolean).join(", ");
   await sendTo(subs, {title: `Today: ${bits}`, body: names, url: "./"});
+}
+
+// Overdue nudges: at the chosen time, once per task (or daily), all tasks or only the most urgent ones
+async function overdue(user: string, subs: Sub[], prefs: any, force = false) {
+  const o = {...DEFAULTS.overdue, ...(prefs.overdue || {})};
+  const now = localNow(subs[0].tz || "UTC"), at = mins(o.time);
+  if (!force && (now.minutes < at || now.minutes >= at + 15)) return;
+  const {data: rows} = await db.from("tasks").select("data").eq("user_id", user).eq("deleted", false);
+  let late = (rows || []).map(r => r.data).filter((t: any) => t.status === "open" && t.due && t.due !== "asap" && t.due < now.date);
+  if (o.scope === "asap") late = late.filter((t: any) => t.color === "red");
+  if (!force) {
+    if (o.repeat === "daily") { if (!(await once(user, "overdue", now.date))) return; }
+    else { const fresh = []; for (const t of late) if (await once(user, "overdue-task", t.id)) fresh.push(t); late = fresh; }
+  }
+  if (!late.length) { if (force) await sendTo(subs, {title: "Nothing overdue", body: "You're all caught up.", url: "./"}); return; }
+  const names = late.slice(0, 3).map((t: any) => t.title).join(", ") + (late.length > 3 ? ` +${late.length - 3} more` : "");
+  await sendTo(subs, {title: late.length === 1 ? "1 task is overdue" : `${late.length} tasks are overdue`, body: names, url: "./", tag: "overdue"});
 }
 
 // put a message from the assistant into the person's chat (it syncs to their devices)
@@ -187,9 +211,9 @@ async function checkins(user: string, subs: Sub[], force = false) {
   }
 }
 
-async function weekly(user: string, subs: Sub[], force = false) {
-  const now = localNow(subs[0].tz || "UTC");
-  if (!force && (now.weekday !== 0 || now.minutes < 15 * 60 || now.minutes >= 15 * 60 + 15)) return; // Sunday 3:00 pm
+async function weekly(user: string, subs: Sub[], force = false, prefs: any = DEFAULTS) {
+  const now = localNow(subs[0].tz || "UTC"), at = mins(prefs.weeklyTime || "15:00");
+  if (!force && (now.weekday !== (prefs.weeklyDay ?? 0) || now.minutes < at || now.minutes >= at + 15)) return; // their chosen day and time
   if (!force && !(await once(user, "weekly", now.date))) return;
   // build the schedule now and put it in their Inbox, then let them know it's there
   const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/plan`, {method: "POST",
@@ -215,6 +239,7 @@ Deno.serve(async (req) => {
       if (kind === "digest") await digest(user, subs, DEFAULTS, true);
       if (kind === "weekly") await weekly(user, subs, true);
       if (kind === "checkin") await checkins(user, subs, true);
+      if (kind === "overdue") await overdue(user, subs, {}, true);
       return json({sent: subs.length - lastErrors.length, errors: lastErrors});
     }
     const sent = await sendTo(subs, {title: "Worldly", body: "Notifications are working.", url: "./"});
@@ -233,7 +258,7 @@ Deno.serve(async (req) => {
   const byUser = new Map<string, Sub[]>();
   (all || []).forEach((s: Sub) => byUser.set(s.user_id, [...(byUser.get(s.user_id) || []), s]));
   const {data: settings} = await db.from("user_settings").select("user_id,data").in("user_id", [...byUser.keys()]);
-  const prefsOf = (u: string) => ({...DEFAULTS, ...((settings || []).find((x: any) => x.user_id === u)?.data?.notify || {})});
+  const prefsOf = (u: string): any => ({...DEFAULTS, ...((settings || []).find((x: any) => x.user_id === u)?.data?.notify || {})});
   // learning and pattern tracking happen for everyone who has tasks
   const {data: owners} = await db.rpc("task_owners");
   const tzOf = (u: string) => (byUser.get(u) || [])[0]?.tz || "America/New_York";
@@ -245,9 +270,12 @@ Deno.serve(async (req) => {
   }
   for (const [user, subs] of byUser) {
     const prefs = prefsOf(user);
+    if (+prefs.snoozeUntil > Date.now()) continue; // snoozed
+    if (quietNow(prefs, localNow(subs[0].tz || "UTC").minutes)) continue; // quiet hours
     try { if (prefs.digest) await digest(user, subs, prefs); } catch (e) { console.error("digest", user, e); }
-    try { if (prefs.weekly) await weekly(user, subs); } catch (e) { console.error("weekly", user, e); }
+    try { if (prefs.weekly) await weekly(user, subs, false, prefs); } catch (e) { console.error("weekly", user, e); }
     try { if (prefs.checkins) await checkins(user, subs); } catch (e) { console.error("checkins", user, e); }
+    try { if ((prefs.overdue || DEFAULTS.overdue).on !== false) await overdue(user, subs, prefs); } catch (e) { console.error("overdue", user, e); }
   }
   return json({users: byUser.size});
 });
