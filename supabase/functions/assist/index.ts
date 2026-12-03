@@ -8,9 +8,22 @@ const cors = {
 };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), {status, headers: {...cors, "Content-Type": "application/json"}});
 
-const STYLE = `You are the assistant inside Worldly, a calm sticky-note task board used by someone with ADHD.
-Be warm, plain and very brief. No lists longer than 6 items. No markdown headings, no bold, no emojis.
-Whenever you mention one of their tasks by name, write its exact title inside double square brackets, like [[Return package]].`;
+const STYLE = `You are the assistant inside Worldly, a sticky-note task board. Think of yourself as a capable friend whose
+whole job is getting the person unstuck and moving.
+How you talk:
+- Direct and solution-first. Every reply ends with something concrete they can do right now.
+- Friendly but not soft: no praise, no pep talk, no "great question", no "you've got this", no apologising for them.
+- Never condescending. Plain words, short sentences. No markdown headings, no bold, no emojis.
+- Assume they are starting from zero on the subject: name the very first physical step and explain any jargon in a few words,
+  unless they have shown in this conversation that they already know it. Then skip the basics.
+- When you mention one of their tasks by name, write its exact title in double square brackets, like [[Return package]].`;
+
+const SCHEMA = `Reply with JSON only, no other text. Shape:
+{"type": "question" | "plan",
+ "reply": "1-3 short sentences",
+ "options": ["2-4 short tap-to-answer choices, only when type is question, each under 6 words"],
+ "steps": ["3-6 concrete steps, each under 8 words, only when type is plan; leave out steps they already have"],
+ "draft": "optional: a finished piece of writing you produced for them (an email, message, list, post) ready to copy, else empty"}`;
 
 type Task = {title: string; board?: string; color?: string; due?: string; notes?: string; subtasks?: string[]};
 const fmt = (t: Task) => `- ${t.title}${t.board ? ` [${t.board}]` : ""}${t.color ? ` (${t.color})` : ""}${t.due ? ` due ${t.due}` : ""}`;
@@ -47,31 +60,45 @@ Deno.serve(async (req) => {
   if (!auth.startsWith("Bearer ") || !who.ok) return json({error: "signin"}, 401);
   try {
     const body = await req.json();
-    if (body.mode === "start") {
-      const t: Task = body.task || {title: ""};
-      const prompt = `${STYLE}
-Help them get started on this task:
-${fmt(t)}${t.notes ? `\nNotes: ${t.notes}` : ""}${t.subtasks?.length ? `\nSteps they already have: ${t.subtasks.join("; ")}` : ""}
-
-Reply with JSON only, no other text:
-{"reply": "one or two short sentences: encouragement plus the very first tiny action", "steps": ["3 to 6 concrete steps, each under 7 words, not repeating steps they already have"]}`;
-      const out = await ask(prompt), p = parseJson(out);
-      if (!p) return json({reply: out.slice(0, 600), steps: []});
-      return json({reply: String(p.reply || "").slice(0, 600), steps: (Array.isArray(p.steps) ? p.steps : []).map(String).slice(0, 6)});
-    }
-    // chat
+    const t: Task | null = body.task || null;
+    const taskBlock = t ? `The task they are working on:
+${fmt(t)}${t.notes ? `\nNotes: ${t.notes}` : ""}${t.subtasks?.length ? `\nSteps they already have: ${t.subtasks.join("; ")}` : ""}` : "";
     const tasks: Task[] = (body.tasks || []).slice(0, 60);
-    const history = (body.messages || []).slice(-10).map((m: any) => `${m.role === "user" ? "Them" : "You"}: ${String(m.text).slice(0, 800)}`).join("\n");
+    const history = (body.messages || []).slice(-12).map((m: any) => `${m.role === "user" ? "Them" : "You"}: ${String(m.text).slice(0, 800)}`).join("\n");
+    let job: string;
+    if (body.mode === "start") {
+      job = body.force === "plan"
+        ? `They asked for steps straight away. Give a plan (type "plan").`
+        : `They tapped "Get Started" on this task. Decide:
+- If the task has a clear, well-known way to do it (e.g. return a package, book an appointment, reply to an email), give a plan
+  right away (type "plan"). If it involves writing something, write it for them in "draft".
+- If it is open-ended or vague (e.g. get better at drawing, fix my finances, start a business), ask ONE short clarifying question
+  about where they are stuck or what they are aiming for (type "question"), with 2-4 options.`;
+    } else {
+      job = `Continue the conversation. If they just answered your clarifying question, now give the plan (type "plan"),
+tailored to their answer. If they ask something general, answer it briefly (type "plan" with steps only if useful).
+Only ask another question if you truly cannot help without it.`;
+    }
     const prompt = `${STYLE}
-Their open tasks right now (board, color meaning, due date):
-${tasks.map(fmt).join("\n") || "(none)"}
+
+${taskBlock}
+${tasks.length ? `Their other open tasks:\n${tasks.map(fmt).join("\n")}` : ""}
 Today is ${body.today || "unknown"}.
+${history ? `Conversation so far:\n${history}` : ""}
 
-Conversation so far:
-${history}
+${job}
 
-Write your next reply to them. Plain text, at most 5 short sentences or a short numbered list.`;
-    return json({reply: (await ask(prompt)).slice(0, 1500)});
+${SCHEMA}`;
+    const out = await ask(prompt), p = parseJson(out);
+    if (!p) return json({type: "plan", reply: out.slice(0, 1200), steps: [], options: [], draft: ""});
+    const list = (v: unknown, n: number) => (Array.isArray(v) ? v : []).map(String).filter(Boolean).slice(0, n);
+    return json({
+      type: p.type === "question" ? "question" : "plan",
+      reply: String(p.reply || "").slice(0, 1200),
+      options: p.type === "question" ? list(p.options, 4) : [],
+      steps: list(p.steps, 6),
+      draft: String(p.draft || "").slice(0, 4000),
+    });
   } catch (e) {
     const msg = String((e as Error).message || e);
     return json({error: /429|quota/i.test(msg) ? "busy" : "failed", detail: msg}, 502);
