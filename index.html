@@ -77,9 +77,9 @@ body.modalOpen{overflow:hidden}
 .tabRow .tabs{margin-bottom:0}
 .archLink{font-size:14px;font-weight:600;color:var(--faint);white-space:nowrap}
 .archLink:hover{color:var(--ink2)}
-.row .check{opacity:1!important;flex:0 0 28px;width:28px;height:28px;align-self:center;display:grid;place-items:center;border:2px solid rgba(25,25,30,.2);color:rgba(25,25,30,.25);border-radius:50%}
-.row .check svg{width:14px;height:14px}
-.row .check:hover{border-color:rgba(25,25,30,.5);color:rgba(25,25,30,.55)}
+.row .check{flex:0 0 28px;width:28px;height:28px;align-self:center} /* looks and works like the sticky-note check */
+.row:hover .check.check{opacity:1}
+@media (hover:none){ .row .check.check{opacity:1} }
 @media (max-width:560px){ .wideOnly{display:none} }
 .archLink.on{color:var(--ink)}
 .archGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:30px 24px;padding-top:14px}
@@ -467,6 +467,13 @@ body.modalOpen{overflow:hidden}
 .btn.danger.armed{background:var(--late);color:#fff}
 .meta{margin-top:14px;font-size:11px;color:rgba(25,25,30,.4)}
 .setGroup{margin-top:20px}
+#settingsSheet{display:flex;flex-direction:column;overflow:hidden;max-height:calc(100dvh - 40px)}
+#settingsSheet>.edTop{flex:0 0 auto}
+.setBody{flex:1 1 auto;min-height:0;overflow:auto;margin:0 -28px;padding:0 28px 4px}
+@media (max-width:760px){
+  #settingsSheet{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  .setBody{margin:0 -18px;padding:0 18px calc(4px + env(safe-area-inset-bottom))}
+}
 .setGroup h3{margin:0 0 4px;font-size:15px}
 .setGroup p{margin:0 0 10px;font-size:13px;color:var(--muted)}
 .setRow{display:grid;grid-template-columns:22px 1fr;align-items:center;gap:10px;margin-bottom:8px}
@@ -1858,6 +1865,7 @@ function openSettings(){
   const b = labelBoard(), sh = $("#settingsSheet");
   sh.innerHTML = `
     <div class="edTop"><h2 style="margin:0;font-size:22px">Settings</h2><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>
+    <div class="setBody">
     <div class="setGroup"><h3>Your boards</h3>
       <p>Rename or hide. Hidden boards keep their tasks.</p>
       ${BOARDS.map(x => `<div class="setRow boardRow ${data.settings.hidden[x] ? "off" : ""}"><span class="bIcon">${BOARD_ICONS[x]}</span><input data-name="${x}" value="${esc(data.settings.names[x])}" maxlength="16" aria-label="Board name"><button class="switch ${data.settings.hidden[x] ? "" : "on"}" data-act="toggleBoard" data-board="${x}" role="switch" aria-checked="${!data.settings.hidden[x]}" aria-label="Show ${esc(data.settings.names[x])}"></button></div>`).join("")}
@@ -1872,6 +1880,7 @@ function openSettings(){
     <div class="setGroup setLines">
       <div class="setLine ${Sync.email() ? "acct" : ""}"><div><h3>Account</h3><p>${Sync.email() ? esc(Sync.email()) : "Not signed in"}</p></div>${Sync.email() ? '<div class="setBtns"><button class="btn primary" data-act="newPass">Reset password</button><button class="btn" data-act="signOut">Sign out</button></div>' : '<button class="btn" data-act="signIn">Sign in</button>'}</div>
       <div class="setLine"><div><h3>Guided tour</h3><p>Walk through how the board works again.</p></div><button class="btn" data-act="startTour">Show</button></div>
+    </div>
     </div>`;
   $("#settings").hidden = false;
   document.body.classList.add("modalOpen");
@@ -2215,7 +2224,7 @@ function renderChat(){
     lastDay = day;
     const opts = m.options && m.options.length && m === lastAi ? `<div class="aiOpts">${m.options.map(o => `<button class="aiOpt" data-act="aiOption" data-text="${esc(o)}">${esc(o)}</button>`).join("")}<button class="aiOpt skip" data-act="aiSkip" data-task="${esc(m.taskId || "")}">Just give me steps</button></div>` : "";
     const draft = m.draft ? `<div class="aiDraft"><pre>${esc(m.draft)}</pre><button class="btn aiCopy" data-act="aiCopy" data-msg="${m.id}">Copy</button></div>` : "";
-    const steps = m.steps && m.steps.length ? `<ol class="aiSteps">${m.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>`
+    const steps = m.steps && m.steps.length ? `<ol class="aiSteps">${m.steps.map(x => `<li>${taskRefs(x)}</li>`).join("")}</ol>`
       + (m.added ? `<div class="aiAdded">Added to the task</div>` : find(m.taskId) ? `<button class="btn aiAdd" data-act="addSteps" data-msg="${m.id}">Add as subtasks</button>` : "") : "";
     const acts = m.actions && m.actions.length ? `<ul class="actList">${m.actions.map(a => `<li>${describeAction(a)}</li>`).join("")}</ul>${m.applied === "yes" ? '<div class="aiAdded">Done</div>' : m.applied === "no" ? '<div class="aiAdded">Cancelled</div>' : m.applied === "none" ? "" : `<div class="actBtns"><button class="btn primary" data-act="actApply" data-msg="${m.id}">Apply</button><button class="btn" data-act="actCancel" data-msg="${m.id}">Cancel</button></div>`}` : "";
     const inboxBtn = m.inbox ? `<button class="btn aiAdd" data-act="openInbox">Open Inbox</button>` : "";
@@ -2345,7 +2354,21 @@ async function getStarted(t, force){
   const m = aiPending();
   aiResult(m, await askAI({mode: "start", force, task: taskInfo(t), ...chatContext()}), t.id);
 }
+function scheduleAsk(q){ // "make me a 3 day schedule", "plan my week", "plan the next 2 weeks"
+  if (!/\b(schedule|plan|calendar)\b/i.test(q)) return null;
+  const words = {a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, couple: 2, few: 3};
+  const m = q.match(/\b(\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|couple|few)(?:\s+of)?[\s-]+(day|week|month)s?\b/i);
+  let n = null;
+  if (m){ const k = /\d/.test(m[1]) ? +m[1] : words[m[1].toLowerCase()]; n = k * ({day: 1, week: 7, month: 30}[m[2].toLowerCase()]); }
+  else if (/\b(my|this|the|next|upcoming)\s+week\b/i.test(q)) n = 7;
+  else if (/\b(rest of the month|this month|next month|my month)\b/i.test(q)) n = 30;
+  else if (/\b(today|tomorrow)\b/i.test(q)) n = 1;
+  if (!n) return null;
+  return {days: Math.max(1, Math.min(31, n)), start: /\btoday\b|\bstarting now\b/i.test(q) || n <= 3 ? "today" : "tomorrow"};
+}
 async function sendChat(q){
+  const sched = scheduleAsk(q);
+  if (sched){ logEntry("user", q); const m = aiPending(); return buildSchedule(m, {schedule: sched, reply: "Putting your schedule together…"}); }
   logEntry("user", q);
   const ft = focusTask(), m = aiPending();
   aiResult(m, await askAI({mode: "chat", task: ft ? taskInfo(ft) : null, ...chatContext()}), ft && ft.id);
