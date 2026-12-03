@@ -29,3 +29,7 @@ Don't commit personal tasks: the repo is public; tasks live only in Supabase.
 Up to 5 per task (images: jpg, png, svg, heic -> stored as jpg, or png when transparent with a white/black backing `bg`; PDFs stored as-is with a first-page `thumb`), stored privately in Supabase Storage bucket `task-images` at
 `<user id>/<task id>/<picture id>.jpg` (shrunk to 1600px JPEG before upload). Task rows only
 keep the paths (`images: [{id, path}]`). Free plan storage is 1 GB (~3,000+ pictures).
+
+## Account settings
+Table `user_settings` (one row per user): board names, hidden boards, color meanings. Synced like
+tasks. Per-device only: current board/view and layout.

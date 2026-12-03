@@ -468,6 +468,12 @@ body.modalOpen{overflow:hidden}
 .setGroup p{margin:0 0 10px;font-size:13px;color:var(--muted)}
 .setRow{display:grid;grid-template-columns:22px 1fr;align-items:center;gap:10px;margin-bottom:8px}
 .setRow i{width:14px;height:14px;border-radius:50%}
+.boardRow{grid-template-columns:22px 1fr auto}
+.boardRow .bIcon{display:grid;place-items:center}.boardRow .bIcon svg{width:20px;height:20px}
+.boardRow.off .bIcon,.boardRow.off input{opacity:.4}
+.switch{position:relative;width:44px;height:26px;border-radius:13px;background:var(--soft2);transition:background .2s}
+.switch:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
+.switch.on{background:var(--ink)}.switch.on:after{transform:translateX(18px)}
 .setBtns{display:flex;gap:8px;flex-wrap:wrap}
 .setBtns .btn{background:var(--soft)}
 .setBtns .btn:hover{background:var(--soft2)}
@@ -731,12 +737,13 @@ const dueN = t => t.due === "asap" ? -0.5 : dayDiff(t.due);
 const isLate = t => t.status === "open" && t.due && t.due !== "asap" && dayDiff(t.due) < 0;
 
 /* ============ data ============ */
+const DEFAULT_NAMES = {home: "Life", work: "Work", business: "Art"};
 function freshData(){
   return {
     version: 2,
     settings: {
       board: "home", view: "board", layoutW: {}, pxPos: true,
-      names: {home: "Life", work: "Work", business: "Art"},
+      names: {...DEFAULT_NAMES}, hidden: {},
       labels: Object.fromEntries(BOARDS.map(b => [b, {red: "ASAP", yellow: "This week", green: "Whenever", blue: "TBD"}]))
     },
     tasks: [],
@@ -796,6 +803,9 @@ function normalizeData(x){
   out.settings.view = ["list", "archive", "calendar"].includes(s.view) ? s.view : "board";
   out.settings.layoutW = (s.layoutW && typeof s.layoutW === "object") ? s.layoutW : {};
   out.settings.seed1 = !!s.seed1; out.settings.seed3 = !!s.seed3; out.settings.seed2 = !!s.seed2;
+  out.settings.hidden = {}; BOARDS.forEach(b => { if (s.hidden && s.hidden[b]) out.settings.hidden[b] = true; });
+  if (BOARDS.every(b => out.settings.hidden[b])) out.settings.hidden = {};
+  BOARDS.forEach(b => { if (s.names && typeof s.names[b] === "string" && s.names[b].trim()) out.settings.names[b] = s.names[b].trim().slice(0, 16); });
   BOARDS.forEach(b => {
     COLORS.forEach(c => { if (s.labels && s.labels[b] && s.labels[b][c] != null) out.settings.labels[b][c] = String(s.labels[b][c]); });
     if (out.settings.labels[b].red === "Now") out.settings.labels[b].red = "ASAP";
@@ -827,6 +837,8 @@ const Sync = (() => {
   try { meta = Object.assign(meta, JSON.parse(localStorage.getItem(META) || "{}")); } catch {}
   const keep = () => { try { localStorage.setItem(META, JSON.stringify(meta)); } catch {} };
   const js = t => JSON.stringify(t);
+  // settings that follow the account (everything else, like the current view, stays per device)
+  const acct = () => ({names: data.settings.names, labels: data.settings.labels, hidden: data.settings.hidden});
   function setStatus(s){
     status = s;
     const el = $("#saveState"); if (!el) return;
@@ -837,6 +849,7 @@ const Sync = (() => {
     const now = Date.now();
     data.tasks.forEach(t => { if (meta.base[t.id] !== js(t)) meta.dirtyAt[t.id] = meta.dirtyAt[t.id] || now; else delete meta.dirtyAt[t.id]; });
     Object.keys(meta.base).forEach(id => { if (!find(id)) meta.dirtyAt[id] = meta.dirtyAt[id] || now; });
+    if (meta.setBase !== undefined && js(acct()) !== meta.setBase) meta.setDirtyAt = meta.setDirtyAt || now;
     keep();
   }
   function changed(){ if (!user) return; markDirty(); clearTimeout(pushTimer); pushTimer = setTimeout(push, 500); }
@@ -846,6 +859,11 @@ const Sync = (() => {
     const rows = [], now = Date.now(), sent = {};
     data.tasks.forEach(t => { const s = js(t); if (meta.base[t.id] !== s){ rows.push({id: t.id, data: t, deleted: false, modified: now}); sent[t.id] = s; } });
     Object.keys(meta.base).forEach(id => { if (!find(id)){ rows.push({id, data: {}, deleted: true, modified: now}); sent[id] = null; } });
+    if (meta.setBase !== undefined && js(acct()) !== meta.setBase){
+      const s0 = js(acct());
+      const {error: se} = await sb.from("user_settings").upsert({data: acct(), modified: now}, {onConflict: "user_id"});
+      if (!se){ meta.setBase = s0; delete meta.setDirtyAt; keep(); }
+    }
     if (!rows.length){ setStatus("synced"); return; }
     pushing = true; setStatus("syncing");
     const {error} = await sb.from("tasks").upsert(rows, {onConflict: "user_id,id"});
@@ -856,9 +874,22 @@ const Sync = (() => {
     // something changed while we were uploading: send that too
     if (data.tasks.some(t => meta.base[t.id] !== js(t))) push(); else setStatus("synced");
   }
+  async function pullSettings(){
+    const {data: row, error} = await sb.from("user_settings").select("data,modified,updated_at").maybeSingle();
+    if (error) return;
+    if (!row){ if (meta.setBase === undefined){ meta.setBase = ""; keep(); } return; } // nothing saved yet: this device's settings get uploaded
+    if (row.updated_at === meta.setPull) return;
+    if (meta.setBase !== undefined && meta.setDirtyAt && meta.setDirtyAt > row.modified && js(acct()) !== meta.setBase) return; // newer local change wins
+    const n = normalizeData({version: 2, settings: Object.assign({}, data.settings, row.data), tasks: []}).settings;
+    data.settings.names = n.names; data.settings.labels = n.labels; data.settings.hidden = n.hidden;
+    meta.setBase = js(acct()); meta.setPull = row.updated_at; delete meta.setDirtyAt; keep();
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {}
+    render(); if (!$("#settings").hidden) openSettings();
+  }
   async function pull(){
     if (!user || pulling || !navigator.onLine) return;
     pulling = true;
+    await pullSettings();
     let q = sb.from("tasks").select("id,data,deleted,modified,updated_at").order("updated_at").limit(1000);
     if (meta.lastPull) q = q.gt("updated_at", meta.lastPull);
     const {data: rows, error} = await q;
@@ -902,6 +933,7 @@ const Sync = (() => {
     await pull(); await push();
     sb.channel("tasks-" + user.id)
       .on("postgres_changes", {event: "*", schema: "public", table: "tasks", filter: `user_id=eq.${user.id}`}, () => pull())
+      .on("postgres_changes", {event: "*", schema: "public", table: "user_settings", filter: `user_id=eq.${user.id}`}, () => pull())
       .subscribe();
   }
   function showAuth(){
@@ -991,8 +1023,9 @@ function save(){
 const find = id => data.tasks.find(t => t.id === id);
 const cur = () => data.settings.board;
 const isAll = () => cur() === "all";
-const inCur = t => isAll() || t.workspace === cur();
+const inCur = t => isAll() ? !data.settings.hidden[t.workspace] : t.workspace === cur();
 const labelBoard = () => isAll() ? "home" : cur();          // "All" uses Life's color names
+const shownBoards = () => BOARDS.filter(b => !data.settings.hidden[b]);
 const boardName = b => b === "all" ? "All" : data.settings.names[b];
 const label = (c, b = labelBoard()) => (data.settings.labels[b] || data.settings.labels.home)[c] || c;
 const nextZ = () => data.tasks.reduce((m, t) => Math.max(m, t.z || 0), 0) + 1;
@@ -1049,7 +1082,8 @@ function render(){
 }
 
 function renderTabs(){
-  $("#tabs").innerHTML = ["all", ...BOARDS].map(b => {
+  if (!isAll() && data.settings.hidden[cur()]) data.settings.board = shownBoards()[0] || "home"; // the board you were on got hidden
+  $("#tabs").innerHTML = ["all", ...shownBoards()].map(b => {
     const open = data.tasks.filter(t => (b === "all" || t.workspace === b) && t.status === "open");
     const late = open.some(isLate);
     return `<button class="tab ${b === cur() ? "on" : ""}" data-act="board" data-board="${b}">
@@ -1409,7 +1443,7 @@ function renderEditor(){
   }
   sh.innerHTML = `
     <div class="edTop">
-      <div class="seg" role="group" aria-label="Board">${BOARDS.map(x => `<button data-act="moveBoard" data-board="${x}" class="${x === b ? "on" : ""}">${BOARD_ICONS[x]}${esc(data.settings.names[x])}</button>`).join("")}</div>
+      <div class="seg" role="group" aria-label="Board">${BOARDS.filter(x => !data.settings.hidden[x] || x === b).map(x => `<button data-act="moveBoard" data-board="${x}" class="${x === b ? "on" : ""}">${BOARD_ICONS[x]}${esc(data.settings.names[x])}</button>`).join("")}</div>
       <button class="x on" data-act="editMode" aria-label="Done editing" title="Done editing">${PENCIL}</button>
       <button class="x" data-act="close" aria-label="Close" style="margin-left:0">×</button>
     </div>
@@ -1617,6 +1651,10 @@ function openSettings(){
   const b = labelBoard(), sh = $("#settingsSheet");
   sh.innerHTML = `
     <div class="edTop"><h2 style="margin:0;font-size:22px">Settings</h2><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>
+    <div class="setGroup"><h3>Your boards</h3>
+      <p>Hide boards you don't use (their tasks are kept) or rename them.</p>
+      ${BOARDS.map(x => `<div class="setRow boardRow ${data.settings.hidden[x] ? "off" : ""}"><span class="bIcon">${BOARD_ICONS[x]}</span><input data-name="${x}" value="${esc(data.settings.names[x])}" maxlength="16" aria-label="Board name"><button class="switch ${data.settings.hidden[x] ? "" : "on"}" data-act="toggleBoard" data-board="${x}" role="switch" aria-checked="${!data.settings.hidden[x]}" aria-label="Show ${esc(data.settings.names[x])}"></button></div>`).join("")}
+    </div>
     <div class="setGroup"><h3>What the colors mean on “${esc(data.settings.names[b])}”</h3>
       <p>Each board can use the colors differently. Grey is always for archived tasks.</p>
       ${COLORS.map(c => `<div class="setRow"><i class="d-${c}"></i><input data-label="${c}" value="${esc(label(c, b))}" maxlength="24"></div>`).join("")}
@@ -1899,6 +1937,10 @@ document.addEventListener("click", e => {
       break;
     case "settings": openSettings(); break;
     case "signOut": Sync.signOut(); break;
+    case "toggleBoard": { const x = a.dataset.board, h = data.settings.hidden;
+      if (!h[x] && shownBoards().length === 1){ toast("Keep at least one board"); break; }
+      if (h[x]) delete h[x]; else h[x] = true;
+      save(); render(); openSettings(); break; }
     case "signIn": closeSettings(); Sync.showAuth(); break;
     case "authSignUp": Sync.toggleMode(); break;
     case "authForgot": Sync.forgot(); break;
@@ -1921,7 +1963,7 @@ document.addEventListener("click", e => {
 document.addEventListener("input", e => {
   const el = e.target;
   if (el.dataset.label){ data.settings.labels[labelBoard()][el.dataset.label] = el.value.trim() || el.dataset.label; save(); return; }
-  if (el.dataset.name){ data.settings.names[el.dataset.name] = el.value.trim() || el.dataset.name; save(); return; }
+  if (el.dataset.name){ data.settings.names[el.dataset.name] = el.value.trim().slice(0, 16) || DEFAULT_NAMES[el.dataset.name]; save(); return; }
   const t = find(el.closest("[data-id]")?.dataset.id); if (!t) return;
   const f = el.dataset.field;
   if (f && f !== "due"){
