@@ -4,7 +4,7 @@ Plain-language notes so any future session can pick up where we left off.
 
 ## Pieces
 - **App** (`index.html`): the whole board in one file. Hosted free on GitHub Pages at
-  https://jonahlozevski.github.io/task-board/ . Installable on iPhone / Mac / PC (PWA).
+  https://jonahlozevski.github.io/worldly/ . Installable on iPhone / Mac / PC (PWA).
 - **Offline** (`sw.js`): saves the app on the device so it opens without internet.
   Bump `VERSION` in sw.js when changing icons or other files it caches.
 - **Sync** (Supabase project `task-board`, ref `tjayxryojlwbpcfvgcik`): table `tasks`,
