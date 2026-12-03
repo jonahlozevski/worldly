@@ -1,4 +1,4 @@
-# Jonah's Task Board — how it fits together
+# Worldly — how it fits together
 
 Plain-language notes so any future session can pick up where we left off.
 

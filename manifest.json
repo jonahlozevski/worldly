@@ -1,6 +1,6 @@
 {
-  "name": "Jonah's Task Board",
-  "short_name": "Task Board",
+  "name": "Worldly",
+  "short_name": "Worldly",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
