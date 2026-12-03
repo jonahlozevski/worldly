@@ -1985,20 +1985,20 @@ const Inbox = (() => {
     enter = "";
     const body = $(".inboxBody", sh);
     const f = $(".wkRefine", sh); if (f){ f.addEventListener("submit", e => { e.preventDefault(); const v = $("#wkFeedback").value.trim(); if (v) refine(f.dataset.id, v); });
-      if (glide){ glide = false; glideToBottom(body, () => $("#wkFeedback") && $("#wkFeedback").focus({preventScroll: true})); } }
+      if (glide){ glide = false; setTimeout(() => glideToBottom(body, () => $("#wkFeedback") && $("#wkFeedback").focus({preventScroll: true})), 260); } }
   }
   function open(){ closePop(); pos = 0; render(); $("#inbox").hidden = false; document.body.classList.add("modalOpen"); if (Sync.signedIn()) load(); }
-  function close(){ refining = null; err = ""; $("#inboxSheet").style.height = ""; $("#inbox").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); }
+  function close(){ refining = null; err = ""; $("#inbox").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); }
   const cur = id => items.find(x => x.id === id);
   async function refine(id, feedback){
     busy = true; err = ""; render();
     const {data: d, error} = await Sync.client().functions.invoke("plan", {body: {mode: "refine", id, feedback}});
     busy = false;
     if (error || !d || !d.data){ err = "Couldn't update the schedule. Try again in a moment."; return render(); }
-    refining = null; $("#inboxSheet").style.height = ""; const it = cur(id); if (it) it.data = d.data; render();
+    refining = null; const it = cur(id); if (it) it.data = d.data; render();
   }
   function flip(dir, then){ // the next card slides in from the side it's coming from
-    $("#inboxSheet").style.height = ""; then(); enter = dir > 0 ? "inRight" : "inLeft"; render();
+    then(); enter = dir > 0 ? "inRight" : "inLeft"; render();
   }
   async function setStatus(id, status){
     flip(1, () => { items = items.filter(x => x.id !== id); dot(); });
@@ -2032,10 +2032,16 @@ const Inbox = (() => {
       if (name === "wkDismiss"){ const it = cur(id); setStatus(id, "dismissed");
         toast("Schedule dismissed", async () => { await Sync.client().from("inbox").update({status: "new"}).eq("id", id); if (it){ items.splice(pos, 0, it); dot(); } open(); }); }
       if (name === "wkRefine"){
-        const sh = $("#inboxSheet"), body = $(".inboxBody"), top = body ? body.scrollTop : 0;
+        // the panel grows smoothly to fit, up to the tallest it can be; only then does the middle scroll
+        const sh = $("#inboxSheet"), body = $(".inboxBody"), top = body ? body.scrollTop : 0, h0 = sh.offsetHeight;
         refining = refining === id ? null : id; err = ""; glide = !!refining;
-        if (refining) sh.style.height = sh.offsetHeight + "px"; else sh.style.height = ""; // don't stretch the panel
-        render(); const nb = $(".inboxBody"); if (nb) nb.scrollTop = top; }
+        sh.style.height = ""; render(); const nb = $(".inboxBody"); if (nb) nb.scrollTop = top;
+        const h1 = sh.offsetHeight;
+        if (Math.abs(h1 - h0) > 2){
+          sh.style.height = h0 + "px"; sh.offsetHeight; // start from the old size
+          sh.style.transition = "height .25s ease"; sh.style.height = h1 + "px";
+          setTimeout(() => { sh.style.transition = ""; sh.style.height = ""; }, 270);
+        } }
       if (name === "wkHint"){ const i = $("#wkFeedback"); i.value = a.dataset.text + (a.dataset.text.startsWith("I can't") ? ": " : ""); i.focus(); }
       if (name === "wkAnswer") refine(id, a.dataset.text);
       if (name === "mailNext" && pos < items.length - 1) flip(1, () => { pos++; refining = null; });
