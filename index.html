@@ -477,7 +477,9 @@ body.modalOpen{overflow:hidden}
 .acctForm{display:flex;flex-direction:column;gap:8px;margin:2px 0 10px}
 .dangerLink{font-size:14px;font-weight:600;color:var(--late)}
 .delTitle{color:var(--late)}
-.delRow{margin-top:20px}.delRow .menuLabel{color:var(--late)}
+.delLine{margin-top:22px}
+.delBtn{background:none!important;box-shadow:inset 0 0 0 1.5px rgba(208,87,76,.45);color:var(--late)}
+.delBtn:hover{background:rgba(230,83,75,.08)!important}
 .practice{padding:10px 12px;border-radius:12px;background:#ece8fd;color:#5a4bc4!important;font-weight:600}
 .delList{margin:4px 0 12px;padding-left:20px;font-size:14px;color:var(--ink2);line-height:1.6}
 .delStep{margin:12px 0 6px!important;color:var(--ink2)!important;font-size:14px!important}
@@ -1954,7 +1956,7 @@ function accountHtml(){
     ${acctMsg ? `<p class="notifMsg">${esc(acctMsg)}</p>` : ""}
   </div>
   <div class="setGroup"><h3>Your devices</h3><p>Where you've used Worldly. Removing one only clears it from this list.</p><div class="devList">${dev}</div></div>
-  <div class="setMenu delRow"><button class="menuRow" data-act="setOpen" data-sec="delete"><span class="menuLabel">Delete account</span>${CHEV}</button></div>`;
+  <div class="setGroup setLines delLine"><div class="setLine"><div><h3>Delete account</h3><p>Permanently remove your account and everything in it.</p></div><button class="btn delBtn" data-act="setOpen" data-sec="delete">Delete</button></div></div>`;
 }
 const relDay = iso => { const d = Math.round((Date.now() - new Date(iso)) / 864e5); return d <= 0 ? "today" : d === 1 ? "yesterday" : d < 30 ? d + " days ago" : new Date(iso).toLocaleDateString([], {month: "short", day: "numeric"}); };
 async function loadDevices(){
@@ -2054,7 +2056,7 @@ function openSettings(section){
   } else {
     head = `<div class="edTop"><h2 style="margin:0;font-size:22px">Settings</h2><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
     const grp = keys => `<div class="setMenu">${keys.map(k => menuRow("setOpen", k, S[k].icon, S[k].title, S[k].sub)).join("")}</div>`;
-    body = grp(["boards", "colors"]) + grp(["stats", "habits", "account"]) + `
+    body = grp(["boards", "colors"]) + grp(["account", "stats", "habits"]) + `
 <div class="setMenu"><button class="menuRow" data-act="startTour"><span class="menuIcon">${NI.tour}</span><span class="menuLabel">Guided tour</span><span class="menuSub">Show</span></button></div>`;
   }
   sh.innerHTML = head + `<div class="setBody ${setAnim}">${body}</div>`;
