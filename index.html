@@ -779,7 +779,7 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 .tdNotes .slot{position:relative;height:200px}
 .tdNotes .check{opacity:1!important}
 .tdNotes .title{font-size:17px}
-.tdIcons{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:10px}
+.tdIcons{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .tdIcons span{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;border-radius:16px;background:var(--soft);font-size:13px;font-weight:600;color:var(--ink2);text-align:center}
 .tdWeekPlan{background:var(--panel);border-radius:16px;padding:14px;box-shadow:0 6px 20px rgba(0,0,0,.08);display:flex;flex-direction:column;gap:12px}
 .tdWkHead{display:flex;align-items:center;gap:8px}.tdWkHead b{flex:1;font-size:15px}.tdTray svg{width:22px;height:22px;display:block}
@@ -822,7 +822,7 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 .tourBtns .btn.primary{background:var(--ink);color:var(--onInk)}
 .tourSkip{font-size:13px;font-weight:600;color:var(--muted)}
 .tourSkip:hover{color:var(--ink)}
-@media (max-width:560px){ .tdNotes .slot{height:180px} .tdIcons{grid-template-columns:1fr 1fr} .tdInput{font-size:19px} .tdWeek .calTask span{display:none} .tdWeek .calCell{min-height:70px} }
+@media (max-width:560px){ .tdNotes .slot{height:212px} .tdTabs .tab:first-child{display:none} .tdWeek .tdDragging span{display:block!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .tdWeek .tdDragging{width:46%!important;left:48%} .tdIcons{grid-template-columns:1fr 1fr} .tdInput{font-size:19px} .tdWeek .calTask span{display:none} .tdWeek .calCell{min-height:70px} }
 .editorStack{display:flex;flex-direction:column;align-items:center;gap:18px;width:min(620px,100%);max-height:calc(100vh - 40px)}
 .editorStack>.sheet{width:100%;min-height:0}
 .getStarted{position:relative;display:flex;align-items:center;gap:9px;padding:12px 26px;border-radius:999px;color:#fff;font-size:20px;font-weight:600;letter-spacing:-.01em;
@@ -2731,7 +2731,7 @@ const TOUR = [
   {t: "Three boards", b: "Keep Life, Work and Art separate. All shows every task at once. A red dot means something on that board is overdue.", demo: "boards"},
   {t: "Sticky notes", b: "Tap a note to open it. Tick subtasks right on the note. The circle marks it done, and the folded corner flips it over for details.", demo: "note"},
   {t: "Edit a task", b: "Inside a task, tap the pencil to change its priority color, category, due date and subtasks.", demo: "edit"},
-  {t: "Tidy and switch views", b: "The broom sorts your notes by what's most urgent. The next button switches between board, list and calendar.", demo: "views"},
+  {t: "Sort and switch views", b: "Smart Sort (the broom) puts your most urgent notes first. The next button switches between board, list and calendar.", demo: "views"},
   {t: "Calendar", b: "Drag a task onto a day to give it a due date, or drag it to a new day to move it. Tap a day to see everything on it.", demo: "calendar"},
   {t: "Archive", b: "Done tasks can be archived. They stay in the Archive so you can look back at what you've finished, and restore any of them.", demo: "archive"},
   {t: "Weekly schedule", b: "Every Sunday afternoon your week is planned for you and waits in the Inbox. Accept it, refine it, or ask the assistant to plan any number of days.", demo: "week"},
@@ -2750,11 +2750,11 @@ const TOUR_DEMOS = {
     <div class="tdRow"><span class="dueField">${fromIso(tourIso(8)).toLocaleDateString([], {weekday: "short", month: "short", day: "numeric"})}</span><span class="tdSub"><i class="subCheck"></i>Call the shop</span></div>
   </div>`,
   views: () => `<div class="tdIcons">
-    <span><i>${$("#arrangeBtn").innerHTML}</i>Tidy by priority</span>
+    <span><i>${$("#arrangeBtn").innerHTML}</i>Smart Sort</span>
     <span><i>${BOARD_SVG}</i>Board</span><span><i>${LIST_SVG}</i>List</span><span><i>${CAL_SVG}</i>Calendar</span></div>`,
   calendar: () => { const p = (c, t) => `<span class="calTask c-${c}"><span>${t}</span></span>`;
     const cells = [[], [p("red", "Oil change")], [], [p("yellow", "Groceries"), p("green", "Leg day")], [], [], []];
-    return `<div class="tdWeek">${cells.map((c, i) => `<div class="calCell ${i === 5 ? "dropOver" : ""}"><span class="calNum">${7 + i}</span>${c.join("")}</div>`).join("")}<span class="calTask c-blue tdDragging"><span>Call Mom back</span></span></div>`; },
+    return `<div class="tdWeek">${cells.map((c, i) => `<div class="calCell ${i === 5 ? "dropOver" : ""}"><span class="calNum">${7 + i}</span>${c.join("")}</div>`).join("")}<span class="calTask c-blue tdDragging"><span>Review finances</span></span></div>`; },
   archive: () => `<div class="tdArch">${["Return library books", "Renew license"].map((t, i) => `<div class="tdArchCard"><div class="cardTop"><span class="archWhen">${i ? "Nov 28" : "Dec 1"}</span><span class="spacer"></span><span class="archiveBtn">Restore</span></div><b>${t}</b></div>`).join("")}</div>`,
   assistant: () => `<div class="tdChat"><div class="tdChatHead"><b>Assistant</b><span class="statusDot" data-state="online"></span><span>Online</span></div>
     <div class="msg user">What should I do first?</div>
