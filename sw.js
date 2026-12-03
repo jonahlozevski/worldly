@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION whenever the app shell changes.
-const VERSION = "v45";
+const VERSION = "v46";
 const SHELL = ["./", "index.html", "manifest.json", "icons/wl-192.png", "icons/wl-512.png", "icons/wl-touch-180.png", "icons/worldly.svg", "icons/worldly-48.png",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -24,7 +24,7 @@ self.addEventListener("fetch", e => {
 // Notifications from the server
 self.addEventListener("push", e => {
   let d = {}; try { d = e.data.json(); } catch { d = {title: "Worldly", body: e.data ? e.data.text() : ""}; }
-  e.waitUntil(self.registration.showNotification(d.title || "Worldly", {body: d.body || "", icon: "icons/wl-192.png", badge: "icons/wl-192.png", data: {url: d.url || "./"}, tag: d.tag || undefined}));
+  e.waitUntil(self.registration.showNotification(d.title || "Worldly", {body: d.body || "", icon: "icons/wl-192.png", badge: "icons/wl-192.png", data: {url: d.url || "./"}, tag: d.tag || undefined, renotify: !!d.tag})); // renotify: a newer one with the same tag still pops up
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();
