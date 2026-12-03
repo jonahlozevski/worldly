@@ -1318,7 +1318,7 @@ function card(t){
     <div class="flip">
       <div class="face front">
         <div class="cardTop">
-          ${isAll() ? `<span class="boardTag" title="${esc(data.settings.names[t.workspace])}">${BOARD_ICONS[t.workspace]}</span>` : ""}
+          <span class="boardTag" title="${esc(data.settings.names[t.workspace])}">${BOARD_ICONS[t.workspace]}</span>
           <button class="dueChip ${d ? d.cls : "empty"}" data-act="due" title="Set due date">DUE: <b>${d ? esc(d.text) : "MM/DD"}</b></button>
           ${planTag(t)}
           <span class="spacer"></span>
