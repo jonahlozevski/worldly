@@ -102,6 +102,7 @@ async function learnFromWork(user: string, tz: string) {
   const today = localNow(tz).date;
   if (!(await once(user, "learn", today))) return;
   const {data: prof} = await db.from("profiles").select("data").eq("user_id", user).maybeSingle();
+  if (prof?.data?.optOut) return; // AI profile turned off
   const profile = prof?.data || {}, since = profile.learnedAt || Date.now() - 30 * 864e5;
   const {data: rows} = await db.from("tasks").select("data").eq("user_id", user).eq("deleted", false);
   const done = (rows || []).map(r => r.data).filter((t: any) => t.doneAt && t.doneAt > since && t.status !== "open").slice(-80);
@@ -132,6 +133,7 @@ Reply with a JSON array of strings only, e.g. ["Usually finishes workouts on tim
 // into one more insightful fact that keeps the useful specifics; duplicates and outdated facts go.
 async function refineProfile(user: string) {
   const {data: prof} = await db.from("profiles").select("data").eq("user_id", user).maybeSingle();
+  if (prof?.data?.optOut) return; // AI profile turned off
   const profile = prof?.data || {}, facts: any[] = profile.facts || [];
   const newSince = facts.filter(f => f.at > (profile.refinedAt || 0)).length;
   if (facts.length < 8 || !newSince) return; // nothing worth reworking yet
@@ -173,6 +175,7 @@ async function struggles(user: string, tz: string) {
   const now = localNow(tz), since = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
   const {data: rows} = await db.from("tasks").select("data").eq("user_id", user).eq("deleted", false);
   const {data: prof} = await db.from("profiles").select("data").eq("user_id", user).maybeSingle();
+  if (prof?.data?.optOut) return {late: {}, profile: prof.data}; // AI profile turned off: no pattern tracking
   const profile = prof?.data || {}, kinds: Record<string, string> = profile.kinds || {};
   const lateTasks = (rows || []).map(r => r.data).filter((t: any) => {
     if (!t.due || t.due === "asap" || t.due < since) return false;

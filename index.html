@@ -512,6 +512,8 @@ body.modalOpen{overflow:hidden}
 .dangerLink{font-size:14px;font-weight:600;color:var(--late)}
 .delTitle{color:var(--late)}
 .delLine{margin-top:22px}
+.aiConfirm{padding:12px 14px;margin-top:6px;border-radius:14px;background:var(--lateBg,#fdeeee)}
+.aiConfirm p{margin:0 0 10px!important;color:var(--ink2)!important}
 .delBtn{background:var(--late)!important;color:#fff!important}
 .delBtn:hover{background:#b92a2a!important}
 .practice{padding:10px 12px;border-radius:12px;background:#ece8fd;color:#5a4bc4!important;font-weight:600}
@@ -1972,7 +1974,7 @@ const Lightbox = (() => {
 
 /* ============ settings ============ */
 // Settings. Desktop: one page. Phones: a short menu that slides into each section, like iPhone Settings.
-let setSection = null, setAnim = "";
+let setSection = null, setAnim = "", memFresh = false;
 const isPhone = () => innerWidth <= 760;
 function setSections(){
   const b = labelBoard(), facts = (Memory.cached() && Memory.cached().facts) || [];
@@ -1985,11 +1987,8 @@ function setSections(){
       <p>Rename or hide. Hidden colors can't be picked for new tasks.</p>
       <div class="setMenu boardList">${COLORS.map(c => `<div class="setRow boardRow ${data.settings.hiddenColors[c] ? "off" : ""}"><span class="bIcon"><i class="colorDot d-${c}"></i></span><input data-label="${c}" value="${esc(label(c, b))}" maxlength="24" aria-label="Priority name"><button class="switch ${data.settings.hiddenColors[c] ? "" : "on"}" data-act="toggleColor" data-color="${c}" role="switch" aria-checked="${!data.settings.hiddenColors[c]}" aria-label="Show ${esc(label(c))}"></button></div>`).join("")}</div>
     </div>`},
-    habits: {title: "Preferences & habits", icon: '<svg viewBox="0 0 28 28"><path d="M14 3Q16.8 11.2 25 14Q16.8 16.8 14 25Q11.2 16.8 3 14Q11.2 11.2 14 3z" fill="#7d8ff0"/></svg>', sub: facts.length ? `${facts.length}` : "",
-      html: `<div class="setGroup" id="memGroup"><h3>Preferences &amp; habits</h3>
-      <p>What the assistant has learned from your chats and finished tasks. Tap × to remove anything.</p>
-      <div class="memList">${setSection === "habits" ? memAllHtml(Memory.cached()) : memHtml(Memory.cached())}</div>
-    </div>`},
+    habits: {title: "AI profile", icon: '<svg viewBox="0 0 28 28"><path d="M14 3Q16.8 11.2 25 14Q16.8 16.8 14 25Q11.2 16.8 3 14Q11.2 11.2 14 3z" fill="#7d8ff0"/></svg>', sub: aiOff() ? "Off" : facts.length ? `${facts.length}` : "",
+      html: aiProfileHtml()},
     look: {title: "Appearance", icon: '<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#2c3038"/><path d="M14 4a10 10 0 010 20z" fill="#e9eaee"/><circle cx="14" cy="14" r="10" fill="none" stroke="#9094a0" stroke-width="1.5"/></svg>', sub: {light: "Light", dark: "Dark", black: "Black"}[data.settings.theme],
       html: `<div class="setGroup"><h3>Appearance</h3><p>Dark is a soft slate grey that's easy on the eyes. Black is pure black, best for phone screens at night.</p>
       <div class="themePick">${[["light", "Light"], ["dark", "Dark"], ["black", "Black"]].map(([k, l]) => `<button class="themeOpt ${data.settings.theme === k ? "on" : ""}" data-act="setTheme" data-theme="${k}"><span class="themeSwatch t-${k}"><i></i><i></i><i></i></span>${l}</button>`).join("")}</div></div>`},
@@ -2097,6 +2096,19 @@ function statsHtml(){
       ${tile(done.filter(t => t.doneAt > monthAgo).length, "done in 30 days")}${tile(bestDay, "your best day")}
     </div></div>`;
 }
+/* ---- AI profile: what the assistant learns, with a full opt-out that erases it ---- */
+const aiOff = () => !!(Memory.cached() && Memory.cached().optOut);
+let aiConfirm = false;
+function aiProfileHtml(){
+  if (aiOff()) return `<div class="setGroup setLines" style="border-top:0;padding-top:0">
+    <div class="setLine"><div><h3>AI profile</h3><p>Off. The assistant doesn't learn from your chats or finished tasks, and nothing about you is stored.</p></div><button class="btn" data-act="aiOn">Turn on</button></div></div>`;
+  return `<div class="setGroup" id="memGroup"><h3>AI profile</h3>
+      <p>What the assistant has learned from your chats and finished tasks, so it can help you better. Tap × to remove anything.</p>
+      <div class="memList">${memAllHtml(Memory.cached())}</div>
+    </div>
+    <div class="setGroup setLines delLine"><div class="setLine"><div><h3>Stop learning about me</h3><p>Turns the AI profile off and permanently deletes everything it has stored about you.</p></div>${aiConfirm ? "" : '<button class="btn" data-act="aiOffAsk">Turn off</button>'}</div>
+      ${aiConfirm ? `<div class="aiConfirm"><p>This permanently deletes your habits, preferences, planning rules and late-task patterns. It can't be undone. The assistant will still work, just without knowing you.</p><div class="setBtns"><button class="btn delBtn" data-act="aiOffYes">Turn off and delete</button><button class="btn" data-act="aiOffNo">Cancel</button></div></div>` : ""}</div>`;
+}
 function memAllHtml(d){ // phones: the full list right inside Settings
   const facts = (d && d.facts || []).slice().reverse();
   if (!Sync.signedIn()) return '<p class="memNone">Sign in to use this.</p>';
@@ -2114,7 +2126,7 @@ function openSettings(section){
   } else {
     head = `<div class="edTop"><h2 style="margin:0;font-size:22px">Settings</h2><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
     const grp = keys => `<div class="setMenu">${keys.map(k => menuRow("setOpen", k, S[k].icon, S[k].title, S[k].sub)).join("")}</div>`;
-    body = grp(["look", "boards", "colors"]) + grp(["account", "stats", "habits"]) + `
+    body = grp(["boards", "colors", "look"]) + grp(["account", "stats", "habits"]) + `
 <div class="setMenu"><button class="menuRow" data-act="startTour"><span class="menuIcon">${NI.tour}</span><span class="menuLabel">Guided tour</span><span class="menuSub">Show</span></button></div>`;
   }
   sh.innerHTML = head + `<div class="setBody ${setAnim}">${body}</div>`;
@@ -2123,7 +2135,7 @@ function openSettings(section){
   if (devList === null && setSection === "account") loadDevices();
   $("#settings").hidden = false;
   document.body.classList.add("modalOpen");
-  Memory.load().then(d => { const el = $("#memGroup .memList"); if (el && !$("#settings").hidden) el.innerHTML = setSection === "habits" ? memAllHtml(d) : memHtml(d); });
+  if (!memFresh) Memory.load().then(() => { memFresh = true; if (!$("#settings").hidden) openSettings(); }); // redraw once with the latest profile
 }
 /* ============ assistant memory (profile) ============ */
 const Memory = (() => {
@@ -2135,8 +2147,9 @@ const Memory = (() => {
   }
   async function save(d){ cache = d; await Sync.client().from("profiles").upsert({data: d}, {onConflict: "user_id"}); }
   async function forget(id){ const d = (await load()) || {}; d.facts = (d.facts || []).filter(f => f.id !== id); await save(d); }
+  async function optOut(off){ await save(off ? {optOut: true} : {}); } // off: everything stored is replaced with just the opt-out flag
   async function decline(cat){ const d = (await load()) || {}; d.help = d.help || {}; d.help[cat] = {declined: Date.now()}; await save(d); }
-  return {load, forget, decline, cached: () => cache};
+  return {load, forget, decline, optOut, cached: () => cache};
 })();
 /* ============ inbox (weekly schedule) ============ */
 const INBOX_ICON = '<path d="M5 15.5l2.6-8.2A2 2 0 019.5 6h9a2 2 0 011.9 1.3L23 15.5V21a2 2 0 01-2 2H7a2 2 0 01-2-2z" fill="#e8eaf6"/><path d="M5 15.5h5.2l1.3 2.5h5l1.3-2.5H23V21a2 2 0 01-2 2H7a2 2 0 01-2-2z" fill="#9b8cf0"/>';
@@ -2468,7 +2481,7 @@ function openMemAll(){ // everything the assistant knows, in its own scrolling p
     <div class="memScroll"><div class="memList">${facts.map(f => `<span class="memChip">${esc(f.text)}<button data-act="forgetAll" data-id="${esc(f.id)}" aria-label="Remove">×</button></span>`).join("") || '<p class="memNone">Nothing yet.</p>'}</div></div>`;
   $("#memModal").hidden = false;
 }
-function closeSettings(){ setSection = null; acctEmailOpen = false; acctPassOpen = false; acctMsg = ""; devList = null; del = {understand: false, typed: "", pw: "", armed: false, count: 0, busy: false, result: null}; $("#settings").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); render(); if (editingId) renderEditor(); }
+function closeSettings(){ setSection = null; aiConfirm = false; memFresh = false; acctEmailOpen = false; acctPassOpen = false; acctMsg = ""; devList = null; del = {understand: false, typed: "", pw: "", armed: false, count: 0, busy: false, result: null}; $("#settings").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); render(); if (editingId) renderEditor(); }
 
 /* ============ backup ============ */
 function exportBackup(){
@@ -2840,6 +2853,10 @@ document.addEventListener("click", e => {
       sendChat(a.dataset.text); break; }
     case "forget": Memory.forget(a.dataset.id).then(() => openSettings()); break;
     case "memAll": setAnim = "slideIn"; openSettings("habits"); break;
+    case "aiOffAsk": aiConfirm = true; openSettings(); break;
+    case "aiOffNo": aiConfirm = false; openSettings(); break;
+    case "aiOffYes": aiConfirm = false; Memory.optOut(true).then(() => { openSettings(); toast("AI profile turned off and deleted"); }); break;
+    case "aiOn": Memory.optOut(false).then(() => openSettings()); break;
     case "setOpen": setAnim = "slideIn"; if (a.dataset.sec === "delete"){ del = {understand: false, typed: "", pw: "", armed: false, count: 0, busy: false, result: null}; acctMsg = ""; } openSettings(a.dataset.sec); break;
     case "delBack": setAnim = "slideBack"; acctMsg = ""; openSettings("account"); break;
     case "passToggle": acctPassOpen = !acctPassOpen; acctEmailOpen = false; acctMsg = ""; openSettings(); if (acctPassOpen) setTimeout(() => $("#newPass1") && $("#newPass1").focus(), 50); break;

@@ -72,7 +72,8 @@ Deno.serve(async (req) => {
   if (!auth.startsWith("Bearer ") || !who.ok) return json({error: "signin"}, 401);
   const userId = (await who.json()).id;
   const {data: prof} = await db.from("profiles").select("data").eq("user_id", userId).maybeSingle();
-  const profile = prof?.data || {};
+  const optedOut = !!prof?.data?.optOut;
+  const profile = optedOut ? {} : (prof?.data || {}); // AI profile turned off: use and store nothing
   try {
     const body = await req.json();
     const t: Task | null = body.task || null;
@@ -123,7 +124,7 @@ ${SCHEMA}`;
     const list = (v: unknown, n: number) => (Array.isArray(v) ? v : []).map(String).filter(Boolean).slice(0, n);
     // remember new facts (no duplicates, keep the latest 25)
     const learned = list(p.remember, 2).map(x => x.trim().slice(0, 100)).filter(x => x && !facts.some(f => f.toLowerCase() === x.toLowerCase()));
-    if (learned.length){
+    if (learned.length && !optedOut){
       const next = [...(profile.facts || []), ...learned.map(text => ({id: crypto.randomUUID(), text, at: Date.now()}))].slice(-60);
       await db.from("profiles").upsert({user_id: userId, data: {...profile, facts: next}});
     }

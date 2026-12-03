@@ -46,7 +46,8 @@ async function build(user: string, prev: any, feedback: string, span?: {days: nu
   const names = set?.data?.names || {home: "Life", work: "Work", business: "Art"};
   const hidden = set?.data?.hidden || {};
   const tasks = (rows || []).map(r => r.data).filter((t: any) => t.status === "open" && !hidden[t.workspace]);
-  const profile = prof?.data || {}, rules: string[] = profile.rules || [], facts = (profile.facts || []).map((f: any) => f.text);
+  const optedOut = !!prof?.data?.optOut;
+  const profile = optedOut ? {} : (prof?.data || {}), rules: string[] = (profile as any).rules || [], facts = ((profile as any).facts || []).map((f: any) => f.text);
   const today = new Intl.DateTimeFormat("en-CA", {timeZone: tz}).format(new Date());
   const list = tasks.map((t: any) => `${t.id} | ${t.title} | ${labels[t.color] || t.color} | ${names[t.workspace] || ""}${t.due ? ` | due ${t.due}` : ""}${t.subtasks?.length ? ` | ${t.subtasks.length} steps` : ""}`).join("\n");
   const prevPlan = prev?.days ? dates.map((iso, i) => `${iso}: ${(prev.days[iso] || prev.days[DAYS[i]] || []).map((x: any) => x.id ? (tasks.find((t: any) => t.id === x.id)?.title || x.id) : "+" + x.suggest).join(", ") || "-"}`).join("\n") : "";
@@ -92,7 +93,7 @@ Reply with JSON only:
   });
   const q = got.question && got.question.text ? {text: String(got.question.text).slice(0, 200), options: (got.question.options || []).map(String).slice(0, 4)} : null;
   const newRules = (Array.isArray(got.rules) ? got.rules : []).map((r: any) => String(r).trim().slice(0, 100)).filter((r: string) => r && !rules.some(x => x.toLowerCase() === r.toLowerCase()));
-  if (newRules.length) await db.from("profiles").upsert({user_id: user, data: {...profile, rules: [...rules, ...newRules].slice(-15)}});
+  if (newRules.length && !optedOut) await db.from("profiles").upsert({user_id: user, data: {...profile, rules: [...rules, ...newRules].slice(-15)}});
   // make sure every task mentioned in the note shows as a colored task name
   let note = String(got.note || "").slice(0, 400);
   tasks.slice().sort((a: any, b: any) => b.title.length - a.title.length).forEach((t: any) => {
