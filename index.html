@@ -609,6 +609,7 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
     <p class="authErr" id="authErr" hidden></p>
     <button class="btn primary authMain" type="submit" data-mode="in">Sign in</button>
     <button class="sub authAlt" type="button" data-act="authSignUp">First time? Create account</button>
+    <button class="sub authAlt" type="button" data-act="authForgot" id="authForgot">Forgot password?</button>
   </form>
 </div></div>
 <div class="modal" id="settings" hidden><div class="sheet plain" id="settingsSheet" role="dialog" aria-modal="true" aria-label="Settings"></div></div>
@@ -770,7 +771,7 @@ const SB_KEY = "sb_publishable_bG_vx3jKw6Dfo8B3snbLkw_KxI4BfIb";
 const Sync = (() => {
   const META = "daydeck-sync";
   let sb = null, user = null, meta = {base: {}, dirtyAt: {}, lastPull: null, uid: null};
-  let pushTimer = null, pulling = false, pushing = false, status = "local", signUpMode = false;
+  let pushTimer = null, pulling = false, pushing = false, status = "local", mode = "in"; // in | up | forgot | newpass
   try { meta = Object.assign(meta, JSON.parse(localStorage.getItem(META) || "{}")); } catch {}
   const keep = () => { try { localStorage.setItem(META, JSON.stringify(meta)); } catch {} };
   const js = t => JSON.stringify(t);
@@ -838,11 +839,13 @@ const Sync = (() => {
     push();
   }
   function syncNow(){ pull().then(push); }
-  async function started(session){
+  async function started(session, keepAuthOpen){
+    if (session && user && user.id === session.user.id) return; // already running
     user = session && session.user || null;
     if (!user){ setStatus("local"); return; }
+    keepAuthOpen = keepAuthOpen || mode === "newpass";
     if (meta.uid !== user.id){ meta = {base: {}, dirtyAt: {}, lastPull: null, uid: user.id}; keep(); } // new account on this device: upload what's here, download the rest
-    $("#auth").hidden = true; if (!editingId) document.body.classList.remove("modalOpen");
+    if (!keepAuthOpen){ $("#auth").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); }
     markDirty(); setStatus("syncing");
     await pull(); await push();
     sb.channel("tasks-" + user.id)
@@ -850,14 +853,24 @@ const Sync = (() => {
       .subscribe();
   }
   function showAuth(){
-    signUpMode = false; renderMode();
+    mode = "in"; renderMode();
     $("#authErr").hidden = true; $("#auth").hidden = false; document.body.classList.add("modalOpen");
     setTimeout(() => $("#authEmail").focus(), 50);
   }
   function renderMode(){
-    $("#authForm .authMain").textContent = signUpMode ? "Create account" : "Sign in";
-    $("#authForm .authAlt").textContent = signUpMode ? "Already have an account? Sign in" : "First time? Create account";
-    $("#auth h2").textContent = signUpMode ? "Create account" : "Sign in";
+    const T = {in: ["Sign in", "Sign in once on each device to keep your tasks in sync.", "Sign in"],
+      up: ["Create account", "Pick an email and a password you'll remember.", "Create account"],
+      forgot: ["Reset password", "We'll email you a link to set a new password.", "Send reset link"],
+      newpass: ["New password", "Choose a new password for your account.", "Save new password"]}[mode];
+    $("#auth h2").textContent = T[0]; $("#auth h2 + p").textContent = T[1];
+    $("#authForm .authMain").textContent = T[2];
+    $("#authEmail").hidden = mode === "newpass"; $("#authEmail").required = mode !== "newpass";
+    $("#authPass").hidden = mode === "forgot"; $("#authPass").required = mode !== "forgot";
+    $("#authPass").placeholder = mode === "newpass" ? "New password (8+ characters)" : "Password (8+ characters)";
+    $("#authPass").autocomplete = mode === "in" ? "current-password" : "new-password";
+    $('[data-act="authSignUp"]').textContent = mode === "in" ? "First time? Create account" : "Back to sign in";
+    $('[data-act="authSignUp"]').hidden = mode === "newpass";
+    $("#authForgot").hidden = mode !== "in";
   }
   function init(){
     if (!window.supabase){ setStatus("local"); return; } // library couldn't load (offline first visit): still works on this device
@@ -866,12 +879,24 @@ const Sync = (() => {
       e.preventDefault();
       const email = $("#authEmail").value.trim(), password = $("#authPass").value, err = $("#authErr"), btn = $("#authForm .authMain");
       err.hidden = true; btn.disabled = true; btn.textContent = "One moment…";
-      const res = signUpMode ? await sb.auth.signUp({email, password}) : await sb.auth.signInWithPassword({email, password});
+      const here = location.origin + location.pathname;
+      const res = mode === "up" ? await sb.auth.signUp({email, password})
+        : mode === "forgot" ? await sb.auth.resetPasswordForEmail(email, {redirectTo: here})
+        : mode === "newpass" ? await sb.auth.updateUser({password})
+        : await sb.auth.signInWithPassword({email, password});
       btn.disabled = false; renderMode();
       if (res.error){ err.textContent = res.error.message; err.hidden = false; return; }
-      if (!res.data.session){ err.textContent = "Account made. Check your email to confirm, then sign in."; err.hidden = false; signUpMode = false; renderMode(); }
+      if (mode === "forgot"){ err.textContent = "Check your email for the reset link."; err.hidden = false; return; }
+      if (mode === "newpass"){ $("#auth").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); history.replaceState(null, "", here); toast("Password updated"); return; }
+      if (!res.data.session){ err.textContent = "Account made. Check your email to confirm, then sign in."; err.hidden = false; mode = "in"; renderMode(); }
     });
     sb.auth.onAuthStateChange((ev, session) => {
+      if (ev === "PASSWORD_RECOVERY"){ // arrived from the reset email
+        mode = "newpass"; renderMode(); $("#authErr").hidden = true; $("#auth").hidden = false; document.body.classList.add("modalOpen");
+        setTimeout(() => $("#authPass").focus(), 50);
+        if (!user || user.id !== session.user.id) started(session, true);
+        return;
+      }
       if (ev === "SIGNED_IN" && (!user || user.id !== session.user.id)) started(session);
       if (ev === "SIGNED_OUT"){ user = null; setStatus("local"); }
     });
@@ -887,7 +912,7 @@ const Sync = (() => {
     data = freshData(); data.settings.seed1 = data.settings.seed3 = true; save();
     closeSettings(); render(); showAuth();
   }
-  return {init, changed, showAuth, signOut, syncNow, toggleMode(){ signUpMode = !signUpMode; renderMode(); $("#authErr").hidden = true; },
+  return {init, changed, showAuth, signOut, syncNow, toggleMode(){ mode = mode === "in" ? "up" : "in"; renderMode(); $("#authErr").hidden = true; }, forgot(){ mode = "forgot"; renderMode(); $("#authErr").hidden = true; },
     email: () => user ? user.email : "", statusText: () => ({synced: "Everything is synced.", syncing: "Syncing…", offline: "Offline right now; changes upload when you're back online.", error: "Couldn't reach the server; changes are saved here and will retry.", local: ""})[status]};
 })();
 function load(){
@@ -1603,6 +1628,7 @@ document.addEventListener("click", e => {
     case "signOut": Sync.signOut(); break;
     case "signIn": closeSettings(); Sync.showAuth(); break;
     case "authSignUp": Sync.toggleMode(); break;
+    case "authForgot": Sync.forgot(); break;
     case "closeSettings": closeSettings(); break;
     case "archiveAllDone": { const ts = onBoard().filter(t => t.status === "done");
       if (!ts.length){ toast("No done tasks to archive"); break; }
