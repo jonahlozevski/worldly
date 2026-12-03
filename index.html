@@ -2122,6 +2122,7 @@ $("#picInput").addEventListener("change", e => { const t = find(e.target.dataset
 if ("serviceWorker" in navigator && location.protocol === "https:"){
   navigator.serviceWorker.register("sw.js", {updateViaCache: "none"}).then(reg => {
     document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
+    window.addEventListener("focus", () => reg.update().catch(() => {})); // desktop windows rarely get hidden, so also check when clicked into
     setInterval(() => reg.update().catch(() => {}), 30 * 60000);
   });
   let hadController = !!navigator.serviceWorker.controller, reloading = false;
@@ -2129,7 +2130,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:"){
     if (!hadController){ hadController = true; return; } // first install, not an update
     const busy = () => !$("#editor").hidden || !$("#settings").hidden || !$("#auth").hidden || document.activeElement?.matches("input,textarea");
     const go = () => { if (!reloading){ reloading = true; location.reload(); } };
-    if (!busy()) go(); else document.addEventListener("visibilitychange", () => { if (document.hidden) go(); });
+    if (!busy()) go(); else { document.addEventListener("visibilitychange", () => { if (document.hidden) go(); }); window.addEventListener("blur", go, {once: true}); }
   });
 }
 </script>
