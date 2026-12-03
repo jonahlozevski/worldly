@@ -536,6 +536,7 @@ body.modalOpen{overflow:hidden}
 .timeBtn{padding:8px 14px;border-radius:10px;background:var(--soft);font-size:15px;font-weight:600;transition:background-color .2s}
 .timeBtn:hover,.timeBtn.on{background:var(--soft2)}
 .timePick{background:var(--soft);border-radius:16px;padding:10px;margin:0 0 8px;display:grid;gap:8px;animation:rise .18s ease}
+.timePick.still{animation:none}
 .tRow{display:grid;gap:4px}
 .tHours{grid-template-columns:repeat(6,1fr)}.tMins{grid-template-columns:repeat(4,1fr)}.tAmpm{grid-template-columns:1fr 1fr}
 .tChip{height:36px;border-radius:10px;font-size:14px;font-weight:600;color:var(--ink2);transition:background-color .15s,color .15s}
@@ -2635,7 +2636,10 @@ document.addEventListener("click", e => {
     case "wkAccept": case "wkDismiss": case "wkRefine": case "wkHint": case "wkAnswer": case "mailNext": case "mailPrev": Inbox.act(a.dataset.act, a); break;
     case "closeNotifs": closeNotifs(); break;
     case "timeToggle": timeOpen = !timeOpen; openNotifs(); break;
-    case "timeSet": setTimePart(a.dataset.val); openNotifs(); break;
+    case "timeSet": { setTimePart(a.dataset.val); const t = data.settings.notify.time, tp = $(".timePick");
+      $(".timeBtn").textContent = fmtTime(t);
+      if (tp){ const w = document.createElement("div"); w.innerHTML = timePicker(t); const np = w.firstElementChild; np.classList.add("still"); tp.replaceWith(np); }
+      break; }
     case "notifToggle": data.settings.notify[a.dataset.key] = !data.settings.notify[a.dataset.key]; save(); openNotifs(); break;
     case "pushOn": a.disabled = true; a.textContent = "One moment…"; Push.on().then(m => openNotifs(m)); break;
     case "pushOff": Push.off().then(() => openNotifs()); break;
