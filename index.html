@@ -170,7 +170,8 @@ body.modalOpen{overflow:hidden}
 .estimate{font-size:11px;font-weight:600;color:rgba(var(--inkRGB),.45);white-space:nowrap}
 
 .dot,.check:not(.isDone .check){opacity:0;transition:opacity .15s}
-.card:hover .dot,.card:hover .check{opacity:1}
+@media (hover:hover){ .card:hover .dot,.card:hover .check{opacity:1} }
+@media (hover:none){ .card .check{opacity:1} }
 @media (hover:none){.dot,.check{opacity:1}}
 .dot{width:26px;height:26px;border-radius:50%;display:grid;place-items:center}
 .dot:hover{background:rgba(var(--hiRGB),.6)}
