@@ -475,6 +475,13 @@ body.modalOpen{overflow:hidden}
 .switch:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
 .switch.on{background:var(--ink)}.switch.on:after{transform:translateX(18px)}
 .setBtns{display:flex;gap:8px;flex-wrap:wrap}
+.setGroup .setRow input{padding:8px 12px}
+.setRow{margin-bottom:6px}
+.colorGrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.setLines{border-top:1px solid var(--line);padding-top:6px}
+.setLine{display:flex;align-items:center;gap:12px;padding:8px 0}
+.setLine>div{flex:1;min-width:0}.setLine h3{margin:0}.setLine p{margin:2px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-bottom:1px}
+.setLine .btn{background:var(--soft)}
 .setBtns .btn{background:var(--soft)}
 .setBtns .btn:hover{background:var(--soft2)}
 
@@ -1652,20 +1659,15 @@ function openSettings(){
   sh.innerHTML = `
     <div class="edTop"><h2 style="margin:0;font-size:22px">Settings</h2><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>
     <div class="setGroup"><h3>Your boards</h3>
-      <p>Hide boards you don't use (their tasks are kept) or rename them.</p>
+      <p>Rename or hide. Hidden boards keep their tasks.</p>
       ${BOARDS.map(x => `<div class="setRow boardRow ${data.settings.hidden[x] ? "off" : ""}"><span class="bIcon">${BOARD_ICONS[x]}</span><input data-name="${x}" value="${esc(data.settings.names[x])}" maxlength="16" aria-label="Board name"><button class="switch ${data.settings.hidden[x] ? "" : "on"}" data-act="toggleBoard" data-board="${x}" role="switch" aria-checked="${!data.settings.hidden[x]}" aria-label="Show ${esc(data.settings.names[x])}"></button></div>`).join("")}
     </div>
     <div class="setGroup"><h3>What the colors mean on “${esc(data.settings.names[b])}”</h3>
-      <p>Each board can use the colors differently. Grey is always for archived tasks.</p>
-      ${COLORS.map(c => `<div class="setRow"><i class="d-${c}"></i><input data-label="${c}" value="${esc(label(c, b))}" maxlength="24"></div>`).join("")}
+      <div class="colorGrid">${COLORS.map(c => `<div class="setRow"><i class="d-${c}"></i><input data-label="${c}" value="${esc(label(c, b))}" maxlength="24"></div>`).join("")}</div>
     </div>
-    <div class="setGroup"><h3>Guided tour</h3>
-      <p>Walk through how the board works again.</p>
-      <div class="setBtns"><button class="btn" data-act="startTour">Show the tour</button></div>
-    </div>
-    <div class="setGroup"><h3>Account</h3>
-      <p>${Sync.email() ? `Signed in as ${esc(Sync.email())}. ${esc(Sync.statusText())}` : "Not signed in. Tasks are only saved on this device."}</p>
-      <div class="setBtns">${Sync.email() ? '<button class="btn" data-act="signOut">Sign out</button>' : '<button class="btn" data-act="signIn">Sign in</button>'}</div>
+    <div class="setGroup setLines">
+      <div class="setLine"><div><h3>Guided tour</h3></div><button class="btn" data-act="startTour">Show</button></div>
+      <div class="setLine"><div><h3>Account</h3><p>${Sync.email() ? esc(Sync.email()) : "Not signed in"}</p></div>${Sync.email() ? '<button class="btn" data-act="signOut">Sign out</button>' : '<button class="btn" data-act="signIn">Sign in</button>'}</div>
     </div>`;
   $("#settings").hidden = false;
   document.body.classList.add("modalOpen");
