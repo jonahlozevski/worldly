@@ -122,6 +122,8 @@ Deno.serve(async (req) => {
       const n = Math.max(1, Math.min(31, Math.round(+body.days || 7))), start = body.start === "today" ? 0 : 1;
       const plan = await build(user, null, "", {days: n, start});
       const id = `plan-${plan.dates[0]}-${n}-${Date.now().toString(36)}`;
+      // only the newest schedule asked for in chat is kept
+      await db.from("inbox").update({status: "replaced"}).eq("user_id", user).eq("kind", "plan").eq("status", "new");
       await db.from("inbox").insert({user_id: user, id, kind: "plan", status: "new", data: plan});
       return json({id, data: plan});
     }

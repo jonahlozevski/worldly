@@ -504,15 +504,29 @@ body.modalOpen{overflow:hidden}
 .tChip.on{background:var(--ink);color:#fff}
 .inboxDot{position:absolute;top:9px;right:9px;width:9px;height:9px;border-radius:50%;background:#e6534b;box-shadow:0 0 0 2px #fff}
 #inboxBtn{position:relative}
-.sheet.inboxSheet{width:min(860px,100%)}
+.sheet.inboxSheet{width:100%}
 .inboxEmpty{padding:50px 0 40px;text-align:center;color:var(--muted);font-size:14px}.inboxEmpty b{display:block;color:var(--ink2);font-size:18px;margin-bottom:6px}
 .mailNav{display:flex;align-items:center;gap:4px;margin-left:auto;font-size:13px;font-weight:600;color:var(--muted)}
 .mailNav button{width:30px;height:30px;border-radius:50%;font-size:20px;line-height:1;color:var(--ink2)}
 .mailNav button:hover:not([disabled]){background:var(--soft)}.mailNav button[disabled]{opacity:.25;cursor:default}
 .mailNav + .x{margin-left:6px}
-.mailFront{animation:fadeIn .18s ease;transition:opacity .14s}
-.mailFront.fadeOut{opacity:0}
-@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.inboxWrap{position:relative;width:min(860px,100%);display:flex;justify-content:center}
+.inboxWrap .sheet{position:relative;z-index:2}
+.ghost{position:absolute;z-index:1;height:80px;border-radius:24px;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.12);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+.ghost.g1{top:-11px;left:18px;right:18px}
+.ghost.g2{top:-21px;left:38px;right:38px}
+.inboxWrap.has1 .ghost.g1{opacity:.85}.inboxWrap.has2 .ghost.g2{opacity:.6}
+.stackArrow{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:80px;display:grid;place-items:center;color:#fff;opacity:.85;transition:opacity .15s}
+.stackArrow:hover{opacity:1}
+.stackArrow svg{width:22px;height:44px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 3px rgba(0,0,0,.35))}
+.stackArrow.left{left:-58px}.stackArrow.right{right:-58px}
+.mailFront.inRight{animation:slideL .26s cubic-bezier(.2,.8,.2,1)}
+.mailFront.inLeft{animation:slideR .26s cubic-bezier(.2,.8,.2,1)}
+@keyframes slideL{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes slideR{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+.srcTag{display:inline-block;margin:2px 0 8px;padding:3px 9px;border-radius:999px;background:var(--soft);font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--muted)}
+.srcTag.auto{background:#ece8fd;color:#6a5bd0}
+@media (max-width:960px){ .stackArrow{display:none} }
 .wk{margin-top:6px}
 .wkHead h3{margin:0;font-size:19px}.wkRange{font-size:13px;font-weight:600;color:var(--muted)}
 .wkNote{margin:10px 0 0;font-size:14.5px;line-height:1.55;color:var(--ink2)}
@@ -760,7 +774,12 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 </div></div>
 <input type="file" id="picInput" accept="image/*,.heic,.heif,.svg,application/pdf,.pdf" multiple hidden>
 <div class="lightbox" id="lightbox" hidden><img id="lbImg" alt=""><button class="lbX" data-act="lbClose" aria-label="Close">×</button><button class="lbNav prev" data-act="lbPrev" aria-label="Previous"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="lbNav next" data-act="lbNext" aria-label="Next"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
-<div class="modal" id="inbox" hidden><div class="sheet plain inboxSheet" id="inboxSheet" role="dialog" aria-modal="true" aria-label="Inbox"></div></div>
+<div class="modal" id="inbox" hidden><div class="inboxWrap" id="inboxWrap">
+  <div class="ghost g2"></div><div class="ghost g1"></div>
+  <div class="sheet plain inboxSheet" id="inboxSheet" role="dialog" aria-modal="true" aria-label="Inbox"></div>
+  <button class="stackArrow left" data-act="mailPrev" aria-label="Previous"><svg viewBox="0 0 24 48"><path d="M18 4L6 24l12 20"/></svg></button>
+  <button class="stackArrow right" data-act="mailNext" aria-label="Next"><svg viewBox="0 0 24 48"><path d="M6 4l12 20L6 44"/></svg></button>
+</div></div>
 <div class="modal" id="notifs" hidden><div class="sheet plain" id="notifSheet" role="dialog" aria-modal="true" aria-label="Notifications"></div></div>
 <div class="modal" id="settings" hidden><div class="sheet plain" id="settingsSheet" role="dialog" aria-modal="true" aria-label="Settings"></div></div>
 <div class="toast" id="toast" role="status"></div>
@@ -1916,6 +1935,7 @@ const Inbox = (() => {
     const title = it.kind === "week" ? "Weekly Schedule" : dates.length === 7 ? "This Week's Schedule" : `Your Next ${dates.length} Days`;
     const q = d.question;
     return `<article class="wk mailCard" data-id="${esc(it.id)}">
+      <span class="srcTag ${it.kind === "week" ? "auto" : ""}">${it.kind === "week" ? "Sunday schedule" : "You asked in chat"}</span>
       <header class="wkHead"><div><h3>${title}</h3><span class="wkRange">${range}${anyTasks ? ` · ${total} task${total > 1 ? "s" : ""}` : ""}</span></div></header>
       ${d.note ? `<p class="wkNote">${taskRefs(d.note)}</p>` : ""}
       ${q ? `<div class="wkQ"><p>${esc(q.text)}</p><div class="aiOpts">${q.options.map(o => `<button class="aiOpt" data-act="wkAnswer" data-text="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>` : ""}
@@ -1937,10 +1957,13 @@ const Inbox = (() => {
     const sh = $("#inboxSheet");
     if (pos >= items.length) pos = Math.max(0, items.length - 1);
     const it = items[pos];
+    const wrap = $("#inboxWrap"), more = items.length - 1 - pos;
+    wrap.classList.toggle("has1", more >= 1); wrap.classList.toggle("has2", more >= 2);
+    $(".stackArrow.left").hidden = items.length < 2 || !pos; $(".stackArrow.right").hidden = items.length < 2 || pos >= items.length - 1;
     sh.innerHTML = `<div class="edTop"><h2 style="margin:0;font-size:22px">Inbox</h2>
         ${items.length > 1 ? `<div class="mailNav"><button data-act="mailPrev" aria-label="Previous" ${pos ? "" : "disabled"}>‹</button><span>${pos + 1} of ${items.length}</span><button data-act="mailNext" aria-label="Next" ${pos < items.length - 1 ? "" : "disabled"}>›</button></div>` : ""}
         <button class="x" data-act="closeInbox" aria-label="Close">×</button></div>
-      ${it ? `<div class="mailFront">${weekCard(it)}</div>`
+      ${it ? `<div class="mailFront ${enter}">${weekCard(it)}</div>`
         : `<div class="inboxEmpty"><b>All caught up.</b>Your weekly schedule arrives Sunday afternoon.</div>`}`;
     enter = "";
     const f = $(".wkRefine", sh); if (f){ f.addEventListener("submit", e => { e.preventDefault(); const v = $("#wkFeedback").value.trim(); if (v) refine(f.dataset.id, v); }); setTimeout(() => $("#wkFeedback") && $("#wkFeedback").focus(), 50); }
@@ -1955,10 +1978,8 @@ const Inbox = (() => {
     if (error || !d || !d.data){ err = "Couldn't update the schedule. Try again in a moment."; return render(); }
     refining = null; const it = cur(id); if (it) it.data = d.data; render();
   }
-  function flip(dir, then){ // quick fade to the next item
-    const f = $(".mailFront"); if (!f){ then(); return render(); }
-    f.classList.add("fadeOut");
-    setTimeout(() => { then(); render(); }, 140);
+  function flip(dir, then){ // the next card slides in from the side it's coming from
+    then(); enter = dir > 0 ? "inRight" : "inLeft"; render();
   }
   async function setStatus(id, status){
     flip(1, () => { items = items.filter(x => x.id !== id); dot(); });
@@ -1974,8 +1995,12 @@ const Inbox = (() => {
         else if (x.suggest) data.tasks.push(normTask({title: x.suggest, workspace: shown, color: "green", plan: d.dates[i]}));
       }));
     }, {undo: false});
-    if (items.length <= 1){ items = items.filter(x => x.id !== id); dot(); close(); Sync.client().from("inbox").update({status: "accepted"}).eq("id", id); }
-    else setStatus(id, "accepted");
+    const ds = new Set(d.dates), clash = items.filter(x => x.id !== id && (x.kind === "week" || x.kind === "plan") && (x.data.dates || []).some(z => ds.has(z)));
+    items = items.filter(x => x.id !== id && !clash.includes(x)); pos = 0; dot();
+    Sync.client().from("inbox").update({status: "accepted"}).eq("id", id);
+    clash.forEach(x => Sync.client().from("inbox").update({status: "replaced"}).eq("id", x.id));
+    if (clash.length) setTimeout(() => toast("Your other schedule was cleared", async () => { for (const x of clash) await Sync.client().from("inbox").update({status: "new"}).eq("id", x.id); load(); }), 400);
+    if (!items.length) close(); else render();
   }
   async function generate(){ // used by the temporary test button
     const {error} = await Sync.client().functions.invoke("plan", {body: {mode: "new"}});
@@ -1983,7 +2008,7 @@ const Inbox = (() => {
   }
   return {load, open, close, render, generate, isOpen: () => !$("#inbox").hidden,
     act(name, a){
-      const id = a.closest(".wk") && a.closest(".wk").dataset.id;
+      const id = a.closest && a.closest(".wk") && a.closest(".wk").dataset.id;
       if (name === "wkAccept") accept(id);
       if (name === "wkDismiss"){ const it = cur(id); setStatus(id, "dismissed");
         toast("Schedule dismissed", async () => { await Sync.client().from("inbox").update({status: "new"}).eq("id", id); if (it){ items.splice(pos, 0, it); dot(); } open(); }); }
@@ -2438,6 +2463,7 @@ document.addEventListener("keydown", e => {
     return;
   }
   if (e.target.classList.contains("edTitle") && e.key === "Enter"){ e.preventDefault(); e.target.blur(); return; }
+  if (Inbox.isOpen() && !e.target.matches("input,textarea")){ if (e.key === "ArrowLeft") Inbox.act("mailPrev", document.body); if (e.key === "ArrowRight") Inbox.act("mailNext", document.body); }
   if (Lightbox.isOpen()){ if (e.key === "Escape") Lightbox.close(); if (e.key === "ArrowLeft") Lightbox.step(-1); if (e.key === "ArrowRight") Lightbox.step(1); return; }
   if (e.key === "Escape"){
     if (tourStep >= 0) return endTour();
