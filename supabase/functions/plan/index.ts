@@ -72,7 +72,7 @@ How to plan:
   later days lighter so there is room for new things; don't schedule every task just because there is space. Don't overload anyone: if there is more than fits, leave the least urgent tasks out.
 - Each task at most once. Use only the ids above.
 - Suggestions: only if something clearly missing would really help (e.g. a short block to break down a big overdue task). At most 2 per week, written as "+Short suggestion". Usually none.
-- If you truly cannot tell how much they can handle (no rule about it and more than 8 open tasks) and there is no feedback yet, do not plan: ask ONE short question with 2-4 tap options instead.
+${rules.length || feedback ? "- Do not ask a question: plan now using their rules." : "- If you truly cannot tell how much they can handle (more than 8 open tasks), do not plan: ask ONE short question with 2-4 tap options instead."}
 
 Reply with JSON only:
 {"question": null or {"text": "...", "options": ["..."]},

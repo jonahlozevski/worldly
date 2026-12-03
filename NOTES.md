@@ -53,4 +53,4 @@ Push "Weekly Schedule — Your week is ready." opens ./?inbox=1. Inbox icon (top
 Accept sets each task's `plan` (YYYY-MM-DD): shown as a day tag on the card and used by the calendar while open.
 Refine sends feedback to `plan` {mode:"refine"}; first schedule may ask one capacity question instead.
 Chat can request any span (1–31 days): assist returns `schedule:{days,start}`, app calls `plan` {mode:"span"} → inbox kind "plan".
-Inbox UI = stack of mail cards (‹ n of N ›); dismiss has Undo; empty-day runs collapse; plans expire after their last day.
+Inbox UI = one flat panel, ‹ n of N › to flip items; desktop shows a Mon–Sun week grid like the calendar (empty weeks collapse to one line), phones show a day list; dismiss has Undo; plans expire after their last day.
