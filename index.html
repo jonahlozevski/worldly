@@ -1950,7 +1950,7 @@ const Inbox = (() => {
     const first = fromIso(dates[0]), last = fromIso(dates[dates.length - 1]);
     const range = `${first.toLocaleDateString([], {month: "short", day: "numeric"})} – ${last.toLocaleDateString([], first.getMonth() === last.getMonth() ? {day: "numeric"} : {month: "short", day: "numeric"})}`;
     const total = dates.reduce((n, _, i) => n + dayList(d, i).length, 0), anyTasks = total > 0;
-    const title = it.kind === "week" ? "Weekly Schedule" : dates.length === 7 ? "This Week's Schedule" : `Your Next ${dates.length} Days`;
+    const n = dates.length, title = it.kind === "week" ? "Weekly Schedule" : [7, 14, 21].includes(n) ? `${n / 7} Week Schedule` : `${n} Day Schedule`;
     const q = d.question;
     return `<article class="wk mailCard" data-id="${esc(it.id)}">
       <header class="wkHead"><div><h3>${title}</h3><div class="wkMeta"><span>${range}</span>${anyTasks ? `<i></i><span>${total} task${total > 1 ? "s" : ""}</span>` : ""}</div></div>
