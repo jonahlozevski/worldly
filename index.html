@@ -2125,14 +2125,17 @@ if ("serviceWorker" in navigator && location.protocol === "https:"){
   navigator.serviceWorker.register("sw.js", {updateViaCache: "none"}).then(reg => {
     document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
     window.addEventListener("focus", () => reg.update().catch(() => {})); // desktop windows rarely get hidden, so also check when clicked into
-    setInterval(() => reg.update().catch(() => {}), 30 * 60000);
+    setInterval(() => { if (!document.hidden) reg.update().catch(() => {}); }, 60000); // small check once a minute while open
   });
   let hadController = !!navigator.serviceWorker.controller, reloading = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (!hadController){ hadController = true; return; } // first install, not an update
     const busy = () => !$("#editor").hidden || !$("#settings").hidden || !$("#auth").hidden || document.activeElement?.matches("input,textarea");
     const go = () => { if (!reloading){ reloading = true; location.reload(); } };
-    if (!busy()) go(); else { document.addEventListener("visibilitychange", () => { if (document.hidden) go(); }); window.addEventListener("blur", go, {once: true}); }
+    if (!busy()) return go();
+    // something is open: reload as soon as it's closed, or when the app is put away
+    const wait = setInterval(() => { if (!busy()){ clearInterval(wait); go(); } }, 1000);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) go(); });
   });
 }
 </script>
