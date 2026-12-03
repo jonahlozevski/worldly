@@ -54,8 +54,9 @@ ${rules.map(r => "- " + r).join("\n") || "(none yet)"}
 What else is known about them:
 ${facts.map((f: string) => "- " + f).join("\n") || "(nothing yet)"}
 ${prevPlan ? `\nThe schedule you proposed before:\n${prevPlan}` : ""}
-${feedback ? `\nTheir feedback on it: "${feedback}"\nChange the plan to fit it. You cannot change a task's priority color or due date; if they say something matters more,
-schedule it earlier instead, and describe it that way. Only add to "rules" a preference that will still apply in future
+${feedback ? `\nTheir feedback on it: "${feedback}"\nChange the plan to fit it. If they ask for a task's priority to go up or down, set its new priority in "priority" using
+one of: red (${labels.red}), yellow (${labels.yellow}), green (${labels.green}), blue (${labels.blue}), and schedule it to match.
+Only change priorities they asked about. You cannot change due dates. Only add to "rules" a preference that will still apply in future
 weeks (how many tasks a day, days off, how to mix priorities). A one-off request like skipping a task this week is not a rule.` : ""}
 
 How to plan:
@@ -69,6 +70,7 @@ Reply with JSON only:
 {"question": null or {"text": "...", "options": ["..."]},
  "note": "ONE short sentence (under 22 words) on the thinking, e.g. 'Urgent bills first, a light Friday, and Leg day before the weekend.' Mention tasks as [[Exact title]]",
  "days": {"mon": ["id or +Suggestion"], "tue": [], "wed": [], "thu": [], "fri": [], "sat": [], "sun": []},
+ "priority": {"<task id>": "red|yellow|green|blue"}  (only tasks whose priority they asked to change; else {}),
  "rules": ["new lasting planning rules learned from their feedback, under 12 words each; empty if none"]}`);
   if (!got) throw new Error("ai");
   const ids = new Set(tasks.map((t: any) => t.id)), seen = new Set<string>();
@@ -88,7 +90,11 @@ Reply with JSON only:
     const esc = t.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     note = note.replace(new RegExp(`(?<!\\[\\[)\\b${esc}\\b(?!\\]\\])`, "gi"), `[[${t.title}]]`);
   });
-  return {dates, note, question: q && !seen.size ? q : null, days, history: [...(prev?.history || []), ...(feedback ? [feedback] : [])].slice(-10)};
+  // priority changes they asked for (kept from earlier refinements too); applied when they accept
+  const prio: Record<string, string> = {...(prev?.priority || {})};
+  Object.entries(got.priority || {}).forEach(([id, c]) => { if (ids.has(id) && ["red", "yellow", "green", "blue"].includes(String(c))) prio[id] = String(c); });
+  Object.keys(prio).forEach(id => { const t: any = tasks.find((x: any) => x.id === id); if (t && t.color === prio[id]) delete prio[id]; });
+  return {dates, note, priority: prio, question: q && !seen.size ? q : null, days, history: [...(prev?.history || []), ...(feedback ? [feedback] : [])].slice(-10)};
 }
 
 Deno.serve(async (req) => {
