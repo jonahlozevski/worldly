@@ -1848,6 +1848,7 @@ async function openNotifs(msg = ""){
       <div class="setLine"><div><h3>Sunday planning</h3><p>Sunday afternoon, an offer to help plan your week.</p></div>${sw("weekly", n.weekly)}</div>
       <div class="setLine"><div><h3>Check-ins</h3><p>A nudge from the assistant when a kind of task keeps slipping.</p></div>${sw("checkins", n.checkins)}</div>
       ${sub ? '<div class="setLine"><div><h3>Test</h3><p>Send a notification to your devices now.</p></div><button class="btn" data-act="pushTest">Send</button></div>' : ""}
+      ${sub && Sync.email() === "jonah.lozevski@gmail.com" ? `<div class="setLine"><div><h3>Try each kind</h3><p>Temporary, only on your account.</p></div><div class="setBtns"><button class="btn" data-act="pushKind" data-kind="digest">Summary</button><button class="btn" data-act="pushKind" data-kind="weekly">Sunday</button><button class="btn" data-act="pushKind" data-kind="checkin">Check-in</button></div></div>` : ""}
     </div>`;
   $("#notifs").hidden = false; document.body.classList.add("modalOpen");
 }
@@ -2152,6 +2153,7 @@ document.addEventListener("click", e => {
     case "notifToggle": data.settings.notify[a.dataset.key] = !data.settings.notify[a.dataset.key]; save(); openNotifs(); break;
     case "pushOn": a.disabled = true; a.textContent = "One moment…"; Push.on().then(m => openNotifs(m)); break;
     case "pushOff": Push.off().then(() => openNotifs()); break;
+    case "pushKind": a.disabled = true; Sync.client().functions.invoke("notify", {body: {mode: "test", kind: a.dataset.kind}}).then(({error}) => openNotifs(error ? "Couldn't send." : "Sent. It should arrive in a few seconds.")); break;
     case "pushTest": a.disabled = true; Push.test().then(m => openNotifs(m || "Sent. It should arrive in a few seconds.")); break;
     case "toggleBoard": { const x = a.dataset.board, h = data.settings.hidden;
       if (!h[x] && shownBoards().length === 1){ toast("Keep at least one board"); break; }

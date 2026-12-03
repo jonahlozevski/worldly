@@ -14,11 +14,16 @@ type Sub = {user_id: string; endpoint: string; sub: any; tz: string};
 const DEFAULTS = {digest: true, time: "09:00", checkins: true, weekly: true};
 const CAT_NAMES: Record<string, string> = {money: "finances", car: "car tasks", family: "family tasks", home: "home tasks", shopping: "shopping", package: "packages and returns", message: "messages and replies", computer: "computer tasks", gaming: "gaming", gym: "workouts", project: "projects", art: "art"};
 
+const lastErrors: string[] = [];
 async function sendTo(subs: Sub[], payload: Record<string, unknown>) {
   let ok = 0;
   for (const s of subs) {
-    try { await webpush.sendNotification(s.sub, JSON.stringify(payload), {TTL: 6 * 3600}); ok++; }
-    catch (e: any) { if (e?.statusCode === 404 || e?.statusCode === 410) await db.from("push_subs").delete().eq("endpoint", s.endpoint); } // device turned them off
+    try { await webpush.sendNotification(s.sub, JSON.stringify(payload), {TTL: 6 * 3600, urgency: "high"}); ok++; }
+    catch (e: any) {
+      lastErrors.push(`${e?.statusCode || ""} ${String(e?.body || e?.message || e).slice(0, 200)}`);
+      console.error("push failed", e?.statusCode, e?.body || e?.message);
+      if (e?.statusCode === 404 || e?.statusCode === 410) await db.from("push_subs").delete().eq("endpoint", s.endpoint); // device turned them off
+    }
   }
   return ok;
 }
@@ -33,16 +38,16 @@ async function once(user: string, kind: string, key: string) { // true the first
   return !error;
 }
 
-async function digest(user: string, subs: Sub[], prefs: typeof DEFAULTS) {
+async function digest(user: string, subs: Sub[], prefs: typeof DEFAULTS, force = false) {
   const tz = subs[0].tz || "UTC", now = localNow(tz);
   const [h, m] = prefs.time.split(":").map(Number), at = h * 60 + m;
-  if (now.minutes < at || now.minutes >= at + 15) return;
+  if (!force && (now.minutes < at || now.minutes >= at + 15)) return;
   const {data: rows} = await db.from("tasks").select("data").eq("user_id", user).eq("deleted", false);
   const open = (rows || []).map(r => r.data).filter((t: any) => t.status === "open");
   const late = open.filter((t: any) => t.due && t.due !== "asap" && t.due < now.date);
   const today = open.filter((t: any) => t.due === "asap" || t.due === now.date);
-  if (!late.length && !today.length) return;
-  if (!(await once(user, "digest", now.date))) return;
+  if (!late.length && !today.length){ if (force) await sendTo(subs, {title: "Today: nothing due", body: "No tasks due today or overdue.", url: "./"}); return; }
+  if (!force && !(await once(user, "digest", now.date))) return;
   const names = [...late, ...today].slice(0, 3).map((t: any) => t.title).join(", ");
   const bits = [today.length && `${today.length} for today`, late.length && `${late.length} overdue`].filter(Boolean).join(", ");
   await sendTo(subs, {title: `Today: ${bits}`, body: names, url: "./"});
@@ -160,27 +165,32 @@ async function struggles(user: string, tz: string) {
   return {late, profile};
 }
 
-async function checkins(user: string, subs: Sub[]) {
+async function checkins(user: string, subs: Sub[], force = false) {
   const tz = subs[0].tz || "UTC", now = localNow(tz);
-  if (now.minutes < 10 * 60 || now.minutes >= 20 * 60) return; // daytime only
+  if (!force && (now.minutes < 10 * 60 || now.minutes >= 20 * 60)) return; // daytime only
   const {late, profile} = await struggles(user, tz);
   const week = `${now.date.slice(0, 4)}-w${Math.floor((Date.parse(now.date) - Date.parse(now.date.slice(0, 4) + "-01-01")) / (7 * 864e5))}`;
   for (const [cat, titles] of Object.entries(late)) {
-    if (titles.length < 3) continue;
+    if (!force && titles.length < 3) continue;
     const declined = profile.help?.[cat]?.declined || 0;
-    if (Date.now() - declined < 14 * 864e5) continue; // they said not now: wait 2 weeks before asking about this again
-    if (!(await once(user, "checkin", `${cat}:${week}`))) continue;
+    if (!force && Date.now() - declined < 14 * 864e5) continue; // they said not now: wait 2 weeks before asking about this again
+    if (!force && !(await once(user, "checkin", `${cat}:${week}`))) continue;
     const text = `Hey, I've noticed you're behind on your ${cat}. Want me to help?`;
     await chatSay(user, text, ["Yes, help me", "Not now"], {checkin: cat});
     await sendTo(subs, {title: "Worldly", body: text, url: "./?chat=1", tag: "checkin-" + cat});
     return; // one check-in at a time
   }
+  if (force){ // nothing actually late: send a sample so the look can be checked
+    const text = "Hey, I've noticed you're behind on your finances. Want me to help?";
+    await chatSay(user, text, ["Yes, help me", "Not now"], {checkin: "finances"});
+    await sendTo(subs, {title: "Worldly", body: text, url: "./?chat=1", tag: "checkin-test"});
+  }
 }
 
-async function weekly(user: string, subs: Sub[]) {
+async function weekly(user: string, subs: Sub[], force = false) {
   const now = localNow(subs[0].tz || "UTC");
-  if (now.weekday !== 0 || now.minutes < 15 * 60 || now.minutes >= 15 * 60 + 15) return; // Sunday 3:00 pm
-  if (!(await once(user, "weekly", now.date))) return;
+  if (!force && (now.weekday !== 0 || now.minutes < 15 * 60 || now.minutes >= 15 * 60 + 15)) return; // Sunday 3:00 pm
+  if (!force && !(await once(user, "weekly", now.date))) return;
   const text = "It's Sunday. Want help planning your week?";
   await chatSay(user, text, ["Yes, let's plan", "Not this week"], {weekly: now.date});
   await sendTo(subs, {title: "Plan your week", body: "Want help laying out the week ahead?", url: "./?chat=1", tag: "weekly"});
@@ -192,11 +202,27 @@ Deno.serve(async (req) => {
   if (req.headers.get("x-cron-secret") !== Deno.env.get("CRON_SECRET")) {
     const who = await fetch(`${Deno.env.get("SUPABASE_URL")}/auth/v1/user`, {headers: {Authorization: req.headers.get("Authorization") || "", apikey: req.headers.get("apikey") || ""}});
     if (!who.ok) return json({error: "signin"}, 401);
-    const user = (await who.json()).id;
+    const me = await who.json(), user = me.id;
     const {data: subs} = await db.from("push_subs").select("*").eq("user_id", user);
     if (!subs?.length) return json({sent: 0});
+    // TEMPORARY: lets Jonah fire each kind of notification on demand. Remove when done testing.
+    const kind = (await req.clone().json().catch(() => ({}))).kind;
+    if (kind && me.email === "jonah.lozevski@gmail.com") {
+      lastErrors.length = 0;
+      if (kind === "digest") await digest(user, subs, DEFAULTS, true);
+      if (kind === "weekly") await weekly(user, subs, true);
+      if (kind === "checkin") await checkins(user, subs, true);
+      return json({sent: subs.length - lastErrors.length, errors: lastErrors});
+    }
     const sent = await sendTo(subs, {title: "Worldly", body: "Notifications are working.", url: "./"});
-    return json({sent});
+    return json({sent, devices: subs.length, errors: lastErrors});
+  }
+  // admin check: send a test to every device and report what happened
+  const body = await req.json().catch(() => ({}));
+  if (body.mode === "diagnose") {
+    const {data: subs} = await db.from("push_subs").select("*");
+    const sent = await sendTo(subs || [], {title: "Worldly", body: "Test notification", url: "./"});
+    return json({sent, devices: (subs || []).length, errors: lastErrors});
   }
   // scheduled run
   const {data: all, error: subErr} = await db.from("push_subs").select("*");
