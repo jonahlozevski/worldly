@@ -1003,7 +1003,7 @@ function freshData(){
     version: 2,
     settings: {
       board: "home", view: "board", layoutW: {}, pxPos: true,
-      names: {...DEFAULT_NAMES}, hidden: {}, hiddenColors: {}, theme: "light", notify: {digest: true, time: "09:00", checkins: true, weekly: true, weeklyDay: 0, weeklyTime: "15:00", quiet: {on: false, start: "22:00", end: "08:00"}, snoozeUntil: 0, overdue: {on: true, repeat: "once", scope: "all", time: "17:00"}},
+      names: {...DEFAULT_NAMES}, hidden: {}, hiddenColors: {}, colorMode: "priority", altColors: {labels: {red: "Work", yellow: "Life", green: "Art", blue: "Other"}, hidden: {blue: true}}, theme: "light", notify: {digest: true, time: "09:00", checkins: true, weekly: true, weeklyDay: 0, weeklyTime: "15:00", quiet: {on: false, start: "22:00", end: "08:00"}, snoozeUntil: 0, overdue: {on: true, repeat: "once", scope: "all", time: "17:00"}},
       labels: Object.fromEntries(BOARDS.map(b => [b, {red: "ASAP", yellow: "This week", green: "Whenever", blue: "TBD"}]))
     },
     tasks: [],
@@ -1069,6 +1069,10 @@ function normalizeData(x){
   out.settings.theme = ["dark", "black"].includes(s.theme) ? s.theme : "light";
   out.settings.hiddenColors = {}; COLORS.forEach(c => { if (s.hiddenColors && s.hiddenColors[c]) out.settings.hiddenColors[c] = true; });
   if (COLORS.every(c => out.settings.hiddenColors[c])) out.settings.hiddenColors = {};
+  out.settings.colorMode = s.colorMode === "area" ? "area" : "priority";
+  { const d = COLOR_SETS[out.settings.colorMode === "area" ? "priority" : "area"], a = s.altColors || {};
+    out.settings.altColors = {labels: {}, hidden: {}};
+    COLORS.forEach(c => { out.settings.altColors.labels[c] = a.labels && a.labels[c] != null ? String(a.labels[c]) : d.labels[c]; if (a.labels ? a.hidden && a.hidden[c] : d.hidden[c]) out.settings.altColors.hidden[c] = true; }); }
   const nf = s.notify || {};
   const tm = (v, d) => /^\d{2}:\d{2}$/.test(v || "") ? v : d, q = nf.quiet || {}, od = nf.overdue || {};
   out.settings.notify = {digest: nf.digest !== false, checkins: nf.checkins !== false, weekly: nf.weekly !== false, time: tm(nf.time, "09:00"),
@@ -1110,7 +1114,7 @@ const Sync = (() => {
   const keep = () => { try { localStorage.setItem(META, JSON.stringify(meta)); } catch {} };
   const js = t => JSON.stringify(t);
   // settings that follow the account (everything else, like the current view, stays per device)
-  const acct = () => ({names: data.settings.names, labels: data.settings.labels, hidden: data.settings.hidden, hiddenColors: data.settings.hiddenColors, notify: data.settings.notify}); // appearance stays per device
+  const acct = () => ({names: data.settings.names, labels: data.settings.labels, hidden: data.settings.hidden, hiddenColors: data.settings.hiddenColors, colorMode: data.settings.colorMode, altColors: data.settings.altColors, notify: data.settings.notify}); // appearance stays per device
   function setStatus(s){
     status = s;
     const el = $("#saveState"); if (!el) return;
@@ -1224,7 +1228,7 @@ const Sync = (() => {
     if (row.updated_at === meta.setPull) return;
     if (meta.setBase !== undefined && meta.setDirtyAt && meta.setDirtyAt > row.modified && js(acct()) !== meta.setBase) return; // newer local change wins
     const n = normalizeData({version: 2, settings: Object.assign({}, data.settings, row.data), tasks: []}).settings;
-    data.settings.names = n.names; data.settings.labels = n.labels; data.settings.hidden = n.hidden; data.settings.hiddenColors = n.hiddenColors; data.settings.notify = n.notify;
+    data.settings.names = n.names; data.settings.labels = n.labels; data.settings.hidden = n.hidden; data.settings.hiddenColors = n.hiddenColors; data.settings.colorMode = n.colorMode; data.settings.altColors = n.altColors; data.settings.notify = n.notify;
     meta.setBase = js(acct()); meta.setPull = row.updated_at; delete meta.setDirtyAt; keep();
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {}
     render(); if (!$("#settings").hidden) openSettings();
@@ -1363,6 +1367,8 @@ function applyTheme(){ // light / dark / black
 const shownColors = () => COLORS.filter(c => !data.settings.hiddenColors[c]);
 const shownBoards = () => BOARDS.filter(b => !data.settings.hidden[b]);
 const boardName = b => b === "all" ? "All" : data.settings.names[b];
+const COLOR_SETS = {priority: {labels: {red: "ASAP", yellow: "This week", green: "Whenever", blue: "TBD"}, hidden: {}},
+  area: {labels: {red: "Work", yellow: "Life", green: "Art", blue: "Other"}, hidden: {blue: true}}};
 const label = c => data.settings.labels.home[c] || c; // color meanings are the same on every board
 const nextZ = () => data.tasks.reduce((m, t) => Math.max(m, t.z || 0), 0) + 1;
 
@@ -2000,9 +2006,10 @@ function setSections(){
       <p>Rename or hide. Hidden boards keep their tasks.</p>
       <div class="setMenu boardList">${BOARDS.map(x => `<div class="setRow boardRow ${data.settings.hidden[x] ? "off" : ""}"><span class="bIcon">${BOARD_ICONS[x]}</span><input data-name="${x}" value="${esc(data.settings.names[x])}" maxlength="16" aria-label="Board name"><button class="switch ${data.settings.hidden[x] ? "" : "on"}" data-act="toggleBoard" data-board="${x}" role="switch" aria-checked="${!data.settings.hidden[x]}" aria-label="Show ${esc(data.settings.names[x])}"></button></div>`).join("")}</div>
     </div>`},
-    colors: {title: "Priority colors", icon: '<span class="menuDots"><i class="d-red"></i><i class="d-yellow"></i><i class="d-green"></i><i class="d-blue"></i></span>', html: `<div class="setGroup"><h3>Priority colors</h3>
+    colors: {title: "Priority colors", icon: '<span class="menuDots"><i class="d-red"></i><i class="d-yellow"></i><i class="d-green"></i><i class="d-blue"></i></span>', html: `<div class="setGroup"><h3>${data.settings.colorMode === "area" ? "Color labels" : "Priority colors"}</h3>
       <p>Rename or hide. Hidden colors can't be picked for new tasks.</p>
       <div class="setMenu boardList">${COLORS.map(c => `<div class="setRow boardRow ${data.settings.hiddenColors[c] ? "off" : ""}"><span class="bIcon"><i class="colorDot d-${c}"></i></span><input data-label="${c}" value="${esc(label(c, b))}" maxlength="24" aria-label="Priority name"><button class="switch ${data.settings.hiddenColors[c] ? "" : "on"}" data-act="toggleColor" data-color="${c}" role="switch" aria-checked="${!data.settings.hiddenColors[c]}" aria-label="Show ${esc(label(c))}"></button></div>`).join("")}</div>
+      <div class="setLine" style="margin-top:14px;padding:0 14px"><div><h3>Use for Work, Life &amp; Art</h3><p>Colors show what a task is for instead of how urgent it is.</p></div><button class="switch ${data.settings.colorMode === "area" ? "on" : ""}" data-act="colorMode" role="switch" aria-checked="${data.settings.colorMode === "area"}" aria-label="Use colors for Work, Life and Art"></button></div>
     </div>`},
     habits: {title: "AI profile", icon: '<svg viewBox="0 0 28 28"><path d="M14 3Q16.8 11.2 25 14Q16.8 16.8 14 25Q11.2 16.8 3 14Q11.2 11.2 14 3z" fill="#7d8ff0"/></svg>', sub: aiOff() ? "Off" : facts.length ? `${facts.length}` : "",
       html: aiProfileHtml()},
@@ -2928,6 +2935,11 @@ document.addEventListener("click", e => {
     case "pushKind": a.disabled = true; openNotifs("Sending in 5 seconds — switch to another app to see it pop up."); Sync.client().functions.invoke("notify", {body: {mode: "test", kind: a.dataset.kind}}).then(({error}) => openNotifs(error ? "Couldn't send." : "Sent. Switch to another app — it arrives in about 5 seconds.")); break;
     case "pushTest": a.disabled = true; (openNotifs("Sending in 5 seconds — switch to another app to see it pop up."), Push.test().then(m => m && openNotifs(m))); break;
     case "setTheme": data.settings.theme = a.dataset.theme; save(); applyTheme(); openSettings(); break;
+    case "colorMode": { const st = data.settings, alt = st.altColors;
+      st.altColors = {labels: {...st.labels.home}, hidden: {...st.hiddenColors}};
+      st.colorMode = st.colorMode === "area" ? "priority" : "area";
+      BOARDS.forEach(x => st.labels[x] = {...alt.labels}); st.hiddenColors = {...alt.hidden};
+      save(); render(); openSettings(); break; }
     case "toggleColor": { const c = a.dataset.color, h = data.settings.hiddenColors;
       if (!h[c] && shownColors().length === 1){ toast("Keep at least one color"); break; }
       if (h[c]) delete h[c]; else h[c] = true;
@@ -2958,7 +2970,7 @@ document.addEventListener("click", e => {
 /* text fields: update without re-rendering (keeps cursor in place) */
 document.addEventListener("input", e => {
   const el = e.target;
-  if (el.dataset.label){ const v = el.value.trim() || {red: "ASAP", yellow: "This week", green: "Whenever", blue: "TBD"}[el.dataset.label]; BOARDS.forEach(x => data.settings.labels[x][el.dataset.label] = v); save(); return; }
+  if (el.dataset.label){ const v = el.value.trim() || COLOR_SETS[data.settings.colorMode].labels[el.dataset.label]; BOARDS.forEach(x => data.settings.labels[x][el.dataset.label] = v); save(); return; }
   if (el.dataset.name){ data.settings.names[el.dataset.name] = el.value.trim().slice(0, 16) || DEFAULT_NAMES[el.dataset.name]; save(); return; }
   const t = find(el.closest("[data-id]")?.dataset.id); if (!t) return;
   const f = el.dataset.field;
