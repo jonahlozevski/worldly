@@ -504,7 +504,10 @@ body.modalOpen{overflow:hidden}
 .tChip.on{background:var(--ink);color:#fff}
 .inboxDot{position:absolute;top:4px;right:3px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e6534b;color:#fff;font-size:11px;font-weight:700;font-style:normal;line-height:18px;text-align:center;box-shadow:0 0 0 2px #fff}
 #inboxBtn{position:relative}
-.sheet.inboxSheet{width:100%}
+.sheet.inboxSheet{width:100%;display:flex;flex-direction:column;overflow:hidden}
+.inboxSheet>.edTop{flex:0 0 auto}
+.inboxBody{flex:1 1 auto;min-height:0;overflow:auto;margin:0 -28px;padding:0 28px 4px}
+.inboxSheet>.wkActs{flex:0 0 auto;margin-top:16px}
 .inboxEmpty{padding:50px 0 40px;text-align:center;color:var(--muted);font-size:14px}.inboxEmpty b{display:block;color:var(--ink2);font-size:18px;margin-bottom:6px}
 .mailNav{display:flex;align-items:center;gap:4px;margin-left:auto;font-size:13px;font-weight:600;color:var(--muted)}
 .mailNav button{width:30px;height:30px;border-radius:50%;font-size:20px;line-height:1;color:var(--ink2)}
@@ -525,6 +528,7 @@ body.modalOpen{overflow:hidden}
 .srcTag.mine{background:var(--blue);color:#2a66b3}
 @media (max-width:960px){ .stackArrow{display:none} }
 @media (max-width:760px){
+  .inboxBody{margin:0 -18px;padding:0 18px 4px}
   .sheet.inboxSheet{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding-bottom:calc(18px + env(safe-area-inset-bottom))}
 }
 .wk{margin-top:6px}
@@ -1929,6 +1933,14 @@ const Inbox = (() => {
       }).join("")}</div>`;
     }).join("");
   }
+  // buttons live in the panel's footer so they never scroll away
+  function weekFoot(it){
+    const d = it.data, anyTasks = d.dates.some((_, i) => dayList(d, i).length);
+    return `<footer class="wkActs" data-id="${esc(it.id)}">${busy ? '<span class="wkBusy">Updating your week…</span>' : `
+        ${anyTasks ? '<button class="btn primary" data-act="wkAccept">✓ Accept</button>' : ""}
+        ${d.question && !anyTasks ? "" : `<button class="btn" data-act="wkRefine">${refining === it.id ? "Cancel" : "Refine"}</button>`}
+        <span class="spacer"></span><button class="wkDismiss" data-act="wkDismiss">Dismiss</button>`}</footer>`;
+  }
   function weekCard(it){
     const d = it.data, dates = d.dates || [];
     const first = fromIso(dates[0]), last = fromIso(dates[dates.length - 1]);
@@ -1947,10 +1959,6 @@ const Inbox = (() => {
           <div class="wkRefineRow"><input id="wkFeedback" placeholder="Tell the assistant what to change…" autocomplete="off"><button class="btn primary" type="submit">Update</button></div>
         </form>` : ""}
       ${err ? `<p class="wkErr">${esc(err)}</p>` : ""}
-      <footer class="wkActs">${busy ? '<span class="wkBusy">Updating your week…</span>' : `
-        ${anyTasks ? '<button class="btn primary" data-act="wkAccept">✓ Accept</button>' : ""}
-        ${q && !anyTasks ? "" : `<button class="btn" data-act="wkRefine">${refining === it.id ? "Cancel" : "Refine"}</button>`}
-        <span class="spacer"></span><button class="wkDismiss" data-act="wkDismiss">Dismiss</button>`}</footer>
     </article>`;
   }
   // the Inbox is a little stack of mail: the front card is open, the rest peek out behind it
@@ -1971,24 +1979,25 @@ const Inbox = (() => {
     sh.innerHTML = `<div class="edTop"><h2 style="margin:0;font-size:22px">Inbox</h2>
         ${items.length > 1 ? `<div class="mailNav"><button data-act="mailPrev" aria-label="Previous" ${pos ? "" : "disabled"}>‹</button><span>${pos + 1} of ${items.length}</span><button data-act="mailNext" aria-label="Next" ${pos < items.length - 1 ? "" : "disabled"}>›</button></div>` : ""}
         <button class="x" data-act="closeInbox" aria-label="Close">×</button></div>
-      ${it ? `<div class="mailFront ${enter}">${weekCard(it)}</div>`
+      ${it ? `<div class="inboxBody"><div class="mailFront ${enter}">${weekCard(it)}</div></div>${weekFoot(it)}`
         : `<div class="inboxEmpty"><b>All caught up.</b>Your weekly schedule arrives Sunday afternoon.</div>`}`;
     enter = "";
+    const body = $(".inboxBody", sh);
     const f = $(".wkRefine", sh); if (f){ f.addEventListener("submit", e => { e.preventDefault(); const v = $("#wkFeedback").value.trim(); if (v) refine(f.dataset.id, v); });
-      if (glide){ glide = false; glideToBottom(sh, () => $("#wkFeedback") && $("#wkFeedback").focus({preventScroll: true})); } }
+      if (glide){ glide = false; glideToBottom(body, () => $("#wkFeedback") && $("#wkFeedback").focus({preventScroll: true})); } }
   }
   function open(){ closePop(); pos = 0; render(); $("#inbox").hidden = false; document.body.classList.add("modalOpen"); if (Sync.signedIn()) load(); }
-  function close(){ refining = null; err = ""; $("#inbox").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); }
+  function close(){ refining = null; err = ""; $("#inboxSheet").style.height = ""; $("#inbox").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); }
   const cur = id => items.find(x => x.id === id);
   async function refine(id, feedback){
     busy = true; err = ""; render();
     const {data: d, error} = await Sync.client().functions.invoke("plan", {body: {mode: "refine", id, feedback}});
     busy = false;
     if (error || !d || !d.data){ err = "Couldn't update the schedule. Try again in a moment."; return render(); }
-    refining = null; const it = cur(id); if (it) it.data = d.data; render();
+    refining = null; $("#inboxSheet").style.height = ""; const it = cur(id); if (it) it.data = d.data; render();
   }
   function flip(dir, then){ // the next card slides in from the side it's coming from
-    then(); enter = dir > 0 ? "inRight" : "inLeft"; render();
+    $("#inboxSheet").style.height = ""; then(); enter = dir > 0 ? "inRight" : "inLeft"; render();
   }
   async function setStatus(id, status){
     flip(1, () => { items = items.filter(x => x.id !== id); dot(); });
@@ -2017,11 +2026,15 @@ const Inbox = (() => {
   }
   return {_set: x => { items = x; dot(); }, load: () => Sync.signedIn() ? load() : null, open, close, render, generate, isOpen: () => !$("#inbox").hidden,
     act(name, a){
-      const id = a.closest && a.closest(".wk") && a.closest(".wk").dataset.id;
+      const holder = a.closest && (a.closest(".wk") || a.closest(".wkActs")), id = holder && holder.dataset.id;
       if (name === "wkAccept") accept(id);
       if (name === "wkDismiss"){ const it = cur(id); setStatus(id, "dismissed");
         toast("Schedule dismissed", async () => { await Sync.client().from("inbox").update({status: "new"}).eq("id", id); if (it){ items.splice(pos, 0, it); dot(); } open(); }); }
-      if (name === "wkRefine"){ refining = refining === id ? null : id; err = ""; glide = !!refining; const top = $("#inboxSheet").scrollTop; render(); $("#inboxSheet").scrollTop = top; }
+      if (name === "wkRefine"){
+        const sh = $("#inboxSheet"), body = $(".inboxBody"), top = body ? body.scrollTop : 0;
+        refining = refining === id ? null : id; err = ""; glide = !!refining;
+        if (refining) sh.style.height = sh.offsetHeight + "px"; else sh.style.height = ""; // don't stretch the panel
+        render(); const nb = $(".inboxBody"); if (nb) nb.scrollTop = top; }
       if (name === "wkHint"){ const i = $("#wkFeedback"); i.value = a.dataset.text + (a.dataset.text.startsWith("I can't") ? ": " : ""); i.focus(); }
       if (name === "wkAnswer") refine(id, a.dataset.text);
       if (name === "mailNext" && pos < items.length - 1) flip(1, () => { pos++; refining = null; });
