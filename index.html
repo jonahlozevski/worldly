@@ -1988,17 +1988,17 @@ const Inbox = (() => {
       if (glide){ glide = false; setTimeout(() => glideToBottom(body, () => $("#wkFeedback") && $("#wkFeedback").focus({preventScroll: true})), 260); } }
   }
   function open(){ closePop(); pos = 0; render(); $("#inbox").hidden = false; document.body.classList.add("modalOpen"); if (Sync.signedIn()) load(); }
-  function close(){ refining = null; err = ""; $("#inbox").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); }
+  function close(){ refining = null; err = ""; $("#inboxSheet").style.height = ""; $("#inbox").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); }
   const cur = id => items.find(x => x.id === id);
   async function refine(id, feedback){
     busy = true; err = ""; render();
     const {data: d, error} = await Sync.client().functions.invoke("plan", {body: {mode: "refine", id, feedback}});
     busy = false;
     if (error || !d || !d.data){ err = "Couldn't update the schedule. Try again in a moment."; return render(); }
-    refining = null; const it = cur(id); if (it) it.data = d.data; render();
+    refining = null; $("#inboxSheet").style.height = ""; const it = cur(id); if (it) it.data = d.data; render();
   }
   function flip(dir, then){ // the next card slides in from the side it's coming from
-    then(); enter = dir > 0 ? "inRight" : "inLeft"; render();
+    $("#inboxSheet").style.height = ""; then(); enter = dir > 0 ? "inRight" : "inLeft"; render();
   }
   async function setStatus(id, status){
     flip(1, () => { items = items.filter(x => x.id !== id); dot(); });
@@ -2035,6 +2035,9 @@ const Inbox = (() => {
         // the panel grows smoothly to fit, up to the tallest it can be; only then does the middle scroll
         const sh = $("#inboxSheet"), body = $(".inboxBody"), top = body ? body.scrollTop : 0, h0 = sh.offsetHeight;
         refining = refining === id ? null : id; err = ""; glide = !!refining;
+        // a panel that's already near full height (like a month) is at its max: keep its size and scroll instead
+        const maxH = parseFloat(getComputedStyle(sh).maxHeight) || innerHeight, full = h0 >= maxH * 0.8;
+        if (full && refining){ sh.style.height = h0 + "px"; render(); const nb0 = $(".inboxBody"); if (nb0) nb0.scrollTop = top; return; }
         sh.style.height = ""; render(); const nb = $(".inboxBody"); if (nb) nb.scrollTop = top;
         const h1 = sh.offsetHeight;
         if (Math.abs(h1 - h0) > 2){
