@@ -1,5 +1,8 @@
 // Worldly assistant: the app sends a task or a chat message, this calls Gemini with the
 // server-side key (GEMINI_API_KEY secret) and returns a short reply. Signed-in users only.
+import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {auth: {persistSession: false}});
+const CAT_NAMES: Record<string, string> = {money: "finances", car: "car tasks", family: "family tasks", home: "home tasks", shopping: "shopping", package: "packages and returns", message: "messages and replies", computer: "computer tasks", gaming: "gaming", gym: "workouts", project: "projects", art: "art"};
 const MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash"]; // first one that answers wins
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -23,7 +26,8 @@ const SCHEMA = `Reply with JSON only, no other text. Shape:
  "reply": "1-3 short sentences",
  "options": ["2-4 short tap-to-answer choices, only when type is question, each under 6 words"],
  "steps": ["3-6 concrete steps, each under 8 words, only when type is plan; leave out steps they already have"],
- "draft": "optional: a finished piece of writing you produced for them (an email, message, list, post) ready to copy, else empty"}`;
+ "draft": "optional: a finished piece of writing you produced for them (an email, message, list, post) ready to copy, else empty",
+ "remember": ["0-2 short lasting facts about the person learned from their latest message only: skills, experience level, tools they have, preferences, constraints. Third person, under 12 words each, e.g. 'Knows basic Photoshop', 'Has no car'. Empty if nothing new."]}`;
 
 type Task = {title: string; board?: string; color?: string; due?: string; notes?: string; subtasks?: string[]};
 const fmt = (t: Task) => `- ${t.title}${t.board ? ` [${t.board}]` : ""}${t.color ? ` (${t.color})` : ""}${t.due ? ` due ${t.due}` : ""}`;
@@ -58,6 +62,9 @@ Deno.serve(async (req) => {
   const auth = req.headers.get("Authorization") || "", apikey = req.headers.get("apikey") || "";
   const who = await fetch(`${Deno.env.get("SUPABASE_URL")}/auth/v1/user`, {headers: {Authorization: auth, apikey}});
   if (!auth.startsWith("Bearer ") || !who.ok) return json({error: "signin"}, 401);
+  const userId = (await who.json()).id;
+  const {data: prof} = await db.from("profiles").select("data").eq("user_id", userId).maybeSingle();
+  const profile = prof?.data || {};
   try {
     const body = await req.json();
     const t: Task | null = body.task || null;
@@ -77,10 +84,23 @@ ${fmt(t)}${t.notes ? `\nNotes: ${t.notes}` : ""}${t.subtasks?.length ? `\nSteps 
     } else {
       job = `Continue the conversation. If they just answered your clarifying question, now give the plan (type "plan"),
 tailored to their answer. If they ask something general, answer it briefly (type "plan" with steps only if useful).
-Only ask another question if you truly cannot help without it.`;
+Only ask another question if you truly cannot help without it.
+If they just accepted your offer to plan their week: look at their open tasks and due dates and lay out the coming
+week day by day (Mon to Sun), 1-3 tasks per day, most urgent first, leaving at least one light day. Put the schedule in
+"draft" as plain lines like "Mon: [[Task]], [[Task]]". Keep "reply" to one sentence and ask if they want changes.
+If they just accepted help with a kind of task they keep finishing late: name the pattern plainly without blame, ask
+nothing yet, and give a short starter plan for the most overdue one with very small first steps.`;
     }
+    const facts: string[] = (profile.facts || []).map((f: any) => f.text);
+    const struggles = Object.entries(profile.struggles || {}).filter(([, n]) => (n as number) >= 3).map(([c]) => CAT_NAMES[c] || c);
+    const taskCat = t && (t as any).cat ? CAT_NAMES[(t as any).cat] : "";
+    const about = [
+      facts.length ? `What you know about them:\n- ${facts.join("\n- ")}` : "",
+      struggles.length ? `They have repeatedly finished these kinds of tasks late: ${struggles.join(", ")}.${taskCat && struggles.includes(taskCat) ? ` This task is one of them: use smaller first steps, explain more, and check what is blocking them before assuming.` : ""}` : "",
+    ].filter(Boolean).join("\n");
     const prompt = `${STYLE}
 
+${about}
 ${taskBlock}
 ${tasks.length ? `Their other open tasks:\n${tasks.map(fmt).join("\n")}` : ""}
 Today is ${body.today || "unknown"}.
@@ -92,6 +112,12 @@ ${SCHEMA}`;
     const out = await ask(prompt), p = parseJson(out);
     if (!p) return json({type: "plan", reply: out.slice(0, 1200), steps: [], options: [], draft: ""});
     const list = (v: unknown, n: number) => (Array.isArray(v) ? v : []).map(String).filter(Boolean).slice(0, n);
+    // remember new facts (no duplicates, keep the latest 25)
+    const learned = list(p.remember, 2).map(x => x.trim().slice(0, 100)).filter(x => x && !facts.some(f => f.toLowerCase() === x.toLowerCase()));
+    if (learned.length){
+      const next = [...(profile.facts || []), ...learned.map(text => ({id: crypto.randomUUID(), text, at: Date.now()}))].slice(-25);
+      await db.from("profiles").upsert({user_id: userId, data: {...profile, facts: next}});
+    }
     return json({
       type: p.type === "question" ? "question" : "plan",
       reply: String(p.reply || "").slice(0, 1200),

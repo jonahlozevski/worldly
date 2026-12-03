@@ -487,6 +487,14 @@ body.modalOpen{overflow:hidden}
 .setLine{display:flex;align-items:center;gap:12px;padding:8px 0}
 .setLine>div{flex:1;min-width:0}.setLine h3{margin:0}.setLine p{margin:2px 0 0;padding-bottom:1px}.setLine.acct p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .setLine .btn{background:var(--soft)}
+.setLine.dim{opacity:.4;pointer-events:none}
+.memList{display:flex;flex-wrap:wrap;gap:6px}
+.memChip{display:inline-flex;align-items:center;gap:4px;padding:6px 6px 6px 12px;border-radius:999px;background:var(--soft);font-size:13px;font-weight:500}
+.memChip button{width:20px;height:20px;border-radius:50%;color:var(--muted);font-size:15px;line-height:1}
+.memChip button:hover{background:var(--soft2);color:var(--ink)}
+.memNone{margin:0;font-size:13px;color:var(--faint)}
+.sheet input.timeIn{flex:0 0 auto;width:130px;border:0;background:var(--soft);border-radius:10px;padding:8px 10px;font:inherit;font-size:15px}
+.notifMsg{margin:4px 0 8px!important;color:var(--ink2)!important;font-size:13px}
 .setLine .btn.primary{background:var(--ink);color:#fff}
 .setLine.acct .setBtns{flex-wrap:nowrap}
 .setLine>.setBtns{flex:0 0 auto}
@@ -668,6 +676,7 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 
   <footer class="foot">
     <button data-act="settings">Settings</button>
+    <button data-act="notifs">Notifications</button>
     <button data-act="export">Export backup</button>
     <button data-act="import">Import backup</button>
     <input type="file" id="importFile" accept=".json,application/json" hidden>
@@ -691,6 +700,7 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 </div></div>
 <input type="file" id="picInput" accept="image/*,.heic,.heif,.svg,application/pdf,.pdf" multiple hidden>
 <div class="lightbox" id="lightbox" hidden><img id="lbImg" alt=""><button class="lbX" data-act="lbClose" aria-label="Close">×</button><button class="lbNav prev" data-act="lbPrev" aria-label="Previous"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="lbNav next" data-act="lbNext" aria-label="Next"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
+<div class="modal" id="notifs" hidden><div class="sheet plain" id="notifSheet" role="dialog" aria-modal="true" aria-label="Notifications"></div></div>
 <div class="modal" id="settings" hidden><div class="sheet plain" id="settingsSheet" role="dialog" aria-modal="true" aria-label="Settings"></div></div>
 <div class="toast" id="toast" role="status"></div>
 <div class="tourShade" id="tourShade" hidden></div>
@@ -766,7 +776,7 @@ function freshData(){
     version: 2,
     settings: {
       board: "home", view: "board", layoutW: {}, pxPos: true,
-      names: {...DEFAULT_NAMES}, hidden: {},
+      names: {...DEFAULT_NAMES}, hidden: {}, notify: {digest: true, time: "09:00", checkins: true, weekly: true},
       labels: Object.fromEntries(BOARDS.map(b => [b, {red: "ASAP", yellow: "This week", green: "Whenever", blue: "TBD"}]))
     },
     tasks: [],
@@ -828,6 +838,8 @@ function normalizeData(x){
   out.settings.seed1 = !!s.seed1; out.settings.seed3 = !!s.seed3; out.settings.seed2 = !!s.seed2;
   out.settings.hidden = {}; BOARDS.forEach(b => { if (s.hidden && s.hidden[b]) out.settings.hidden[b] = true; });
   if (BOARDS.every(b => out.settings.hidden[b])) out.settings.hidden = {};
+  const nf = s.notify || {};
+  out.settings.notify = {digest: nf.digest !== false, checkins: nf.checkins !== false, weekly: nf.weekly !== false, time: /^\d{2}:\d{2}$/.test(nf.time || "") ? nf.time : "09:00"};
   BOARDS.forEach(b => { if (s.names && typeof s.names[b] === "string" && s.names[b].trim()) out.settings.names[b] = s.names[b].trim().slice(0, 16); });
   BOARDS.forEach(b => {
     COLORS.forEach(c => { if (s.labels && s.labels[b] && s.labels[b][c] != null) out.settings.labels[b][c] = String(s.labels[b][c]); });
@@ -863,7 +875,7 @@ const Sync = (() => {
   const keep = () => { try { localStorage.setItem(META, JSON.stringify(meta)); } catch {} };
   const js = t => JSON.stringify(t);
   // settings that follow the account (everything else, like the current view, stays per device)
-  const acct = () => ({names: data.settings.names, labels: data.settings.labels, hidden: data.settings.hidden});
+  const acct = () => ({names: data.settings.names, labels: data.settings.labels, hidden: data.settings.hidden, notify: data.settings.notify});
   function setStatus(s){
     status = s;
     const el = $("#saveState"); if (!el) return;
@@ -977,7 +989,7 @@ const Sync = (() => {
     if (row.updated_at === meta.setPull) return;
     if (meta.setBase !== undefined && meta.setDirtyAt && meta.setDirtyAt > row.modified && js(acct()) !== meta.setBase) return; // newer local change wins
     const n = normalizeData({version: 2, settings: Object.assign({}, data.settings, row.data), tasks: []}).settings;
-    data.settings.names = n.names; data.settings.labels = n.labels; data.settings.hidden = n.hidden;
+    data.settings.names = n.names; data.settings.labels = n.labels; data.settings.hidden = n.hidden; data.settings.notify = n.notify;
     meta.setBase = js(acct()); meta.setPull = row.updated_at; delete meta.setDirtyAt; keep();
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {}
     render(); if (!$("#settings").hidden) openSettings();
@@ -1738,12 +1750,85 @@ function openSettings(){
     <div class="setGroup"><h3>Priority colors</h3>
       <div class="colorGrid">${COLORS.map(c => `<div class="setRow"><i class="d-${c}"></i><input data-label="${c}" value="${esc(label(c, b))}" maxlength="24"></div>`).join("")}</div>
     </div>
+    <div class="setGroup" id="memGroup"><h3>What the assistant knows about you</h3>
+      <p>It learns from your chats so it can help better. Tap × to remove anything.</p>
+      <div class="memList">${memHtml(Memory.cached())}</div>
+    </div>
     <div class="setGroup setLines">
       <div class="setLine ${Sync.email() ? "acct" : ""}"><div><h3>Account</h3><p>${Sync.email() ? esc(Sync.email()) : "Not signed in"}</p></div>${Sync.email() ? '<div class="setBtns"><button class="btn primary" data-act="newPass">Reset password</button><button class="btn" data-act="signOut">Sign out</button></div>' : '<button class="btn" data-act="signIn">Sign in</button>'}</div>
       <div class="setLine"><div><h3>Guided tour</h3><p>Walk through how the board works again.</p></div><button class="btn" data-act="startTour">Show</button></div>
     </div>`;
   $("#settings").hidden = false;
   document.body.classList.add("modalOpen");
+  Memory.load().then(d => { const el = $("#memGroup .memList"); if (el && !$("#settings").hidden) el.innerHTML = memHtml(d); });
+}
+/* ============ assistant memory (profile) ============ */
+const Memory = (() => {
+  let cache = null;
+  async function load(){
+    if (!Sync.signedIn()) return (cache = null);
+    const {data: row} = await Sync.client().from("profiles").select("data").maybeSingle();
+    return (cache = row ? row.data : {});
+  }
+  async function save(d){ cache = d; await Sync.client().from("profiles").upsert({data: d}, {onConflict: "user_id"}); }
+  async function forget(id){ const d = (await load()) || {}; d.facts = (d.facts || []).filter(f => f.id !== id); await save(d); }
+  async function decline(cat){ const d = (await load()) || {}; d.help = d.help || {}; d.help[cat] = {declined: Date.now()}; await save(d); }
+  return {load, forget, decline, cached: () => cache};
+})();
+/* ============ notifications ============ */
+const VAPID_PUB = "BPu7hX_7qY0rXNp-bPAhXPDH38mwawqy22Dfvr1YrvdseKW7kA2DcbaVn1oJEUSILlpnDStfW7wmyIKnxNGMOjk";
+const Push = (() => {
+  const supported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const iosNotInstalled = () => /iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone && !matchMedia("(display-mode: standalone)").matches;
+  const key = () => { const b = atob(VAPID_PUB.replace(/-/g, "+").replace(/_/g, "/") + "==".slice(0, (4 - VAPID_PUB.length % 4) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+  async function current(){ try { if (!supported()) return null; const reg = await navigator.serviceWorker.getRegistration(); return reg ? await reg.pushManager.getSubscription() : null; } catch { return null; } }
+  async function on(){
+    if (!Sync.signedIn()) return "Sign in first.";
+    if (iosNotInstalled()) return "On iPhone, add Worldly to your Home Screen first, then turn this on from there.";
+    if (!supported()) return "This browser can't show notifications.";
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") return "Notifications are blocked. Allow them for Worldly in your device settings.";
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: key()});
+    const {error} = await Sync.client().from("push_subs").upsert({endpoint: sub.endpoint, sub: sub.toJSON(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"}, {onConflict: "endpoint"});
+    return error ? "Couldn't save. Try again." : "";
+  }
+  async function off(){
+    const sub = await current(); if (!sub) return;
+    await Sync.client().from("push_subs").delete().eq("endpoint", sub.endpoint);
+    await sub.unsubscribe();
+  }
+  async function test(){
+    const {data: d, error} = await Sync.client().functions.invoke("notify", {body: {mode: "test"}});
+    return error ? "Couldn't send a test." : d.sent ? "" : "No devices are set up yet.";
+  }
+  return {current, on, off, test, supported, iosNotInstalled};
+})();
+async function openNotifs(msg = ""){
+  closePop();
+  const n = data.settings.notify, sub = await Push.current(), sh = $("#notifSheet");
+  const sw = (key, on) => `<button class="switch ${on ? "on" : ""}" data-act="notifToggle" data-key="${key}" role="switch" aria-checked="${on}"></button>`;
+  sh.innerHTML = `
+    <div class="edTop"><h2 style="margin:0;font-size:22px">Notifications</h2><button class="x" data-act="closeNotifs" aria-label="Close">×</button></div>
+    <div class="setGroup setLines" style="border-top:0;padding-top:0">
+      <div class="setLine"><div><h3>This device</h3><p>${sub ? "Notifications are on here." : Push.iosNotInstalled() ? "Add Worldly to your Home Screen first." : "Off on this device."}</p></div>
+        ${sub ? '<button class="btn" data-act="pushOff">Turn off</button>' : '<button class="btn primary" data-act="pushOn">Turn on</button>'}</div>
+      ${msg ? `<p class="notifMsg">${esc(msg)}</p>` : ""}
+      <div class="setLine"><div><h3>Daily summary</h3><p>What's due today and overdue, once a day.</p></div>${sw("digest", n.digest)}</div>
+      <div class="setLine ${n.digest ? "" : "dim"}"><div><h3>Send it at</h3></div><input type="time" class="timeIn" data-act="none" id="notifTime" value="${n.time}"></div>
+      <div class="setLine"><div><h3>Sunday planning</h3><p>Sunday afternoon, an offer to help plan your week.</p></div>${sw("weekly", n.weekly)}</div>
+      <div class="setLine"><div><h3>Check-ins</h3><p>A nudge from the assistant when a kind of task keeps slipping.</p></div>${sw("checkins", n.checkins)}</div>
+      ${sub ? '<div class="setLine"><div><h3>Test</h3><p>Send a notification to your devices now.</p></div><button class="btn" data-act="pushTest">Send</button></div>' : ""}
+    </div>`;
+  $("#notifTime").addEventListener("change", e => { if (/^\d{2}:\d{2}$/.test(e.target.value)){ data.settings.notify.time = e.target.value; save(); } });
+  $("#notifs").hidden = false; document.body.classList.add("modalOpen");
+}
+function closeNotifs(){ $("#notifs").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); }
+function memHtml(d){
+  const facts = d && d.facts || [];
+  if (!Sync.signedIn()) return '<p class="memNone">Sign in to use this.</p>';
+  if (!d) return '<p class="memNone">Loading…</p>';
+  return facts.length ? facts.map(f => `<span class="memChip">${esc(f.text)}<button data-act="forget" data-id="${esc(f.id)}" aria-label="Remove">×</button></span>`).join("") : '<p class="memNone">Nothing yet.</p>';
 }
 function closeSettings(){ $("#settings").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); render(); if (editingId) renderEditor(); }
 
@@ -1844,7 +1929,7 @@ async function askAI(body){
 const aiErrText = e => ({signin: "Sign in to use the assistant.", offline: "You're offline. Try again when you're connected.", busy: "The free AI limit is used up for now. Try again a bit later."})[e] || "Something went wrong reaching the AI. Try again in a moment.";
 function aiPending(){ const m = {id: uid(), role: "ai", text: "Thinking…", pending: true, at: Date.now()}; data.log.push(m); renderChat(); return m; }
 function aiResolve(m, patch){ Object.assign(m, patch, {pending: false}); save(); renderChat(); }
-const taskInfo = t => ({title: t.title, board: data.settings.names[t.workspace], color: label(t.color), due: t.due, notes: t.notes, subtasks: t.subtasks.map(x => x.text)});
+const taskInfo = t => ({title: t.title, cat: t.cat, board: data.settings.names[t.workspace], color: label(t.color), due: t.due, notes: t.notes, subtasks: t.subtasks.map(x => x.text)});
 // the task the conversation is about: the most recent Get Started within the last 20 messages
 function focusTask(){ const m = data.log.slice(-20).reverse().find(x => x.taskId && find(x.taskId)); return m ? find(m.taskId) : null; }
 function chatContext(){
@@ -2015,7 +2100,11 @@ document.addEventListener("click", e => {
     case "lbNext": Lightbox.step(1); break;
     case "closeChat": closeChat(); break;
     case "getStarted": { const t = find(id); if (!t) break; closeEditor(); openChat(); getStarted(t); break; }
-    case "aiOption": sendChat(a.dataset.text); break;
+    case "aiOption": {
+      const m = [...data.log].reverse().find(x => x.options && x.options.includes(a.dataset.text));
+      if (m && m.checkin && /^not/i.test(a.dataset.text)) Memory.decline(m.checkin);
+      sendChat(a.dataset.text); break; }
+    case "forget": Memory.forget(a.dataset.id).then(() => openSettings()); break;
     case "aiSkip": { const t = find(a.dataset.task) || focusTask(); if (t) getStarted(t, "plan"); else sendChat("Just give me the steps"); break; }
     case "aiCopy": { const m = data.log.find(x => x.id === a.dataset.msg); if (!m) break;
       navigator.clipboard.writeText(m.draft).then(() => { a.textContent = "Copied"; setTimeout(() => { if (a.isConnected) a.textContent = "Copy"; }, 1500); }, () => toast("Couldn't copy")); break; }
@@ -2028,6 +2117,12 @@ document.addEventListener("click", e => {
       break;
     case "settings": openSettings(); break;
     case "signOut": Sync.signOut(); break;
+    case "notifs": openNotifs(); break;
+    case "closeNotifs": closeNotifs(); break;
+    case "notifToggle": data.settings.notify[a.dataset.key] = !data.settings.notify[a.dataset.key]; save(); openNotifs(); break;
+    case "pushOn": a.disabled = true; a.textContent = "One moment…"; Push.on().then(m => openNotifs(m)); break;
+    case "pushOff": Push.off().then(() => openNotifs()); break;
+    case "pushTest": a.disabled = true; Push.test().then(m => openNotifs(m || "Sent. It should arrive in a few seconds.")); break;
     case "toggleBoard": { const x = a.dataset.board, h = data.settings.hidden;
       if (!h[x] && shownBoards().length === 1){ toast("Keep at least one board"); break; }
       if (h[x]) delete h[x]; else h[x] = true;
@@ -2092,6 +2187,7 @@ document.addEventListener("keydown", e => {
     if (!$("#calModal").hidden) return closeCal();
     if (!$("#chat").hidden && !editingId) return closeChat();
     if (!$("#settings").hidden) return closeSettings();
+    if (!$("#notifs").hidden) return closeNotifs();
     if (editingId) return closeEditor();
   }
   // press "n" anywhere (when not typing) to jump to the task box
@@ -2197,6 +2293,7 @@ lastW = $("#board").clientWidth;
 if (migratedNotice) toast(`Brought over ${data.tasks.length} tasks from your old board`);
 Sync.init();
 Lightbox.init();
+if (new URLSearchParams(location.search).has("chat")){ history.replaceState(null, "", location.pathname); setTimeout(openChat, 300); } // opened from a notification
 $("#picInput").addEventListener("change", e => { const t = find(e.target.dataset.id); if (t) Pics.add(t, [...e.target.files]); e.target.value = ""; });
 /* Updates: check for a new version whenever the app comes back to the screen. When one has
    installed, reload once — right away if nothing is open, otherwise the next time it's hidden. */
@@ -2209,7 +2306,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:"){
   let hadController = !!navigator.serviceWorker.controller, reloading = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (!hadController){ hadController = true; return; } // first install, not an update
-    const busy = () => !$("#editor").hidden || !$("#settings").hidden || !$("#auth").hidden || document.activeElement?.matches("input,textarea");
+    const busy = () => !$("#editor").hidden || !$("#settings").hidden || !$("#notifs").hidden || !$("#auth").hidden || document.activeElement?.matches("input,textarea");
     const go = () => { if (!reloading){ reloading = true; location.reload(); } };
     if (!busy()) return go();
     // something is open: reload as soon as it's closed, or when the app is put away

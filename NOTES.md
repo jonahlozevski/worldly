@@ -33,3 +33,14 @@ keep the paths (`images: [{id, path}]`). Free plan storage is 1 GB (~3,000+ pict
 ## Account settings
 Table `user_settings` (one row per user): board names, hidden boards, color meanings. Synced like
 tasks. Per-device only: current board/view and layout.
+
+## Chat, notifications, memory
+- `chat_messages`: assistant conversation, one row per message, synced like tasks.
+- Push: VAPID keys are Supabase secrets (VAPID_PUBLIC/VAPID_PRIVATE; public key also in index.html).
+  Devices in `push_subs` (with time zone). Function `notify` runs every 15 min via pg_cron
+  (job `worldly-notify`, secret `cron_secret` in Vault). Sends: daily summary (user's time),
+  Sunday 3pm planning offer, and "behind on X" check-ins (3+ late tasks of one category in 60 days,
+  daytime only, max once a week per category, 30-day back-off after "Not now").
+  Each is a toggle in Notifications (stored in user_settings.data.notify).
+- `profiles`: facts the assistant learned (max 25, removable in Settings) + late counts per category.
+- New tables need `grant ... to service_role` here (auto-grants are off).

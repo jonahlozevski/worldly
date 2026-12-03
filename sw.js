@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION whenever the app shell changes.
-const VERSION = "v37";
+const VERSION = "v39";
 const SHELL = ["./", "index.html", "manifest.json", "icons/wl-192.png", "icons/wl-512.png", "icons/wl-touch-180.png", "icons/worldly.svg", "icons/worldly-48.png",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -18,5 +18,20 @@ self.addEventListener("fetch", e => {
   e.respondWith(caches.match(req).then(hit => {
     const net = fetch(req).then(r => { if (r.ok || r.type === "opaque") { const c = r.clone(); caches.open(VERSION).then(x => x.put(req, c)); } return r; }).catch(() => hit);
     return hit || net;
+  }));
+});
+
+// Notifications from the server
+self.addEventListener("push", e => {
+  let d = {}; try { d = e.data.json(); } catch { d = {title: "Worldly", body: e.data ? e.data.text() : ""}; }
+  e.waitUntil(self.registration.showNotification(d.title || "Worldly", {body: d.body || "", icon: "icons/wl-192.png", badge: "icons/wl-192.png", data: {url: d.url || "./"}, tag: d.tag || undefined}));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const url = new URL(e.notification.data && e.notification.data.url || "./", self.registration.scope).href;
+  e.waitUntil(clients.matchAll({type: "window", includeUncontrolled: true}).then(list => {
+    const open = list.find(c => c.url.startsWith(self.registration.scope));
+    if (open){ open.focus(); return open.navigate(url); }
+    return clients.openWindow(url);
   }));
 });
