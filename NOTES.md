@@ -10,8 +10,10 @@ Plain-language notes so any future session can pick up where we left off.
 - **Sync** (Supabase project `task-board`, ref `tjayxryojlwbpcfvgcik`): table `tasks`,
   one row per task, locked per user with row level security. See `supabase/migrations/`.
   The app keeps a local copy, uploads changes, and receives other devices' changes live.
-- **AI** (not wired yet): Gemini key is stored as the Supabase secret `GEMINI_API_KEY`.
-  Plan: a Supabase Edge Function the Get Started button calls; the key never touches the app.
+- **AI**: Supabase Edge Function `assist` (supabase/functions/assist) calls Gemini through the
+  Interactions API (new keys can't use the old generateContent models). Key = Supabase secret
+  `GEMINI_API_KEY`. Signed-in users only. Deploy: `supabase functions deploy assist --use-api`.
+  Used by the Get Started button (steps -> "Add as subtasks") and the Assistant chat.
 
 ## Making changes
 1. Edit `index.html` (test locally by opening it).
