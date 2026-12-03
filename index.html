@@ -467,6 +467,22 @@ body.modalOpen{overflow:hidden}
 .btn.danger.armed{background:var(--late);color:#fff}
 .meta{margin-top:14px;font-size:11px;color:rgba(25,25,30,.4)}
 .setGroup{margin-top:20px}
+.setMenu{margin-top:14px;border-radius:14px;background:var(--soft);overflow:hidden}
+.menuRow{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;text-align:left;font-size:16px;font-weight:600;color:var(--ink)}
+.menuRow+.menuRow{box-shadow:inset 0 1px 0 var(--soft2)}
+.menuRow:active{background:var(--soft2)}
+.menuIcon{width:26px;height:26px;display:grid;place-items:center;flex:0 0 26px}.menuIcon svg{width:24px;height:24px}
+.menuDots{display:grid;grid-template-columns:1fr 1fr;gap:3px}.menuDots i{width:9px;height:9px;border-radius:50%}
+.menuLabel{flex:1}
+.menuSub{font-size:14px;font-weight:500;color:var(--muted)}
+.menuChev{width:16px;height:16px;fill:none;stroke:var(--faint);stroke-width:2}
+.setNav .setBack{display:flex;align-items:center;gap:2px;font-size:17px;font-weight:600;color:var(--ink);margin-left:-6px}
+.setBack svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
+.setBody.slideIn{animation:setIn .24s cubic-bezier(.2,.8,.2,1)}
+.setBody.slideBack{animation:setBack .24s cubic-bezier(.2,.8,.2,1)}
+@keyframes setIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+@keyframes setBack{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:none}}
+.setBody>.setGroup:first-child{margin-top:8px}
 #settingsSheet{display:flex;flex-direction:column;overflow:hidden;max-height:calc(100dvh - 40px)}
 #settingsSheet>.edTop{flex:0 0 auto}
 .setBody{flex:1 1 auto;min-height:0;overflow:auto;margin:0 -28px;padding:0 28px 4px}
@@ -1860,31 +1876,56 @@ const Lightbox = (() => {
 })();
 
 /* ============ settings ============ */
-function openSettings(){
-  closePop();
-  const b = labelBoard(), sh = $("#settingsSheet");
-  sh.innerHTML = `
-    <div class="edTop"><h2 style="margin:0;font-size:22px">Settings</h2><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>
-    <div class="setBody">
-    <div class="setGroup"><h3>Your boards</h3>
+// Settings. Desktop: one page. Phones: a short menu that slides into each section, like iPhone Settings.
+let setSection = null, setAnim = "";
+const isPhone = () => innerWidth <= 760;
+function setSections(){
+  const b = labelBoard(), facts = (Memory.cached() && Memory.cached().facts) || [];
+  return {
+    boards: {title: "Your boards", icon: BOARD_ICONS.home, html: `<div class="setGroup"><h3>Your boards</h3>
       <p>Rename or hide. Hidden boards keep their tasks.</p>
       ${BOARDS.map(x => `<div class="setRow boardRow ${data.settings.hidden[x] ? "off" : ""}"><span class="bIcon">${BOARD_ICONS[x]}</span><input data-name="${x}" value="${esc(data.settings.names[x])}" maxlength="16" aria-label="Board name"><button class="switch ${data.settings.hidden[x] ? "" : "on"}" data-act="toggleBoard" data-board="${x}" role="switch" aria-checked="${!data.settings.hidden[x]}" aria-label="Show ${esc(data.settings.names[x])}"></button></div>`).join("")}
-    </div>
-    <div class="setGroup"><h3>Priority colors</h3>
+    </div>`},
+    colors: {title: "Priority colors", icon: '<span class="menuDots"><i class="d-red"></i><i class="d-yellow"></i><i class="d-green"></i><i class="d-blue"></i></span>', html: `<div class="setGroup"><h3>Priority colors</h3>
       <div class="colorGrid">${COLORS.map(c => `<div class="setRow"><i class="d-${c}"></i><input data-label="${c}" value="${esc(label(c, b))}" maxlength="24"></div>`).join("")}</div>
-    </div>
-    <div class="setGroup" id="memGroup"><h3>Preferences &amp; habits</h3>
+    </div>`},
+    habits: {title: "Preferences & habits", icon: '<svg viewBox="0 0 28 28"><path d="M14 3Q16.8 11.2 25 14Q16.8 16.8 14 25Q11.2 16.8 3 14Q11.2 11.2 14 3z" fill="#7d8ff0"/></svg>', sub: facts.length ? `${facts.length}` : "",
+      html: `<div class="setGroup" id="memGroup"><h3>Preferences &amp; habits</h3>
       <p>What the assistant has learned from your chats and finished tasks. Tap × to remove anything.</p>
-      <div class="memList">${memHtml(Memory.cached())}</div>
-    </div>
-    <div class="setGroup setLines">
-      <div class="setLine ${Sync.email() ? "acct" : ""}"><div><h3>Account</h3><p>${Sync.email() ? esc(Sync.email()) : "Not signed in"}</p></div>${Sync.email() ? '<div class="setBtns"><button class="btn primary" data-act="newPass">Reset password</button><button class="btn" data-act="signOut">Sign out</button></div>' : '<button class="btn" data-act="signIn">Sign in</button>'}</div>
-      <div class="setLine"><div><h3>Guided tour</h3><p>Walk through how the board works again.</p></div><button class="btn" data-act="startTour">Show</button></div>
-    </div>
-    </div>`;
+      <div class="memList">${isPhone() && setSection === "habits" ? memAllHtml(Memory.cached()) : memHtml(Memory.cached())}</div>
+    </div>`},
+    account: {title: "Account", icon: '<svg viewBox="0 0 28 28"><circle cx="14" cy="10" r="5" fill="#9aa3b2"/><path d="M4.5 24c1.2-5 5-7.5 9.5-7.5s8.3 2.5 9.5 7.5z" fill="#9aa3b2"/></svg>', sub: Sync.email() ? "" : "Not signed in",
+      html: `<div class="setGroup setLines"><div class="setLine ${Sync.email() ? "acct" : ""}"><div><h3>Account</h3><p>${Sync.email() ? esc(Sync.email()) : "Not signed in"}</p></div>${Sync.email() ? '<div class="setBtns"><button class="btn primary" data-act="newPass">Reset password</button><button class="btn" data-act="signOut">Sign out</button></div>' : '<button class="btn" data-act="signIn">Sign in</button>'}</div></div>`},
+    tour: {html: `<div class="setLine"><div><h3>Guided tour</h3><p>Walk through how the board works again.</p></div><button class="btn" data-act="startTour">Show</button></div>`}
+  };
+}
+function memAllHtml(d){ // phones: the full list right inside Settings
+  const facts = (d && d.facts || []).slice().reverse();
+  if (!Sync.signedIn()) return '<p class="memNone">Sign in to use this.</p>';
+  if (!d) return '<p class="memNone">Loading…</p>';
+  return facts.map(f => `<span class="memChip">${esc(f.text)}<button data-act="forget" data-id="${esc(f.id)}" aria-label="Remove">×</button></span>`).join("") || '<p class="memNone">Nothing yet.</p>';
+}
+function openSettings(section){
+  closePop();
+  if (section !== undefined) setSection = section;
+  const sh = $("#settingsSheet"), S = setSections(), phone = isPhone();
+  let head, body;
+  if (phone && setSection && S[setSection]){
+    head = `<div class="edTop setNav"><button class="setBack" data-act="setBack"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg>Settings</button><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
+    body = S[setSection].html;
+  } else if (phone){
+    head = `<div class="edTop"><h2 style="margin:0;font-size:22px">Settings</h2><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
+    body = `<div class="setMenu">${["boards", "colors", "habits", "account"].map(k => `<button class="menuRow" data-act="setOpen" data-sec="${k}"><span class="menuIcon">${S[k].icon}</span><span class="menuLabel">${esc(S[k].title)}</span>${S[k].sub ? `<span class="menuSub">${esc(S[k].sub)}</span>` : ""}<svg class="menuChev" viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button>`).join("")}</div>
+      <div class="setGroup setLines">${S.tour.html}</div>`;
+  } else {
+    head = `<div class="edTop"><h2 style="margin:0;font-size:22px">Settings</h2><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
+    body = S.boards.html + S.colors.html + S.habits.html + `<div class="setGroup setLines">${S.account.html.replace('<div class="setGroup setLines">', "").replace(/<\/div>$/, "")}${S.tour.html}</div>`;
+  }
+  sh.innerHTML = head + `<div class="setBody ${setAnim}">${body}</div>`;
+  setAnim = "";
   $("#settings").hidden = false;
   document.body.classList.add("modalOpen");
-  Memory.load().then(d => { const el = $("#memGroup .memList"); if (el && !$("#settings").hidden) el.innerHTML = memHtml(d); });
+  Memory.load().then(d => { const el = $("#memGroup .memList"); if (el && !$("#settings").hidden) el.innerHTML = isPhone() && setSection === "habits" ? memAllHtml(d) : memHtml(d); });
 }
 /* ============ assistant memory (profile) ============ */
 const Memory = (() => {
@@ -2164,7 +2205,7 @@ function openMemAll(){ // everything the assistant knows, in its own scrolling p
     <div class="memScroll"><div class="memList">${facts.map(f => `<span class="memChip">${esc(f.text)}<button data-act="forgetAll" data-id="${esc(f.id)}" aria-label="Remove">×</button></span>`).join("") || '<p class="memNone">Nothing yet.</p>'}</div></div>`;
   $("#memModal").hidden = false;
 }
-function closeSettings(){ $("#settings").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); render(); if (editingId) renderEditor(); }
+function closeSettings(){ setSection = null; $("#settings").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); render(); if (editingId) renderEditor(); }
 
 /* ============ backup ============ */
 function exportBackup(){
@@ -2532,7 +2573,9 @@ document.addEventListener("click", e => {
       if (m && m.checkin && /^not/i.test(a.dataset.text)) Memory.decline(m.checkin);
       sendChat(a.dataset.text); break; }
     case "forget": Memory.forget(a.dataset.id).then(() => openSettings()); break;
-    case "memAll": openMemAll(); break;
+    case "memAll": if (isPhone()){ setAnim = "slideIn"; openSettings("habits"); } else openMemAll(); break;
+    case "setOpen": setAnim = "slideIn"; openSettings(a.dataset.sec); break;
+    case "setBack": setAnim = "slideBack"; openSettings(null); break;
     case "memClose": $("#memModal").hidden = true; openSettings(); break;
     case "forgetAll": Memory.forget(a.dataset.id).then(() => { openMemAll(); openSettings(); }); break;
     case "aiSkip": { const t = find(a.dataset.task) || focusTask(); if (t) getStarted(t, "plan"); else sendChat("Just give me the steps"); break; }
