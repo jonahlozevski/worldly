@@ -579,6 +579,7 @@ body.modalOpen{overflow:hidden}
 #settingsSheet .boardRow input:hover{background:rgba(var(--hiRGB),.6)}
 #settingsSheet .boardRow input:focus{background:var(--panel)}
 .boardRow .switch{margin-left:4px}
+.areaRow{min-height:55px}
 .areaName{font-size:17px;font-weight:600}
 .areaPick{display:flex;gap:4px}
 .areaPick button{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;transition:box-shadow .15s}
@@ -1376,7 +1377,7 @@ const shownBoards = () => BOARDS.filter(b => !data.settings.hidden[b]);
 const boardName = b => b === "all" ? "All" : data.settings.names[b];
 const COLOR_SETS = {priority: {labels: {red: "ASAP", yellow: "This week", green: "Whenever", blue: "TBD"}, hidden: {}},
   area: {labels: {red: "Work", yellow: "Life", green: "Art", blue: "Other"}, hidden: {blue: true}}};
-const AREAS = [["Work", "work"], ["Life", "home"], ["Art", "business"]];
+const AREAS = [["Life", "home"], ["Work", "work"], ["Art", "business"]];
 function areaColors(){ // which color each area uses right now (fills gaps with free colors)
   const st = data.settings, m = {}, used = new Set();
   AREAS.forEach(([A]) => { const c = COLORS.find(c => st.labels.home[c] === A && !st.hiddenColors[c] && !used.has(c)); if (c){ m[A] = c; used.add(c); } });
@@ -2963,7 +2964,9 @@ document.addEventListener("click", e => {
       save(); render(); openSettings(); break; }
     case "areaColor": { const m = areaColors(), A = a.dataset.area, c = a.dataset.color, other = Object.keys(m).find(k => m[k] === c);
       if (other && other !== A) m[other] = m[A]; // swap so each area keeps its own color
-      m[A] = c; setAreaColors(m); save(); render(); openSettings(); break; }
+      m[A] = c; setAreaColors(m); save(); render();
+      document.querySelectorAll('[data-act="areaColor"]').forEach(b => { const on = m[b.dataset.area] === b.dataset.color; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); }); // update in place: no re-render, so fast taps never lag
+      break; }
     case "toggleColor": { const c = a.dataset.color, h = data.settings.hiddenColors;
       if (!h[c] && shownColors().length === 1){ toast("Keep at least one color"); break; }
       if (h[c]) delete h[c]; else h[c] = true;
