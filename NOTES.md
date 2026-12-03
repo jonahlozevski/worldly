@@ -52,3 +52,5 @@ tasks + profile `rules` (learned planning preferences, max 15) + facts, and stor
 Push "Weekly Schedule — Your week is ready." opens ./?inbox=1. Inbox icon (top bar) has a red dot when items wait.
 Accept sets each task's `plan` (YYYY-MM-DD): shown as a day tag on the card and used by the calendar while open.
 Refine sends feedback to `plan` {mode:"refine"}; first schedule may ask one capacity question instead.
+Chat can request any span (1–31 days): assist returns `schedule:{days,start}`, app calls `plan` {mode:"span"} → inbox kind "plan".
+Inbox UI = stack of mail cards (‹ n of N ›); dismiss has Undo; empty-day runs collapse; plans expire after their last day.

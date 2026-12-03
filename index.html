@@ -504,39 +504,53 @@ body.modalOpen{overflow:hidden}
 .tChip.on{background:var(--ink);color:#fff}
 .inboxDot{position:absolute;top:9px;right:9px;width:9px;height:9px;border-radius:50%;background:#e6534b;box-shadow:0 0 0 2px #fff}
 #inboxBtn{position:relative}
-.inboxSheet{width:min(920px,100%)}
+.sheet.inboxSheet{width:min(760px,100%);background:var(--soft)}
 .inboxEmpty{padding:50px 0 40px;text-align:center;color:var(--muted);font-size:14px}.inboxEmpty b{display:block;color:var(--ink2);font-size:18px;margin-bottom:6px}
-.wk{margin-top:8px}
-.wkHead h3{margin:0;font-size:18px}.wkRange{font-size:13px;font-weight:600;color:var(--muted)}
-.wkNote{margin:10px 0 0;font-size:14px;line-height:1.5;color:var(--ink2)}
-.wkQ{margin-top:14px;padding:14px;border-radius:14px;background:var(--soft)}.wkQ p{margin:0;font-weight:600}
-.wkDays{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:16px}
-.wkDay{background:var(--soft);border-radius:14px;padding:10px 8px;min-height:150px;display:flex;flex-direction:column;gap:8px}
-.wkDayHead{display:flex;align-items:baseline;justify-content:space-between;padding:0 2px}
-.wkDayHead b{font-size:12px;letter-spacing:.06em;text-transform:uppercase}.wkDayHead span{font-size:12px;font-weight:600;color:var(--muted)}
-.wkList{display:flex;flex-direction:column;gap:6px}
-.wkChip{display:block;text-align:left;padding:8px 9px;border-radius:10px;font-size:12.5px;font-weight:700;line-height:1.3;overflow-wrap:anywhere;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.05);transition:transform .15s}
+.mailNav{display:flex;align-items:center;gap:4px;margin-left:auto;font-size:13px;font-weight:600;color:var(--muted)}
+.mailNav button{width:30px;height:30px;border-radius:50%;font-size:20px;line-height:1;color:var(--ink2)}
+.mailNav button:hover:not([disabled]){background:#fff}.mailNav button[disabled]{opacity:.25;cursor:default}
+.mailNav + .x{margin-left:6px}
+.mailStack{position:relative;margin-top:calc(8px + var(--behind) * 9px)}
+.mailPlate{position:absolute;left:calc(var(--i) * 14px);right:calc(var(--i) * 14px);top:calc(var(--i) * -9px);height:60px;border-radius:20px;background:#fff;opacity:calc(1 - var(--i) * .28);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.mailFront{position:relative;transition:transform .22s ease,opacity .22s ease}
+.mailFront.leaveLeft{transform:translateX(-60px) rotate(-3deg);opacity:0}
+.mailFront.leaveRight{transform:translateX(60px) rotate(3deg);opacity:0}
+.mailFront.enterRight{animation:mailIn .28s cubic-bezier(.2,.8,.2,1)}
+.mailFront.enterLeft{animation:mailIn .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes mailIn{from{transform:translateY(-9px) scale(.97);opacity:.6}to{transform:none;opacity:1}}
+.mailCard{background:#fff;border-radius:20px;padding:22px 22px 18px;box-shadow:0 2px 6px rgba(0,0,0,.05),0 14px 34px rgba(0,0,0,.07)}
+.wkHead h3{margin:0;font-size:19px}.wkRange{font-size:13px;font-weight:600;color:var(--muted)}
+.wkNote{margin:10px 0 0;font-size:14.5px;line-height:1.55;color:var(--ink2)}
+.wkQ{margin-top:16px;padding:14px;border-radius:14px;background:var(--soft)}.wkQ p{margin:0;font-weight:600}
+.wkDays{display:flex;flex-direction:column;gap:6px;margin-top:18px}
+.wkDay{display:grid;grid-template-columns:68px 1fr;gap:12px;align-items:start;padding:11px 12px;border-radius:14px;background:var(--soft)}
+.wkDayHead{display:flex;flex-direction:column;padding-top:5px;line-height:1.25}
+.wkDayHead b{font-size:12px;letter-spacing:.07em;text-transform:uppercase}.wkDayHead span{font-size:12px;font-weight:600;color:var(--muted)}
+.wkList{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.wkChip{display:inline-flex;align-items:center;gap:5px;max-width:min(260px,100%);padding:7px 12px;border-radius:10px;font-size:13px;font-weight:700;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.05);transition:transform .15s}
+.wkChip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-bottom:1px}
 .wkChip:hover{transform:translateY(-1px)}
 .wkChip.c-red{background:var(--red)}.wkChip.c-yellow{background:var(--yellow)}.wkChip.c-green{background:var(--green)}.wkChip.c-blue{background:var(--blue)}
-.wkPrio{display:block;margin-top:3px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.65}
 .wkChip.suggest{background:#fff;box-shadow:inset 0 0 0 1.5px var(--soft2);font-weight:600;color:var(--ink2);font-style:italic}
-.wkLight{font-size:12px;color:var(--faint);padding:2px}
-.wkRefine{margin-top:14px}
+.wkPrio{font-size:9px;opacity:.6;flex:0 0 auto}
+.wkDay.light{padding:8px 12px;align-items:center;background:transparent;box-shadow:inset 0 0 0 1px var(--soft2)}
+.wkDay.light{grid-template-columns:auto 1fr}
+.wkDay.light .wkDayHead{flex-direction:row;gap:8px;padding-top:0;white-space:nowrap;min-width:68px}
+.wkWeek{margin:10px 2px 0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.wkLight{font-size:12.5px;color:var(--faint)}
+.wkRefine{margin-top:16px}
 .wkRefineRow{display:flex;gap:8px;margin-top:8px}.wkRefineRow input{flex:1}
-.wkActs{display:flex;align-items:center;gap:8px;margin-top:16px;position:sticky;bottom:-24px;background:#fff;padding:12px 0 4px}
+.wkActs{display:flex;align-items:center;gap:8px;margin:18px -22px -18px;padding:14px 22px 18px;position:sticky;bottom:-24px;background:#fff;border-radius:0 0 20px 20px;z-index:2}
 .wkDismiss{font-size:13px;font-weight:600;color:var(--muted)}.wkDismiss:hover{color:var(--ink2)}
 .wkBusy{font-size:14px;color:var(--muted);animation:pulse 1.4s infinite}
 .wkErr{color:var(--late);font-size:13px;margin:10px 0 0}
-.planTag{margin-left:8px;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.6);font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--ink2);white-space:nowrap}
 @media (max-width:760px){
-  .wkDays{grid-template-columns:1fr;gap:6px}
-  .wkDay{min-height:0;flex-direction:row;align-items:flex-start;gap:10px;padding:10px}
-  .wkDayHead{flex-direction:column;align-items:flex-start;width:40px;flex:0 0 40px;padding-top:6px}
-  .wkList{flex:1}
-  .wkDay.light{opacity:.7;padding:8px 10px;align-items:center}
-  .wkDay.light .wkDayHead{flex-direction:row;gap:6px;width:auto;flex:0 0 74px;padding-top:0}
-  .wkDay:not(.light) .wkDayHead span{font-size:13px}
-  .wkActs{bottom:-20px}
+  .mailCard{padding:18px 16px 14px}
+  .wkActs{margin:16px -16px -14px;padding:12px 16px 14px;bottom:-20px}
+  .wkDay{grid-template-columns:54px 1fr;gap:10px;padding:10px}
+  .wkChip{max-width:100%}
+}
+.planTag{margin-left:8px;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.6);font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--ink2);white-space:nowrap}
 }
 .notifMsg{margin:4px 0 8px!important;color:var(--ink2)!important;font-size:13px}
 .setLine .btn.primary{background:var(--ink);color:#fff}
@@ -1839,31 +1853,51 @@ const Inbox = (() => {
     if (!Sync.signedIn()) { items = []; return dot(); }
     const {data: rows} = await Sync.client().from("inbox").select("id,kind,status,data,updated_at").eq("status", "new").order("created_at", {ascending: false}).limit(5);
     // a schedule for a week that's already over isn't useful any more
-    items = (rows || []).filter(r => r.kind !== "week" || (r.data.dates || [])[6] >= todayIso());
+    items = (rows || []).filter(r => { const ds = r.data.dates || []; return ds[ds.length - 1] >= todayIso(); });
     dot(); if (!$("#inbox").hidden) render();
   }
   function dot(){ $(".inboxDot").hidden = !items.length; }
   const RANK = {red: 0, yellow: 1, green: 2, blue: 3};
   const taskChip = (x, prio) => {
-    if (x.suggest) return `<span class="wkChip suggest" title="Suggested">+ ${esc(x.suggest)}</span>`;
+    if (x.suggest) return `<span class="wkChip suggest" title="Suggested: ${esc(x.suggest)}"><span>+ ${esc(x.suggest)}</span></span>`;
     const t = find(x.id); if (!t) return "";
     const c = prio[t.id] || t.color, moved = prio[t.id] && prio[t.id] !== t.color;
-    const tag = moved ? `<span class="wkPrio" title="Priority: ${esc(label(t.color))} → ${esc(label(c))}">${RANK[c] < RANK[t.color] ? "▲" : "▼"} ${esc(label(c))}</span>` : "";
-    return `<button class="wkChip c-${c}" data-act="open" data-id="${t.id}" title="${esc(label(c))}">${esc(t.title)}${tag}</button>`;
+    const tag = moved ? `<span class="wkPrio">${RANK[c] < RANK[t.color] ? "▲" : "▼"}</span>` : "";
+    return `<button class="wkChip c-${c}" data-act="open" data-id="${t.id}" title="${esc(t.title)} · ${esc(label(c))}${moved ? ` (was ${esc(label(t.color))})` : ""}">${tag}<span>${esc(t.title)}</span></button>`;
   };
+  const dayList = (d, i) => (d.days[d.dates[i]] || d.days[DAYS[i]] || []); // new plans key days by date, the first ones by mon..sun
+  // one row per day; a run of empty days becomes a single "light" row; long plans get week dividers
+  function dayRows(d){
+    const dates = d.dates, out = [], fmt = (x, o) => fromIso(x).toLocaleDateString([], o);
+    for (let i = 0; i < dates.length; i++){
+      const day = fromIso(dates[i]);
+      if (dates.length > 7 && day.getDay() === 1 && i > 0) out.push(`<div class="wkWeek">Week of ${fmt(dates[i], {month: "short", day: "numeric"})}</div>`);
+      const list = dayList(d, i);
+      if (list.length){
+        out.push(`<div class="wkDay"><div class="wkDayHead"><b>${fmt(dates[i], {weekday: "short"})}</b><span>${fmt(dates[i], {month: "short", day: "numeric"})}</span></div><div class="wkList">${list.map(x => taskChip(x, d.priority || {})).join("")}</div></div>`);
+        continue;
+      }
+      let j = i; // extend the empty run, but not across a week divider
+      while (j + 1 < dates.length && !dayList(d, j + 1).length && !(dates.length > 7 && fromIso(dates[j + 1]).getDay() === 1)) j++;
+      const lbl = j > i ? `${fmt(dates[i], {weekday: "short"})} – ${fmt(dates[j], {weekday: "short"})}` : fmt(dates[i], {weekday: "short"});
+      const sub = j > i ? `${fmt(dates[i], {month: "short", day: "numeric"})} – ${fmt(dates[j], fromIso(dates[i]).getMonth() === fromIso(dates[j]).getMonth() ? {day: "numeric"} : {month: "short", day: "numeric"})}` : fmt(dates[i], {month: "short", day: "numeric"});
+      out.push(`<div class="wkDay light"><div class="wkDayHead"><b>${lbl}</b><span>${sub}</span></div><span class="wkLight">${j > i ? "Light days" : "Light day"}</span></div>`);
+      i = j;
+    }
+    return out.join("");
+  }
   function weekCard(it){
     const d = it.data, dates = d.dates || [];
-    const first = fromIso(dates[0]), last = fromIso(dates[6]);
+    const first = fromIso(dates[0]), last = fromIso(dates[dates.length - 1]);
     const range = `${first.toLocaleDateString([], {month: "short", day: "numeric"})} – ${last.toLocaleDateString([], first.getMonth() === last.getMonth() ? {day: "numeric"} : {month: "short", day: "numeric"})}`;
-    const anyTasks = DAYS.some(k => (d.days[k] || []).length);
+    const total = dates.reduce((n, _, i) => n + dayList(d, i).length, 0), anyTasks = total > 0;
+    const title = it.kind === "week" ? "Weekly Schedule" : dates.length === 7 ? "This Week's Schedule" : `Your Next ${dates.length} Days`;
     const q = d.question;
-    return `<article class="wk" data-id="${esc(it.id)}">
-      <header class="wkHead"><div><h3>Weekly Schedule</h3><span class="wkRange">${range}</span></div></header>
+    return `<article class="wk mailCard" data-id="${esc(it.id)}">
+      <header class="wkHead"><div><h3>${title}</h3><span class="wkRange">${range}${anyTasks ? ` · ${total} task${total > 1 ? "s" : ""}` : ""}</span></div></header>
       ${d.note ? `<p class="wkNote">${taskRefs(d.note)}</p>` : ""}
       ${q ? `<div class="wkQ"><p>${esc(q.text)}</p><div class="aiOpts">${q.options.map(o => `<button class="aiOpt" data-act="wkAnswer" data-text="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>` : ""}
-      ${anyTasks ? `<div class="wkDays">${DAYS.map((k, i) => { const list = d.days[k] || [], day = fromIso(dates[i]);
-        return `<div class="wkDay ${list.length ? "" : "light"}"><div class="wkDayHead"><b>${day.toLocaleDateString([], {weekday: "short"})}</b><span>${day.getDate()}</span></div>
-          <div class="wkList">${list.length ? list.map(x => taskChip(x, d.priority || {})).join("") : '<span class="wkLight">Light day</span>'}</div></div>`; }).join("")}</div>` : ""}
+      ${anyTasks ? `<div class="wkDays">${dayRows(d)}</div>` : ""}
       ${refining === it.id ? `<form class="wkRefine" data-id="${esc(it.id)}">
           <div class="aiOpts">${["Too much this week", "I can't do one of these", "Something's more urgent"].map(o => `<button type="button" class="aiOpt" data-act="wkHint" data-text="${esc(o)}">${esc(o)}</button>`).join("")}</div>
           <div class="wkRefineRow"><input id="wkFeedback" placeholder="Tell the assistant what to change…" autocomplete="off"><button class="btn primary" type="submit">Update</button></div>
@@ -1875,13 +1909,22 @@ const Inbox = (() => {
         <span class="spacer"></span><button class="wkDismiss" data-act="wkDismiss">Dismiss</button>`}</footer>
     </article>`;
   }
+  // the Inbox is a little stack of mail: the front card is open, the rest peek out behind it
+  let pos = 0, enter = "";
   function render(){
     const sh = $("#inboxSheet");
-    sh.innerHTML = `<div class="edTop"><h2 style="margin:0;font-size:22px">Inbox</h2><button class="x" data-act="closeInbox" aria-label="Close">×</button></div>
-      ${items.length ? items.map(it => it.kind === "week" ? weekCard(it) : "").join("") : `<div class="inboxEmpty"><b>Nothing here right now.</b>Your weekly schedule arrives Sunday afternoon.</div>`}`;
+    if (pos >= items.length) pos = Math.max(0, items.length - 1);
+    const it = items[pos], behind = Math.min(2, items.length - 1);
+    sh.innerHTML = `<div class="edTop"><h2 style="margin:0;font-size:22px">Inbox</h2>
+        ${items.length > 1 ? `<div class="mailNav"><button data-act="mailPrev" aria-label="Previous" ${pos ? "" : "disabled"}>‹</button><span>${pos + 1} of ${items.length}</span><button data-act="mailNext" aria-label="Next" ${pos < items.length - 1 ? "" : "disabled"}>›</button></div>` : ""}
+        <button class="x" data-act="closeInbox" aria-label="Close">×</button></div>
+      ${it ? `<div class="mailStack" style="--behind:${behind}">${[...Array(behind)].map((_, i) => `<div class="mailPlate" style="--i:${behind - i}"></div>`).join("")}
+          <div class="mailFront ${enter}">${weekCard(it)}</div></div>`
+        : `<div class="inboxEmpty"><b>All caught up.</b>Your weekly schedule arrives Sunday afternoon.</div>`}`;
+    enter = "";
     const f = $(".wkRefine", sh); if (f){ f.addEventListener("submit", e => { e.preventDefault(); const v = $("#wkFeedback").value.trim(); if (v) refine(f.dataset.id, v); }); setTimeout(() => $("#wkFeedback") && $("#wkFeedback").focus(), 50); }
   }
-  function open(){ closePop(); render(); $("#inbox").hidden = false; document.body.classList.add("modalOpen"); load(); }
+  function open(){ closePop(); pos = 0; render(); $("#inbox").hidden = false; document.body.classList.add("modalOpen"); load(); }
   function close(){ refining = null; err = ""; $("#inbox").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); }
   const cur = id => items.find(x => x.id === id);
   async function refine(id, feedback){
@@ -1891,8 +1934,13 @@ const Inbox = (() => {
     if (error || !d || !d.data){ err = "Couldn't update the schedule. Try again in a moment."; return render(); }
     refining = null; const it = cur(id); if (it) it.data = d.data; render();
   }
+  function flip(dir, then){ // the front card slides off, the next one comes forward
+    const f = $(".mailFront"); if (!f){ then(); return render(); }
+    f.classList.add(dir < 0 ? "leaveRight" : "leaveLeft");
+    setTimeout(() => { then(); enter = dir < 0 ? "enterLeft" : "enterRight"; render(); }, 220);
+  }
   async function setStatus(id, status){
-    items = items.filter(x => x.id !== id); dot(); render();
+    flip(1, () => { items = items.filter(x => x.id !== id); dot(); });
     await Sync.client().from("inbox").update({status}).eq("id", id);
   }
   function accept(id){
@@ -1900,12 +1948,12 @@ const Inbox = (() => {
     const d = it.data, shown = shownBoards()[0] || "home";
     change("Week planned", () => {
       Object.entries(d.priority || {}).forEach(([id, c]) => { const t = find(id); if (t) t.color = c; }); // priority changes asked for while refining
-      DAYS.forEach((k, i) => (d.days[k] || []).forEach(x => {
+      d.dates.forEach((iso, i) => dayList(d, i).forEach(x => {
         if (x.id){ const t = find(x.id); if (t){ t.plan = d.dates[i]; if (d.priority && d.priority[t.id]) t.color = d.priority[t.id]; } }
         else if (x.suggest) data.tasks.push(normTask({title: x.suggest, workspace: shown, color: "green", plan: d.dates[i]}));
       }));
     }, {undo: false});
-    setStatus(id, "accepted"); close();
+    setStatus(id, "accepted"); if (items.length <= 1) setTimeout(close, 260);
   }
   async function generate(){ // used by the temporary test button
     const {error} = await Sync.client().functions.invoke("plan", {body: {mode: "new"}});
@@ -1915,10 +1963,13 @@ const Inbox = (() => {
     act(name, a){
       const id = a.closest(".wk") && a.closest(".wk").dataset.id;
       if (name === "wkAccept") accept(id);
-      if (name === "wkDismiss") setStatus(id, "dismissed");
+      if (name === "wkDismiss"){ const it = cur(id); setStatus(id, "dismissed");
+        toast("Schedule dismissed", async () => { await Sync.client().from("inbox").update({status: "new"}).eq("id", id); if (it){ items.splice(pos, 0, it); dot(); } open(); }); }
       if (name === "wkRefine"){ refining = refining === id ? null : id; err = ""; render(); }
       if (name === "wkHint"){ const i = $("#wkFeedback"); i.value = a.dataset.text + (a.dataset.text.startsWith("I can't") ? ": " : ""); i.focus(); }
       if (name === "wkAnswer") refine(id, a.dataset.text);
+      if (name === "mailNext" && pos < items.length - 1) flip(1, () => { pos++; refining = null; });
+      if (name === "mailPrev" && pos > 0) flip(-1, () => { pos--; refining = null; });
     }};
 })();
 /* ============ notifications ============ */
@@ -2059,7 +2110,8 @@ function renderChat(){
     const draft = m.draft ? `<div class="aiDraft"><pre>${esc(m.draft)}</pre><button class="btn aiCopy" data-act="aiCopy" data-msg="${m.id}">Copy</button></div>` : "";
     const steps = m.steps && m.steps.length ? `<ol class="aiSteps">${m.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>`
       + (m.added ? `<div class="aiAdded">Added to the task</div>` : find(m.taskId) ? `<button class="btn aiAdd" data-act="addSteps" data-msg="${m.id}">Add as subtasks</button>` : "") : "";
-    return stamp + `<div class="msg ${m.role}${m.pending ? " pending" : ""}">${m.role === "ai" ? taskRefs(m.text) : esc(m.text)}${draft}${steps}${opts}</div>`;
+    const inboxBtn = m.inbox ? `<button class="btn aiAdd" data-act="openInbox">Open Inbox</button>` : "";
+    return stamp + `<div class="msg ${m.role}${m.pending ? " pending" : ""}">${m.role === "ai" ? taskRefs(m.text) : esc(m.text)}${draft}${steps}${opts}${inboxBtn}</div>`;
   }).join("");
   el.scrollTop = el.scrollHeight;
 }
@@ -2106,7 +2158,17 @@ function chatContext(){
 }
 function aiResult(m, r, taskId){
   if (r.error) return aiResolve(m, {text: aiErrText(r.error)});
+  if (r.schedule) return buildSchedule(m, r);
   aiResolve(m, {text: r.reply || "Here's a way in:", steps: r.steps || [], options: r.options || [], draft: r.draft || "", taskId: taskId || undefined});
+}
+async function buildSchedule(m, r){ // "plan my next 10 days" in chat
+  aiResolve(m, {text: r.reply || "Putting your schedule together…", pending: true});
+  m.pending = true; renderChat();
+  const {data: d, error} = await Sync.client().functions.invoke("plan", {body: {mode: "span", days: r.schedule.days, start: r.schedule.start}});
+  if (error || !d || !d.data) return aiResolve(m, {text: "I couldn't build that schedule just now. Try asking again in a moment."});
+  await Inbox.load();
+  const n = d.data.dates.length;
+  aiResolve(m, {text: d.data.question ? `One quick question before I plan your ${n === 7 ? "week" : n + " days"}. It's waiting in your Inbox.` : `Your ${n === 7 ? "week" : n + "-day"} schedule is ready in your Inbox.`, inbox: d.id});
 }
 async function getStarted(t, force){
   logEntry("user", force ? "Just give me the steps" : `Help me get started on "${t.title}"`);
@@ -2287,7 +2349,8 @@ document.addEventListener("click", e => {
     case "signOut": Sync.signOut(); break;
     case "notifs": openNotifs(); break;
     case "closeInbox": Inbox.close(); break;
-    case "wkAccept": case "wkDismiss": case "wkRefine": case "wkHint": case "wkAnswer": Inbox.act(a.dataset.act, a); break;
+    case "openInbox": closeChat(); Inbox.open(); break;
+    case "wkAccept": case "wkDismiss": case "wkRefine": case "wkHint": case "wkAnswer": case "mailNext": case "mailPrev": Inbox.act(a.dataset.act, a); break;
     case "closeNotifs": closeNotifs(); break;
     case "timeToggle": timeOpen = !timeOpen; openNotifs(); break;
     case "timeSet": setTimePart(a.dataset.val); openNotifs(); break;

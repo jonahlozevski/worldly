@@ -20,6 +20,11 @@ async function gemini(prompt: string): Promise<any> {
   }
   return null;
 }
+function daysFrom(tz: string, startOffset: number, n: number) { // n days starting today + startOffset
+  const today = new Intl.DateTimeFormat("en-CA", {timeZone: tz}).format(new Date());
+  const d = new Date(today + "T12:00:00Z");
+  return [...Array(n)].map((_, i) => new Date(d.getTime() + (startOffset + i) * 864e5).toISOString().slice(0, 10));
+}
 function weekFrom(tz: string) { // the coming Monday..Sunday in the person's time zone
   const today = new Intl.DateTimeFormat("en-CA", {timeZone: tz}).format(new Date());
   const d = new Date(today + "T12:00:00Z"), dow = d.getUTCDay(); // 0 = Sunday
@@ -27,14 +32,16 @@ function weekFrom(tz: string) { // the coming Monday..Sunday in the person's tim
   return DAYS.map((_, i) => new Date(d.getTime() + (toMon + i) * 864e5).toISOString().slice(0, 10));
 }
 
-async function build(user: string, prev: any, feedback: string) {
+async function build(user: string, prev: any, feedback: string, span?: {days: number, start: number}) {
   const [{data: rows}, {data: prof}, {data: set}, {data: subs}] = await Promise.all([
     db.from("tasks").select("data").eq("user_id", user).eq("deleted", false),
     db.from("profiles").select("data").eq("user_id", user).maybeSingle(),
     db.from("user_settings").select("data").eq("user_id", user).maybeSingle(),
     db.from("push_subs").select("tz").eq("user_id", user).limit(1),
   ]);
-  const tz = subs?.[0]?.tz || "America/Phoenix", dates = prev?.dates || weekFrom(tz);
+  const tz = subs?.[0]?.tz || "America/Phoenix";
+  const dates: string[] = prev?.dates || (span ? daysFrom(tz, span.start, span.days) : weekFrom(tz));
+  const wd = (iso: string) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", {weekday: "short", timeZone: "UTC"});
   const labels = set?.data?.labels?.home || {red: "ASAP", yellow: "This week", green: "Whenever", blue: "TBD"};
   const names = set?.data?.names || {home: "Life", work: "Work", business: "Art"};
   const hidden = set?.data?.hidden || {};
@@ -42,8 +49,8 @@ async function build(user: string, prev: any, feedback: string) {
   const profile = prof?.data || {}, rules: string[] = profile.rules || [], facts = (profile.facts || []).map((f: any) => f.text);
   const today = new Intl.DateTimeFormat("en-CA", {timeZone: tz}).format(new Date());
   const list = tasks.map((t: any) => `${t.id} | ${t.title} | ${labels[t.color] || t.color} | ${names[t.workspace] || ""}${t.due ? ` | due ${t.due}` : ""}${t.subtasks?.length ? ` | ${t.subtasks.length} steps` : ""}`).join("\n");
-  const prevPlan = prev?.days ? DAYS.map(d => `${d}: ${(prev.days[d] || []).map((x: any) => x.id ? (tasks.find((t: any) => t.id === x.id)?.title || x.id) : "+" + x.suggest).join(", ") || "-"}`).join("\n") : "";
-  const got = await gemini(`You plan the coming week for someone using a task board. Today is ${today}. The week is Monday ${dates[0]} to Sunday ${dates[6]}.
+  const prevPlan = prev?.days ? dates.map((iso, i) => `${iso}: ${(prev.days[iso] || prev.days[DAYS[i]] || []).map((x: any) => x.id ? (tasks.find((t: any) => t.id === x.id)?.title || x.id) : "+" + x.suggest).join(", ") || "-"}`).join("\n") : "";
+  const got = await gemini(`You plan the coming days for someone using a task board. Today is ${today}. Plan ${dates.length} days: ${wd(dates[0])} ${dates[0]} to ${wd(dates[dates.length - 1])} ${dates[dates.length - 1]}.
 Priority colors in order: ${labels.red} (most urgent), ${labels.yellow}, ${labels.green}, ${labels.blue} (undecided).
 
 Their open tasks (id | title | priority | board | due | steps):
@@ -61,22 +68,24 @@ weeks (how many tasks a day, days off, how to mix priorities). A one-off request
 
 How to plan:
 - Most urgent and overdue first, early in the week. Anything due this week goes on or before its due day.
-- Spread work out; keep at least one light day unless their rules say otherwise. Don't overload anyone: if there is more than fits, leave the least urgent tasks out.
+- Spread work out; keep at least one light day per week unless their rules say otherwise. Over longer spans, leave
+  later days lighter so there is room for new things; don't schedule every task just because there is space. Don't overload anyone: if there is more than fits, leave the least urgent tasks out.
 - Each task at most once. Use only the ids above.
-- Suggestions: only if something clearly missing would really help (e.g. a short block to break down a big overdue task). At most 2 for the whole week, written as "+Short suggestion". Usually none.
+- Suggestions: only if something clearly missing would really help (e.g. a short block to break down a big overdue task). At most 2 per week, written as "+Short suggestion". Usually none.
 - If you truly cannot tell how much they can handle (no rule about it and more than 8 open tasks) and there is no feedback yet, do not plan: ask ONE short question with 2-4 tap options instead.
 
 Reply with JSON only:
 {"question": null or {"text": "...", "options": ["..."]},
  "note": "ONE short sentence (under 22 words) on the thinking, e.g. 'Urgent bills first, a light Friday, and Leg day before the weekend.' Mention tasks as [[Exact title]]",
- "days": {"mon": ["id or +Suggestion"], "tue": [], "wed": [], "thu": [], "fri": [], "sat": [], "sun": []},
+ "days": {${dates.map(iso => `"${iso}": []`).join(", ")}}  (each a list of "id" or "+Suggestion"),
  "priority": {"<task id>": "red|yellow|green|blue"}  (only tasks whose priority they asked to change; else {}),
  "rules": ["new lasting planning rules learned from their feedback, under 12 words each; empty if none"]}`);
   if (!got) throw new Error("ai");
   const ids = new Set(tasks.map((t: any) => t.id)), seen = new Set<string>();
   const days: Record<string, any[]> = {};
-  DAYS.forEach(d => {
-    days[d] = (Array.isArray(got.days?.[d]) ? got.days[d] : []).map(String).map((x: string) => x.trim()).filter((x: string) => {
+  dates.forEach((iso, i) => {
+    const raw = got.days?.[iso] ?? got.days?.[DAYS[i]];
+    days[iso] = (Array.isArray(raw) ? raw : []).map(String).map((x: string) => x.trim()).filter((x: string) => {
       if (x.startsWith("+")) return x.length > 1;
       if (!ids.has(x) || seen.has(x)) return false; seen.add(x); return true;
     }).map((x: string) => x.startsWith("+") ? {suggest: x.slice(1).trim().slice(0, 60)} : {id: x});
@@ -109,6 +118,13 @@ Deno.serve(async (req) => {
   }
   if (!user) return json({error: "user"}, 400);
   try {
+    if (body.mode === "span") { // asked for in chat: "help me plan the next 10 days"
+      const n = Math.max(1, Math.min(31, Math.round(+body.days || 7))), start = body.start === "today" ? 0 : 1;
+      const plan = await build(user, null, "", {days: n, start});
+      const id = `plan-${plan.dates[0]}-${n}-${Date.now().toString(36)}`;
+      await db.from("inbox").insert({user_id: user, id, kind: "plan", status: "new", data: plan});
+      return json({id, data: plan});
+    }
     if (body.mode === "refine") {
       const {data: item} = await db.from("inbox").select("data").eq("user_id", user).eq("id", body.id).maybeSingle();
       if (!item) return json({error: "missing"}, 404);

@@ -27,6 +27,7 @@ const SCHEMA = `Reply with JSON only, no other text. Shape:
  "options": ["2-4 short tap-to-answer choices, only when type is question, each under 6 words"],
  "steps": ["3-6 concrete steps, each under 8 words, only when type is plan; leave out steps they already have"],
  "draft": "optional: a finished piece of writing you produced for them (an email, message, list, post) ready to copy, else empty",
+ "schedule": null, or {"days": 1-31, "start": "today" | "tomorrow"} ONLY when they ask you to plan/schedule a number of days (e.g. "plan my next 10 days", "help me plan this week" = 7, "plan the rest of the month"); then keep "reply" to one short sentence saying you're putting it together,
  "remember": ["0-2 short lasting facts about the person learned from their latest message only: skills, experience level, tools they have, preferences, constraints. Third person, under 12 words each, e.g. 'Knows basic Photoshop', 'Has no car'. Empty if nothing new."]}`;
 
 type Task = {title: string; board?: string; color?: string; due?: string; notes?: string; subtasks?: string[]};
@@ -124,6 +125,7 @@ ${SCHEMA}`;
       options: p.type === "question" ? list(p.options, 4) : [],
       steps: list(p.steps, 6),
       draft: String(p.draft || "").slice(0, 4000),
+      schedule: p.schedule && +p.schedule.days ? {days: Math.max(1, Math.min(31, Math.round(+p.schedule.days))), start: p.schedule.start === "today" ? "today" : "tomorrow"} : null,
     });
   } catch (e) {
     const msg = String((e as Error).message || e);
