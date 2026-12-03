@@ -2465,7 +2465,7 @@ async function openNotifs(msg = "", section){
       <div class="setLine ${n.weekly ? "" : "dim"} stack"><div><h3>Day</h3></div>${pickRow("weeklyDay", ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d, i) => [i, d]))}</div>
       ${timeRow("Time", "weeklyTime", !n.weekly)}`,
     overdue: `<div class="setLine"><div><h3>Overdue nudges</h3><p>A reminder when tasks slip past their due date.</p></div>${sw("overdue.on", n.overdue.on)}</div>
-      <div class="setLine ${n.overdue.on ? "" : "dim"} stack"><div><h3>Which tasks</h3></div>${pickRow("overdue.scope", [["all", "All tasks"], ["asap", label("red") + " only"]])}</div>
+      ${data.settings.colorMode === "area" ? "" : `<div class="setLine ${n.overdue.on ? "" : "dim"} stack"><div><h3>Which tasks</h3></div>${pickRow("overdue.scope", [["all", "All tasks"], ["asap", label("red") + " only"]])}</div>`}
       <div class="setLine ${n.overdue.on ? "" : "dim"} stack"><div><h3>How often</h3></div>${pickRow("overdue.repeat", [["once", "Once per task"], ["daily", "Daily until done"]])}</div>
       ${timeRow("Send at", "overdue.time", !n.overdue.on)}`,
     quiet: `<div class="setLine"><div><h3>Quiet hours</h3><p>Nothing is sent between these times.</p></div>${sw("quiet.on", n.quiet.on)}</div>
@@ -2618,7 +2618,7 @@ function chatContext(){
   const history = data.log.filter(x => x.role !== "event" && !x.pending).slice(-12).map(x => ({role: x.role, text: x.text + (x.draft ? "\n[draft given]" : "")}));
   const tasks = data.tasks.filter(t => t.status === "open").sort(bySort).map(t => ({title: t.title, board: data.settings.names[t.workspace], color: label(t.color), due: t.due}));
   const board = data.tasks.map(t => ({id: t.id, title: t.title, status: t.status, color: t.color, board: t.workspace, cat: t.cat, due: t.due}));
-  return {today: todayIso(), tasks, board, labels: data.settings.labels.home, names: data.settings.names, messages: history};
+  return {today: todayIso(), tasks, board, labels: data.settings.labels.home, colorMode: data.settings.colorMode, names: data.settings.names, messages: history};
 }
 function aiResult(m, r, taskId){
   if (r.error) return aiResolve(m, {text: aiErrText(r.error)});

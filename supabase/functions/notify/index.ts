@@ -67,7 +67,7 @@ async function overdue(user: string, subs: Sub[], prefs: any, force = false) {
   if (!force && (now.minutes < at || now.minutes >= at + 15)) return;
   const {data: rows} = await db.from("tasks").select("data").eq("user_id", user).eq("deleted", false);
   let late = (rows || []).map(r => r.data).filter((t: any) => t.status === "open" && t.due && t.due !== "asap" && t.due < now.date);
-  if (o.scope === "asap") late = late.filter((t: any) => t.color === "red");
+  if (o.scope === "asap" && prefs.colorMode !== "area") late = late.filter((t: any) => t.color === "red");
   if (!force) {
     if (o.repeat === "daily") { if (!(await once(user, "overdue", now.date))) return; }
     else { const fresh = []; for (const t of late) if (await once(user, "overdue-task", t.id)) fresh.push(t); late = fresh; }
@@ -261,7 +261,7 @@ Deno.serve(async (req) => {
   const byUser = new Map<string, Sub[]>();
   (all || []).forEach((s: Sub) => byUser.set(s.user_id, [...(byUser.get(s.user_id) || []), s]));
   const {data: settings} = await db.from("user_settings").select("user_id,data").in("user_id", [...byUser.keys()]);
-  const prefsOf = (u: string): any => ({...DEFAULTS, ...((settings || []).find((x: any) => x.user_id === u)?.data?.notify || {})});
+  const prefsOf = (u: string): any => { const d = (settings || []).find((x: any) => x.user_id === u)?.data || {}; return {...DEFAULTS, ...(d.notify || {}), colorMode: d.colorMode}; };
   // learning and pattern tracking happen for everyone who has tasks
   const {data: owners} = await db.rpc("task_owners");
   const tzOf = (u: string) => (byUser.get(u) || [])[0]?.tz || "America/New_York";

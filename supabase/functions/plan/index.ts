@@ -43,6 +43,7 @@ async function build(user: string, prev: any, feedback: string, span?: {days: nu
   const dates: string[] = prev?.dates || (span ? daysFrom(tz, span.start, span.days) : weekFrom(tz));
   const wd = (iso: string) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", {weekday: "short", timeZone: "UTC"});
   const labels = set?.data?.labels?.home || {red: "ASAP", yellow: "This week", green: "Whenever", blue: "TBD"};
+  const area = set?.data?.colorMode === "area"; // colors mean life areas (e.g. Work/Life/Art), not urgency
   const names = set?.data?.names || {home: "Life", work: "Work", business: "Art"};
   const hidden = set?.data?.hidden || {};
   const tasks = (rows || []).map(r => r.data).filter((t: any) => t.status === "open" && !hidden[t.workspace]);
@@ -52,9 +53,10 @@ async function build(user: string, prev: any, feedback: string, span?: {days: nu
   const list = tasks.map((t: any) => `${t.id} | ${t.title} | ${labels[t.color] || t.color} | ${names[t.workspace] || ""}${t.due ? ` | due ${t.due}` : ""}${t.subtasks?.length ? ` | ${t.subtasks.length} steps` : ""}`).join("\n");
   const prevPlan = prev?.days ? dates.map((iso, i) => `${iso}: ${(prev.days[iso] || prev.days[DAYS[i]] || []).map((x: any) => x.id ? (tasks.find((t: any) => t.id === x.id)?.title || x.id) : "+" + x.suggest).join(", ") || "-"}`).join("\n") : "";
   const got = await gemini(`You plan the coming days for someone using a task board. Today is ${today}. Plan ${dates.length} days: ${wd(dates[0])} ${dates[0]} to ${wd(dates[dates.length - 1])} ${dates[dates.length - 1]}.
-Priority colors in order: ${labels.red} (most urgent), ${labels.yellow}, ${labels.green}, ${labels.blue} (undecided).
+${area ? `Colors are life areas, NOT priorities: ${labels.red}, ${labels.yellow}, ${labels.green}, ${labels.blue}. Every area is equally important; never rank a task higher because of its color.
+Judge urgency only from due dates (a due of ASAP is the most urgent), overdue status and their rules. Keep a healthy mix of areas across the days.` : `Priority colors in order: ${labels.red} (most urgent), ${labels.yellow}, ${labels.green}, ${labels.blue} (undecided).`}
 
-Their open tasks (id | title | priority | board | due | steps):
+Their open tasks (id | title | ${area ? "area" : "priority"} | board | due | steps):
 ${list || "(none)"}
 
 Their planning rules (always follow these):
@@ -62,9 +64,9 @@ ${rules.map(r => "- " + r).join("\n") || "(none yet)"}
 What else is known about them:
 ${facts.map((f: string) => "- " + f).join("\n") || "(nothing yet)"}
 ${prevPlan ? `\nThe schedule you proposed before:\n${prevPlan}` : ""}
-${feedback ? `\nTheir feedback on it: "${feedback}"\nChange the plan to fit it. If they ask for a task's priority to go up or down, set its new priority in "priority" using
+${feedback ? `\nTheir feedback on it: "${feedback}"\nChange the plan to fit it. ${area ? `Colors are areas, so never change them ("priority" stays {}); if they want a task sooner or later, just move it.` : `If they ask for a task's priority to go up or down, set its new priority in "priority" using
 one of: red (${labels.red}), yellow (${labels.yellow}), green (${labels.green}), blue (${labels.blue}), and schedule it to match.
-Only change priorities they asked about. You cannot change due dates. Only add to "rules" a preference that will still apply in future
+Only change priorities they asked about.`} You cannot change due dates. Only add to "rules" a preference that will still apply in future
 weeks (how many tasks a day, days off, how to mix priorities). A one-off request like skipping a task this week is not a rule.` : ""}
 
 How to plan:
@@ -102,7 +104,7 @@ Reply with JSON only:
   });
   // priority changes they asked for (kept from earlier refinements too); applied when they accept
   const prio: Record<string, string> = {...(prev?.priority || {})};
-  Object.entries(got.priority || {}).forEach(([id, c]) => { if (ids.has(id) && ["red", "yellow", "green", "blue"].includes(String(c))) prio[id] = String(c); });
+  if (!area) Object.entries(got.priority || {}).forEach(([id, c]) => { if (ids.has(id) && ["red", "yellow", "green", "blue"].includes(String(c))) prio[id] = String(c); });
   Object.keys(prio).forEach(id => { const t: any = tasks.find((x: any) => x.id === id); if (t && t.color === prio[id]) delete prio[id]; });
   return {dates, note, priority: prio, question: q && !seen.size ? q : null, days, history: [...(prev?.history || []), ...(feedback ? [feedback] : [])].slice(-10)};
 }

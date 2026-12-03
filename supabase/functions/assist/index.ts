@@ -112,7 +112,7 @@ nothing yet, and give a short starter plan for the most overdue one with very sm
 
 ${about}
 ${taskBlock}
-${board.length ? `All their tasks (id | title | status | priority color | board | category | due). Colors: red=${body.labels?.red || "ASAP"}, yellow=${body.labels?.yellow || "This week"}, green=${body.labels?.green || "Whenever"}, blue=${body.labels?.blue || "TBD"}. Boards: home=${body.names?.home || "Life"}, work=${body.names?.work || "Work"}, business=${body.names?.business || "Art"}.\n${board.map(fmtId).join("\n")}` : tasks.length ? `Their other open tasks:\n${tasks.map(fmt).join("\n")}` : ""}
+${board.length ? `All their tasks (id | title | status | priority color | board | category | due). Colors: red=${body.labels?.red || "ASAP"}, yellow=${body.labels?.yellow || "This week"}, green=${body.labels?.green || "Whenever"}, blue=${body.labels?.blue || "TBD"}.${body.colorMode === "area" ? " These colors are life areas, NOT priorities: treat every color as equally important and judge urgency only from due dates (ASAP = most urgent)." : ""} Boards: home=${body.names?.home || "Life"}, work=${body.names?.work || "Work"}, business=${body.names?.business || "Art"}.\n${board.map(fmtId).join("\n")}` : tasks.length ? `Their other open tasks:\n${tasks.map(fmt).join("\n")}` : ""}
 Today is ${body.today || "unknown"}.
 ${history ? `Conversation so far:\n${history}` : ""}
 
