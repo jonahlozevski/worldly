@@ -482,6 +482,8 @@ body.modalOpen{overflow:hidden}
 .setLine{display:flex;align-items:center;gap:12px;padding:8px 0}
 .setLine>div{flex:1;min-width:0}.setLine h3{margin:0}.setLine p{margin:2px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-bottom:1px}
 .setLine .btn{background:var(--soft)}
+.setLine .btn.primary{background:var(--ink);color:#fff}
+.setLine.acct{flex-wrap:wrap}.setLine.acct>div{flex-basis:100%}.setLine.acct .setBtns{flex-wrap:nowrap}
 .setBtns .btn{background:var(--soft)}
 .setBtns .btn:hover{background:var(--soft2)}
 
@@ -960,7 +962,8 @@ const Sync = (() => {
     $("#authPass").placeholder = mode === "newpass" ? "New password (8+ characters)" : "Password (8+ characters)";
     $("#authPass").autocomplete = mode === "in" ? "current-password" : "new-password";
     $('[data-act="authSignUp"]').textContent = mode === "in" ? "First time? Create account" : "Back to sign in";
-    $('[data-act="authSignUp"]').hidden = mode === "newpass";
+    $('[data-act="authSignUp"]').hidden = mode === "newpass" && !user;
+    if (mode === "newpass" && user) $('[data-act="authSignUp"]').textContent = "Cancel";
     $("#authForgot").hidden = mode !== "in";
   }
   function init(){
@@ -1004,6 +1007,7 @@ const Sync = (() => {
     closeSettings(); render(); showAuth();
   }
   return {init, changed, showAuth, signOut, syncNow, client: () => sb, signedIn: () => !!user, toggleMode(){ mode = mode === "in" ? "up" : "in"; renderMode(); $("#authErr").hidden = true; }, forgot(){ mode = "forgot"; renderMode(); $("#authErr").hidden = true; },
+    newPassword(){ mode = "newpass"; renderMode(); $("#authErr").hidden = true; $("#authPass").value = ""; $("#auth").hidden = false; document.body.classList.add("modalOpen"); setTimeout(() => $("#authPass").focus(), 50); },
     email: () => user ? user.email : "", statusText: () => ({synced: "Everything is synced.", syncing: "Syncing…", offline: "Offline right now; changes upload when you're back online.", error: "Couldn't reach the server; changes are saved here and will retry.", local: ""})[status]};
 })();
 function load(){
@@ -1667,7 +1671,7 @@ function openSettings(){
     </div>
     <div class="setGroup setLines">
       <div class="setLine"><div><h3>Guided tour</h3></div><button class="btn" data-act="startTour">Show</button></div>
-      <div class="setLine"><div><h3>Account</h3><p>${Sync.email() ? esc(Sync.email()) : "Not signed in"}</p></div>${Sync.email() ? '<button class="btn" data-act="signOut">Sign out</button>' : '<button class="btn" data-act="signIn">Sign in</button>'}</div>
+      <div class="setLine ${Sync.email() ? "acct" : ""}"><div><h3>Account</h3><p>${Sync.email() ? esc(Sync.email()) : "Not signed in"}</p></div>${Sync.email() ? '<div class="setBtns"><button class="btn primary" data-act="newPass">Reset password</button><button class="btn" data-act="signOut">Sign out</button></div>' : '<button class="btn" data-act="signIn">Sign in</button>'}</div>
     </div>`;
   $("#settings").hidden = false;
   document.body.classList.add("modalOpen");
@@ -1944,7 +1948,8 @@ document.addEventListener("click", e => {
       if (h[x]) delete h[x]; else h[x] = true;
       save(); render(); openSettings(); break; }
     case "signIn": closeSettings(); Sync.showAuth(); break;
-    case "authSignUp": Sync.toggleMode(); break;
+    case "newPass": closeSettings(); Sync.newPassword(); break;
+    case "authSignUp": if (Sync.signedIn() && !$("#authEmail").required){ $("#auth").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); break; } Sync.toggleMode(); break;
     case "authForgot": Sync.forgot(); break;
     case "closeSettings": closeSettings(); break;
     case "archiveAllDone": { const ts = onBoard().filter(t => t.status === "done");
