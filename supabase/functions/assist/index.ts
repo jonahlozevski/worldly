@@ -27,10 +27,17 @@ const SCHEMA = `Reply with JSON only, no other text. Shape:
  "options": ["2-4 short tap-to-answer choices, only when type is question, each under 6 words"],
  "steps": ["3-6 concrete steps, each under 8 words, only when type is plan; leave out steps they already have"],
  "draft": "optional: a finished piece of writing you produced for them (an email, message, list, post) ready to copy, else empty",
+ "actions": [] or a list of changes to make to their board, ONLY when they ask you to change tasks (delete, edit, rename, move, re-prioritize, set/clear due dates, complete, archive, create, add steps). Each item is one of:
+   {"op": "delete", "id": "..."}
+   {"op": "update", "id": "...", "title"?: "...", "color"?: "red|yellow|green|blue", "due"?: "YYYY-MM-DD" | "asap" | "", "board"?: "home|work|business", "notes"?: "...", "status"?: "open|done|archived"}
+   {"op": "create", "title": "...", "color"?: "...", "board"?: "...", "due"?: "..."}
+   {"op": "subtasks", "id": "...", "add": ["step", ...]}
+   Use only task ids from the list below. Never include tasks they didn't ask about. When you return actions, "reply" is one short sentence summarizing the change using their priority names (not color names) and ending with "Tap Apply to confirm." The list of changes is shown under it, so don't repeat every task.
  "schedule": null, or {"days": 1-31, "start": "today" | "tomorrow"} ONLY when they ask you to plan/schedule a number of days (e.g. "plan my next 10 days", "help me plan this week" = 7, "plan the rest of the month"); then keep "reply" to one short sentence saying you're putting it together,
  "remember": ["0-2 short lasting facts about the person learned from their latest message only: skills, experience level, tools they have, preferences, constraints. Third person, under 12 words each, e.g. 'Knows basic Photoshop', 'Has no car'. Empty if nothing new."]}`;
 
 type Task = {title: string; board?: string; color?: string; due?: string; notes?: string; subtasks?: string[]};
+const fmtId = (t: any) => `${t.id} | ${t.title} | ${t.status || "open"} | ${t.color || ""} | ${t.board || ""}${t.cat ? ` | cat ${t.cat}` : ""}${t.due ? ` | due ${t.due}` : ""}`;
 const fmt = (t: Task) => `- ${t.title}${t.board ? ` [${t.board}]` : ""}${t.color ? ` (${t.color})` : ""}${t.due ? ` due ${t.due}` : ""}`;
 
 async function ask(prompt: string): Promise<string> {
@@ -99,11 +106,12 @@ nothing yet, and give a short starter plan for the most overdue one with very sm
       facts.length ? `What you know about them:\n- ${facts.join("\n- ")}` : "",
       struggles.length ? `They have repeatedly finished these areas late: ${struggles.join(", ")}. If the current task belongs to one of those areas (judge from its title${taskCat ? `; it looks like "${taskCat}"` : ""}), use smaller first steps, explain more, and check what is blocking them before assuming.` : "",
     ].filter(Boolean).join("\n");
+    const board: any[] = (body.board || []).slice(0, 300);
     const prompt = `${STYLE}
 
 ${about}
 ${taskBlock}
-${tasks.length ? `Their other open tasks:\n${tasks.map(fmt).join("\n")}` : ""}
+${board.length ? `All their tasks (id | title | status | priority color | board | category | due). Colors: red=${body.labels?.red || "ASAP"}, yellow=${body.labels?.yellow || "This week"}, green=${body.labels?.green || "Whenever"}, blue=${body.labels?.blue || "TBD"}. Boards: home=${body.names?.home || "Life"}, work=${body.names?.work || "Work"}, business=${body.names?.business || "Art"}.\n${board.map(fmtId).join("\n")}` : tasks.length ? `Their other open tasks:\n${tasks.map(fmt).join("\n")}` : ""}
 Today is ${body.today || "unknown"}.
 ${history ? `Conversation so far:\n${history}` : ""}
 
@@ -125,6 +133,7 @@ ${SCHEMA}`;
       options: p.type === "question" ? list(p.options, 4) : [],
       steps: list(p.steps, 6),
       draft: String(p.draft || "").slice(0, 4000),
+      actions: Array.isArray(p.actions) ? p.actions.slice(0, 100) : [],
       schedule: p.schedule && +p.schedule.days ? {days: Math.max(1, Math.min(31, Math.round(+p.schedule.days))), start: p.schedule.start === "today" ? "today" : "tomorrow"} : null,
     });
   } catch (e) {

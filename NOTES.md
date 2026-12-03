@@ -54,3 +54,8 @@ Accept sets each task's `plan` (YYYY-MM-DD): shown as a day tag on the card and 
 Refine sends feedback to `plan` {mode:"refine"}; first schedule may ask one capacity question instead.
 Chat can request any span (1–31 days): assist returns `schedule:{days,start}`, app calls `plan` {mode:"span"} → inbox kind "plan".
 Inbox UI = panel with side arrows (desktop) and ‹ n of N › (all), ←/→ keys; label "Weekly Proposal" (purple) vs "Personal Request" (blue); inbox icon badge shows the count; only the newest chat schedule is kept (older → status replaced); accepting one clears any other schedule with overlapping dates (Undo); desktop shows a Mon–Sun week grid like the calendar (empty weeks collapse to one line), phones show a day list; dismiss has Undo; plans expire after their last day.
+
+## Assistant edits the board
+`assist` can return `actions` (delete/update/create/subtasks with task ids). The app shows them as a list
+with Apply / Cancel; nothing changes until Apply, which is one undoable change. Actions are re-checked
+against the current board when applied.

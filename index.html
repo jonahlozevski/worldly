@@ -610,6 +610,13 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 .tref{font-weight:700}
 .tref.c-red{color:#b03a30}.tref.c-yellow{color:#8a6500}.tref.c-green{color:#2e7a3c}.tref.c-blue{color:#2a66b3}.tref.c-grey{color:#6b6b73}
 .aiSteps{margin:8px 0 2px;padding-left:20px}
+.actList{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
+.actList li{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-size:13.5px;line-height:1.4}
+.actOp{flex:0 0 auto;padding:1px 7px;border-radius:6px;background:#fff;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2)}
+.actOp.del{color:#b03a30}.actOp.add{color:#2e7a3c}
+.actMeta{color:var(--muted);font-size:12.5px}
+.actBtns{display:flex;gap:8px;margin-top:12px}.actBtns .btn{font-size:13px;padding:8px 16px}
+.actBtns .btn:not(.primary){background:#fff}
 .aiOpts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .aiOpt{padding:7px 12px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px var(--soft2);font-size:13px;font-weight:600;color:var(--ink);transition:background-color .2s}
 .aiOpt:hover{background:var(--soft2)}
@@ -2192,8 +2199,9 @@ function renderChat(){
     const draft = m.draft ? `<div class="aiDraft"><pre>${esc(m.draft)}</pre><button class="btn aiCopy" data-act="aiCopy" data-msg="${m.id}">Copy</button></div>` : "";
     const steps = m.steps && m.steps.length ? `<ol class="aiSteps">${m.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>`
       + (m.added ? `<div class="aiAdded">Added to the task</div>` : find(m.taskId) ? `<button class="btn aiAdd" data-act="addSteps" data-msg="${m.id}">Add as subtasks</button>` : "") : "";
+    const acts = m.actions && m.actions.length ? `<ul class="actList">${m.actions.map(a => `<li>${describeAction(a)}</li>`).join("")}</ul>${m.applied === "yes" ? '<div class="aiAdded">Done</div>' : m.applied === "no" ? '<div class="aiAdded">Cancelled</div>' : m.applied === "none" ? "" : `<div class="actBtns"><button class="btn primary" data-act="actApply" data-msg="${m.id}">Apply</button><button class="btn" data-act="actCancel" data-msg="${m.id}">Cancel</button></div>`}` : "";
     const inboxBtn = m.inbox ? `<button class="btn aiAdd" data-act="openInbox">Open Inbox</button>` : "";
-    return stamp + `<div class="msg ${m.role}${m.pending ? " pending" : ""}">${m.role === "ai" ? taskRefs(m.text) : esc(m.text)}${draft}${steps}${opts}${inboxBtn}</div>`;
+    return stamp + `<div class="msg ${m.role}${m.pending ? " pending" : ""}">${m.role === "ai" ? taskRefs(m.text) : esc(m.text)}${draft}${acts}${steps}${opts}${inboxBtn}</div>`;
   }).join("");
   el.scrollTop = el.scrollHeight;
 }
@@ -2236,12 +2244,74 @@ function focusTask(){ const m = data.log.slice(-20).reverse().find(x => x.taskId
 function chatContext(){
   const history = data.log.filter(x => x.role !== "event" && !x.pending).slice(-12).map(x => ({role: x.role, text: x.text + (x.draft ? "\n[draft given]" : "")}));
   const tasks = data.tasks.filter(t => t.status === "open").sort(bySort).map(t => ({title: t.title, board: data.settings.names[t.workspace], color: label(t.color), due: t.due}));
-  return {today: todayIso(), tasks, messages: history};
+  const board = data.tasks.map(t => ({id: t.id, title: t.title, status: t.status, color: t.color, board: t.workspace, cat: t.cat, due: t.due}));
+  return {today: todayIso(), tasks, board, labels: data.settings.labels.home, names: data.settings.names, messages: history};
 }
 function aiResult(m, r, taskId){
   if (r.error) return aiResolve(m, {text: aiErrText(r.error)});
   if (r.schedule) return buildSchedule(m, r);
+  const actions = cleanActions(r.actions);
+  if (actions.length) return aiResolve(m, {text: r.reply || "Here's what I'll change:", actions, taskId: taskId || undefined});
   aiResolve(m, {text: r.reply || "Here's a way in:", steps: r.steps || [], options: r.options || [], draft: r.draft || "", taskId: taskId || undefined});
+}
+/* ---- assistant edits to the board: always shown first, applied only after a tap ---- */
+const COLOR_OK = ["red", "yellow", "green", "blue"];
+function cleanActions(list){
+  return (Array.isArray(list) ? list : []).filter(a => a && typeof a === "object").map(a => {
+    const op = String(a.op || "");
+    if (op === "create") return a.title ? {op, title: String(a.title).slice(0, 200), color: COLOR_OK.includes(a.color) ? a.color : "green", board: BOARDS.includes(a.board) ? a.board : (cur() === "all" ? shownBoards()[0] : cur()), due: /^(\d{4}-\d{2}-\d{2}|asap)$/.test(a.due || "") ? a.due : ""} : null;
+    const t = find(String(a.id || "")); if (!t) return null;
+    const who = {name: t.title, was: t.status === "open" ? t.color : "grey"};
+    if (op === "delete") return {op, id: t.id, ...who};
+    if (op === "subtasks") { const add = (Array.isArray(a.add) ? a.add : []).map(String).filter(Boolean).slice(0, 12); return add.length ? {op, id: t.id, add, ...who} : null; }
+    if (op === "update"){
+      const f = {};
+      if (typeof a.title === "string" && a.title.trim() && a.title.trim() !== t.title) f.title = a.title.trim().slice(0, 200);
+      if (COLOR_OK.includes(a.color) && a.color !== t.color) f.color = a.color;
+      if (typeof a.due === "string" && /^(\d{4}-\d{2}-\d{2}|asap|)$/.test(a.due) && a.due !== t.due) f.due = a.due;
+      if (BOARDS.includes(a.board) && a.board !== t.workspace) f.board = a.board;
+      if (typeof a.notes === "string" && a.notes !== t.notes) f.notes = a.notes.slice(0, 4000);
+      if (["open", "done", "archived"].includes(a.status) && a.status !== t.status) f.status = a.status;
+      return Object.keys(f).length ? {op, id: t.id, ...f, ...who} : null;
+    }
+    return null;
+  }).filter(Boolean);
+}
+function describeAction(a){
+  const t = a.id && find(a.id), nm = a.name || (t && t.title) || "", nc = a.was || (t ? (t.status === "open" ? t.color : "grey") : "grey");
+  const name = nm ? `<b class="tref c-${nc}">${esc(nm)}</b>` : "";
+  const due = d => d === "asap" ? "ASAP" : d ? fromIso(d).toLocaleDateString([], {month: "short", day: "numeric"}) : "no date";
+  if (a.op === "delete") return `<span class="actOp del">Delete</span>${name}`;
+  if (a.op === "create") return `<span class="actOp add">Add</span><b class="tref c-${a.color}">${esc(a.title)}</b> <span class="actMeta">to ${esc(data.settings.names[a.board])}${a.due ? ", due " + due(a.due) : ""}</span>`;
+  if (a.op === "subtasks") return `<span class="actOp">Steps</span>${name} <span class="actMeta">+${a.add.length}</span>`;
+  const bits = [];
+  if (a.title) bits.push(`rename to “${esc(a.title)}”`);
+  if (a.color) bits.push(`priority → ${esc(label(a.color))}`);
+  if (a.due !== undefined) bits.push(`due → ${due(a.due)}`);
+  if (a.board) bits.push(`move to ${esc(data.settings.names[a.board])}`);
+  if (a.notes !== undefined) bits.push("update details");
+  if (a.status) bits.push(a.status === "done" ? "mark done" : a.status === "archived" ? "archive" : "reopen");
+  return `<span class="actOp">Edit</span>${name} <span class="actMeta">${bits.join(", ")}</span>`;
+}
+function applyActions(m){
+  const acts = cleanActions(m.actions); // re-check against the board as it is now
+  if (!acts.length){ m.applied = "none"; save(); renderChat(); return toast("Nothing left to change"); }
+  change(`Applied ${acts.length} change${acts.length > 1 ? "s" : ""}`, () => {
+    acts.forEach(a => {
+      if (a.op === "delete"){ data.tasks = data.tasks.filter(x => x.id !== a.id); return; }
+      if (a.op === "create"){ data.tasks.push(normTask({title: a.title, color: a.color, workspace: a.board, due: a.due})); return; }
+      const t = find(a.id); if (!t) return;
+      if (a.op === "subtasks"){ a.add.forEach(text => t.subtasks.push({id: uid(), text, done: false})); return; }
+      if (a.title) t.title = a.title;
+      if (a.color) t.color = a.color;
+      if (a.due !== undefined) t.due = a.due;
+      if (a.board){ t.workspace = a.board; t.x = t.y = null; }
+      if (a.notes !== undefined) t.notes = a.notes;
+      if (a.status){ t.status = a.status; if (a.status === "done") t.doneAt = Date.now(); if (a.status === "archived") t.archivedAt = Date.now(); if (a.status === "open") t.doneAt = null; }
+    });
+    m.applied = "yes";
+  });
+  renderChat();
 }
 async function buildSchedule(m, r){ // "plan my next 10 days" in chat
   aiResolve(m, {text: r.reply || "Putting your schedule together…", pending: true});
@@ -2412,6 +2482,8 @@ document.addEventListener("click", e => {
     case "lbNext": Lightbox.step(1); break;
     case "closeChat": closeChat(); break;
     case "getStarted": { const t = find(id); if (!t) break; closeEditor(); openChat(); getStarted(t); break; }
+    case "actApply": { const m = data.log.find(x => x.id === a.dataset.msg); if (m) applyActions(m); break; }
+    case "actCancel": { const m = data.log.find(x => x.id === a.dataset.msg); if (m){ m.applied = "no"; save(); renderChat(); } break; }
     case "aiOption": {
       const m = [...data.log].reverse().find(x => x.options && x.options.includes(a.dataset.text));
       if (m && m.checkin && /^not/i.test(a.dataset.text)) Memory.decline(m.checkin);
