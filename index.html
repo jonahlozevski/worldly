@@ -399,6 +399,23 @@ body.modalOpen{overflow:hidden}
 .edGrid .wide{grid-column:1/-1}
 .field{display:flex;flex-direction:column;gap:6px;margin-top:12px}
 .edGrid .field{margin-top:0}
+.pics{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 0;position:relative;z-index:1;flex-shrink:0}
+.pic{position:relative;width:76px;height:76px;border-radius:14px;overflow:hidden;background:rgba(255,255,255,.5);flex:0 0 auto}
+.pic img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .2s}
+.pic img.ok{opacity:1}
+.pics.small{gap:8px;margin:10px 0 0}
+.pics.small .pic{width:44px;height:44px;border-radius:10px;overflow:visible}
+.pics.small .pic img{border-radius:10px}
+.picDel{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:14px;line-height:20px;text-align:center;box-shadow:0 0 0 2px #fff}
+.picAdd{width:44px;height:44px;border-radius:10px;border:1.5px dashed rgba(25,25,30,.25);color:rgba(25,25,30,.45);font-size:22px;font-weight:300;display:grid;place-items:center}
+.picAdd:hover{border-color:rgba(25,25,30,.5);color:var(--ink2)}
+.pic.loading{animation:pulse 1.2s infinite}
+.lightbox{position:fixed;inset:0;z-index:90;background:rgba(15,15,20,.92);display:grid;place-items:center;overflow:hidden;touch-action:none}
+.lightbox img{max-width:94vw;max-height:88vh;border-radius:12px;user-select:none;-webkit-user-drag:none;transition:transform .15s;will-change:transform}
+.lightbox.dragging img{transition:none}
+.lbX{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:26px;line-height:1;display:grid;place-items:center;padding-bottom:2px}
+.lbNav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center}
+.lbNav.prev{left:12px}.lbNav.next{right:12px}
 .lbl{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(25,25,30,.5)}
 .lbl em{font-style:normal;margin-left:6px;color:rgba(25,25,30,.35)}
 .sheet input:not([type=checkbox]),.sheet textarea.box{width:100%;border:0;outline:0;background:rgba(255,255,255,.55);border-radius:11px;padding:10px 12px;font-size:15px;font-weight:500}
@@ -624,6 +641,8 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
     <button class="sub authAlt" type="button" data-act="authForgot" id="authForgot">Forgot password?</button>
   </form>
 </div></div>
+<input type="file" id="picInput" accept="image/*" multiple hidden>
+<div class="lightbox" id="lightbox" hidden><img id="lbImg" alt=""><button class="lbX" data-act="lbClose" aria-label="Close">×</button><button class="lbNav prev" data-act="lbPrev" aria-label="Previous"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="lbNav next" data-act="lbNext" aria-label="Next"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
 <div class="modal" id="settings" hidden><div class="sheet plain" id="settingsSheet" role="dialog" aria-modal="true" aria-label="Settings"></div></div>
 <div class="toast" id="toast" role="status"></div>
 <div class="tourShade" id="tourShade" hidden></div>
@@ -725,7 +744,8 @@ function normTask(t){
     subtasks: (Array.isArray(t.subtasks) ? t.subtasks : []).map(s => ({id: String(s.id || uid()), text: String(s.text || ""), done: !!s.done})),
     x: Number.isFinite(t.x) ? t.x : null,
     y: Number.isFinite(t.y) ? t.y : null,
-    z: +t.z || 0
+    z: +t.z || 0,
+    images: (Array.isArray(t.images) ? t.images : []).filter(x => x && x.path).slice(0, 5).map(x => ({id: String(x.id || uid()), path: String(x.path)}))
   };
 }
 /* Old DayDeck format: kind = lightning/medium/long, due = "MM/DD", completed = bool */
@@ -1359,8 +1379,10 @@ function renderEditor(){
       <h2 class="viewTitle">${esc(t.title)}</h2>
       ${t.subtasks.length ? `<ul class="viewSubs">${t.subtasks.map(s => `<li class="${s.done ? "done" : ""}"><button class="subCheck" data-act="sub" data-sub="${s.id}" aria-label="Toggle subtask"></button><span>${esc(s.text)}</span></li>`).join("")}</ul>` : ""}
       ${t.notes.trim() ? `<p class="viewNotes">${esc(t.notes)}</p>` : ""}
+      ${t.images.length ? `<div class="pics">${t.images.map(p => `<button class="pic" data-act="openPic" data-pic="${p.id}" aria-label="Open picture"><img data-path="${esc(p.path)}" alt=""></button>`).join("")}</div>` : ""}
       ${t.status === "archived" ? `<div class="edFoot"><button class="btn primary" data-act="restore">Put back on board</button></div>` : ""}
       ${t.cat ? `<span class="catMark" aria-hidden="true">${catSvg(t.cat)}</span>` : ""}`;
+    Pics.fill(sh);
     return;
   }
   sh.innerHTML = `
@@ -1391,6 +1413,7 @@ function renderEditor(){
     </div>
     <div class="field"><span class="lbl">Details</span>
       <textarea class="box" data-field="notes" placeholder="Add details or information…">${esc(t.notes)}</textarea>
+      <div class="pics small">${t.images.map(p => `<div class="pic"><img data-path="${esc(p.path)}" alt=""><button class="picDel" data-act="picDel" data-pic="${p.id}" aria-label="Remove picture">×</button></div>`).join("")}${"<div class=\"pic loading\"></div>".repeat(Pics.busy(t.id))}${t.images.length + Pics.busy(t.id) < 5 ? `<button class="picAdd" data-act="picAdd" aria-label="Add picture" title="Add picture (up to 5)">+</button>` : ""}</div>
     </div>
     <div class="edFoot">
       ${t.status === "archived"
@@ -1401,7 +1424,120 @@ function renderEditor(){
     </div>
     <div class="meta">Created ${new Date(t.created).toLocaleDateString([], {month: "short", day: "numeric", year: "numeric"})}${t.doneAt ? " · done " + new Date(t.doneAt).toLocaleDateString([], {month: "short", day: "numeric"}) : ""}</div>`;
   requestAnimationFrame(() => autosize($(".edTitle", sh)));
+  Pics.fill(sh);
 }
+
+/* ============ pictures ============
+   Stored privately in Supabase Storage at <user id>/<task id>/<picture id>.jpg. Shrunk to
+   at most 1600px before upload. Shown through short-lived private links. */
+const Pics = (() => {
+  const BUCKET = "task-images", urls = {}, uploading = {};
+  const store = () => Sync.client() && Sync.client().storage.from(BUCKET);
+  async function fill(root){
+    const imgs = [...root.querySelectorAll("img[data-path]")]; if (!imgs.length || !store()) return;
+    const need = [...new Set(imgs.map(i => i.dataset.path).filter(p => !urls[p] || urls[p].exp < Date.now()))];
+    if (need.length){
+      const {data: d} = await store().createSignedUrls(need, 3600);
+      (d || []).forEach(x => { if (x.signedUrl) urls[x.path] = {url: x.signedUrl, exp: Date.now() + 3000e3}; });
+    }
+    imgs.forEach(i => { const u = urls[i.dataset.path]; if (u && i.src !== u.url){ i.onload = () => i.classList.add("ok"); i.src = u.url; } else if (u) i.classList.add("ok"); });
+  }
+  function shrink(file){
+    return new Promise((res, rej) => {
+      const img = new Image(), u = URL.createObjectURL(file);
+      img.onload = () => {
+        const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+        c.toBlob(b => b ? res(b) : rej(new Error("convert")), "image/jpeg", .85);
+      };
+      img.onerror = () => { URL.revokeObjectURL(u); rej(new Error("read")); };
+      img.src = u;
+    });
+  }
+  async function add(t, files){
+    if (!Sync.signedIn()) return toast("Sign in to add pictures");
+    if (!navigator.onLine) return toast("Connect to the internet to add pictures");
+    const room = 5 - t.images.length - (uploading[t.id] || 0);
+    files = files.slice(0, Math.max(0, room));
+    if (!files.length) return toast("Up to 5 pictures per task");
+    uploading[t.id] = (uploading[t.id] || 0) + files.length; if (editingId === t.id) renderEditor();
+    const uidUser = (await Sync.client().auth.getUser()).data.user.id;
+    let failed = 0;
+    for (const f of files){
+      try {
+        const blob = await shrink(f), id = uid(), path = `${uidUser}/${t.id}/${id}.jpg`;
+        const {error} = await store().upload(path, blob, {contentType: "image/jpeg"});
+        if (error) throw error;
+        urls[path] = {url: URL.createObjectURL(blob), exp: Date.now() + 3000e3};
+        const cur = find(t.id); if (cur) change(null, () => { cur.images.push({id, path}); }, {undo: false});
+      } catch { failed++; }
+      uploading[t.id]--; if (editingId === t.id) renderEditor();
+    }
+    if (failed) toast(failed > 1 ? `${failed} pictures couldn't upload` : "A picture couldn't upload");
+  }
+  function remove(t, picId){
+    const p = t.images.find(x => x.id === picId); if (!p) return;
+    change("Picture removed", () => { t.images = t.images.filter(x => x.id !== picId); }, {undo: false});
+    if (store()) store().remove([p.path]);
+  }
+  return {fill, add, remove, busy: id => uploading[id] || 0, url: p => urls[p] && urls[p].url};
+})();
+
+/* expanded picture view: pinch or scroll to zoom, drag to move, double-tap to zoom in/out */
+const Lightbox = (() => {
+  let list = [], i = 0, z = 1, x = 0, y = 0;
+  const el = () => $("#lightbox"), img = () => $("#lbImg"), pts = new Map();
+  let pinch0 = null, pan0 = null, lastTap = 0, moved = false, onImg = false;
+  const apply = () => { img().style.transform = `translate(${x}px,${y}px) scale(${z})`; };
+  const reset = () => { z = 1; x = y = 0; apply(); };
+  function show(){
+    const p = list[i]; reset();
+    img().src = Pics.url(p.path) || ""; 
+    $(".lbNav.prev").hidden = $(".lbNav.next").hidden = list.length < 2;
+  }
+  function open(t, picId){ list = t.images.slice(); i = Math.max(0, list.findIndex(p => p.id === picId)); el().hidden = false; show(); }
+  function close(){ el().hidden = true; img().src = ""; }
+  function step(d){ i = (i + d + list.length) % list.length; show(); }
+  function zoomAt(nz, cx, cy){
+    nz = Math.min(5, Math.max(1, nz));
+    const r = el().getBoundingClientRect(), ox = cx - r.width / 2 - x, oy = cy - r.height / 2 - y;
+    x -= ox * (nz / z - 1); y -= oy * (nz / z - 1); z = nz;
+    if (z === 1){ x = y = 0; }
+    apply();
+  }
+  function init(){
+    const L = el();
+    L.addEventListener("pointerdown", e => {
+      if (e.target.closest("button")) return;
+      onImg = e.target === img(); L.setPointerCapture(e.pointerId); pts.set(e.pointerId, {x: e.clientX, y: e.clientY}); moved = false;
+      if (pts.size === 2){ const [a, b] = [...pts.values()]; pinch0 = {d: Math.hypot(a.x - b.x, a.y - b.y), z, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2}; }
+      else pan0 = {x: e.clientX - x, y: e.clientY - y};
+      L.classList.add("dragging");
+    });
+    L.addEventListener("pointermove", e => {
+      if (!pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+      if (pts.size === 2 && pinch0){ const [a, b] = [...pts.values()]; moved = true; zoomAt(pinch0.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch0.d, pinch0.cx, pinch0.cy); }
+      else if (pts.size === 1 && z > 1 && pan0){ if (Math.abs(e.clientX - pan0.x - x) + Math.abs(e.clientY - pan0.y - y) > 3) moved = true; x = e.clientX - pan0.x; y = e.clientY - pan0.y; apply(); }
+    });
+    const up = e => {
+      if (!pts.has(e.pointerId)) return;
+      pts.delete(e.pointerId); if (pts.size < 2) pinch0 = null;
+      if (pts.size === 1){ const [a] = [...pts.values()]; pan0 = {x: a.x - x, y: a.y - y}; }
+      if (pts.size) return;
+      L.classList.remove("dragging");
+      if (moved) return;
+      const now = Date.now();
+      if (now - lastTap < 300){ zoomAt(z > 1 ? 1 : 2.5, e.clientX, e.clientY); lastTap = 0; return; }
+      lastTap = now;
+      if (!onImg && z === 1) setTimeout(() => { if (lastTap === now) close(); }, 300); // tap outside the picture closes
+    };
+    L.addEventListener("pointerup", up); L.addEventListener("pointercancel", up);
+    L.addEventListener("wheel", e => { e.preventDefault(); zoomAt(z * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); }, {passive: false});
+  }
+  return {open, close, step, init, isOpen: () => !el().hidden};
+})();
 
 /* ============ settings ============ */
 function openSettings(){
@@ -1669,6 +1805,12 @@ document.addEventListener("click", e => {
     case "moveBoard": { const t = find(id); if (t.workspace === a.dataset.board) break;
       change(`Moved to ${data.settings.names[a.dataset.board]}`, () => { t.workspace = a.dataset.board; t.x = t.y = null; }); break; }
     case "close": closeEditor(); break;
+    case "picAdd": $("#picInput").dataset.id = editingId; $("#picInput").click(); break;
+    case "picDel": { const t = find(editingId); if (t) Pics.remove(t, a.dataset.pic); break; }
+    case "openPic": { const t = find(editingId); if (t) Lightbox.open(t, a.dataset.pic); break; }
+    case "lbClose": Lightbox.close(); break;
+    case "lbPrev": Lightbox.step(-1); break;
+    case "lbNext": Lightbox.step(1); break;
     case "closeChat": closeChat(); break;
     case "getStarted": { const t = find(id); if (!t) break; closeEditor(); openChat(); getStarted(t); break; }
     case "addSteps": { const m = data.log.find(x => x.id === a.dataset.msg), t = m && find(m.taskId); if (!t) break;
@@ -1732,6 +1874,7 @@ document.addEventListener("keydown", e => {
     return;
   }
   if (e.target.classList.contains("edTitle") && e.key === "Enter"){ e.preventDefault(); e.target.blur(); return; }
+  if (Lightbox.isOpen()){ if (e.key === "Escape") Lightbox.close(); if (e.key === "ArrowLeft") Lightbox.step(-1); if (e.key === "ArrowRight") Lightbox.step(1); return; }
   if (e.key === "Escape"){
     if (tourStep >= 0) return endTour();
     if (!$("#pop").hidden) return closePop();
@@ -1842,6 +1985,8 @@ if (TOUR_EVERY_LOAD || !tourSeen) setTimeout(maybeTour, 350);
 lastW = $("#board").clientWidth;
 if (migratedNotice) toast(`Brought over ${data.tasks.length} tasks from your old board`);
 Sync.init();
+Lightbox.init();
+$("#picInput").addEventListener("change", e => { const t = find(e.target.dataset.id); if (t) Pics.add(t, [...e.target.files]); e.target.value = ""; });
 /* Updates: check for a new version whenever the app comes back to the screen. When one has
    installed, reload once — right away if nothing is open, otherwise the next time it's hidden. */
 if ("serviceWorker" in navigator && location.protocol === "https:"){
