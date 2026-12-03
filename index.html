@@ -1094,7 +1094,7 @@ const Sync = (() => {
   const keep = () => { try { localStorage.setItem(META, JSON.stringify(meta)); } catch {} };
   const js = t => JSON.stringify(t);
   // settings that follow the account (everything else, like the current view, stays per device)
-  const acct = () => ({names: data.settings.names, labels: data.settings.labels, hidden: data.settings.hidden, hiddenColors: data.settings.hiddenColors, theme: data.settings.theme, notify: data.settings.notify});
+  const acct = () => ({names: data.settings.names, labels: data.settings.labels, hidden: data.settings.hidden, hiddenColors: data.settings.hiddenColors, notify: data.settings.notify}); // appearance stays per device
   function setStatus(s){
     status = s;
     const el = $("#saveState"); if (!el) return;
@@ -1208,7 +1208,7 @@ const Sync = (() => {
     if (row.updated_at === meta.setPull) return;
     if (meta.setBase !== undefined && meta.setDirtyAt && meta.setDirtyAt > row.modified && js(acct()) !== meta.setBase) return; // newer local change wins
     const n = normalizeData({version: 2, settings: Object.assign({}, data.settings, row.data), tasks: []}).settings;
-    data.settings.names = n.names; data.settings.labels = n.labels; data.settings.hidden = n.hidden; data.settings.hiddenColors = n.hiddenColors; data.settings.theme = n.theme; data.settings.notify = n.notify; applyTheme();
+    data.settings.names = n.names; data.settings.labels = n.labels; data.settings.hidden = n.hidden; data.settings.hiddenColors = n.hiddenColors; data.settings.notify = n.notify;
     meta.setBase = js(acct()); meta.setPull = row.updated_at; delete meta.setDirtyAt; keep();
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {}
     render(); if (!$("#settings").hidden) openSettings();
@@ -1991,7 +1991,7 @@ function setSections(){
     habits: {title: "AI profile", icon: '<svg viewBox="0 0 28 28"><path d="M14 3Q16.8 11.2 25 14Q16.8 16.8 14 25Q11.2 16.8 3 14Q11.2 11.2 14 3z" fill="#7d8ff0"/></svg>', sub: aiOff() ? "Off" : facts.length ? `${facts.length}` : "",
       html: aiProfileHtml()},
     look: {title: "Appearance", icon: '<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#2c3038"/><path d="M14 4a10 10 0 010 20z" fill="#e9eaee"/><circle cx="14" cy="14" r="10" fill="none" stroke="#9094a0" stroke-width="1.5"/></svg>', sub: {light: "Light", dark: "Dark", black: "Black"}[data.settings.theme],
-      html: `<div class="setGroup"><h3>Appearance</h3><p>Dark is a soft slate grey that's easy on the eyes. Black is pure black, best for phone screens at night.</p>
+      html: `<div class="setGroup"><h3>Appearance</h3><p>Dark is a soft slate grey that's easy on the eyes. Black is pure black, best for phone screens at night. This only changes this device.</p>
       <div class="themePick">${[["light", "Light"], ["dark", "Dark"], ["black", "Black"]].map(([k, l]) => `<button class="themeOpt ${data.settings.theme === k ? "on" : ""}" data-act="setTheme" data-theme="${k}"><span class="themeSwatch t-${k}"><i></i><i></i><i></i></span>${l}</button>`).join("")}</div></div>`},
     stats: {title: "Your stats", icon: NI.stats, html: statsHtml()},
     account: {title: "Account", icon: '<svg viewBox="0 0 28 28"><circle cx="14" cy="10" r="5" fill="#9aa3b2"/><path d="M4.5 24c1.2-5 5-7.5 9.5-7.5s8.3 2.5 9.5 7.5z" fill="#9aa3b2"/></svg>', sub: Sync.email() ? "" : "Not signed in",
@@ -3071,6 +3071,7 @@ function seedReal(){
 try { document.fonts.ready.then(() => sizeCal()); } catch {}
 window.addEventListener("load", () => sizeCal());
 load();
+try { const lt = localStorage.getItem("worldly-theme"); if (["light", "dark", "black"].includes(lt)) data.settings.theme = lt; } catch {} // this device's own choice
 applyTheme();
 data.log = data.log.filter(m => !m.pending); // drop "Thinking…" left over if the app closed mid-answer
 if (!data.settings.seed1){ data.settings.seed1 = data.settings.seed3 = true; save(); migratedNotice = false; }

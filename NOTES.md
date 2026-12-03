@@ -69,6 +69,6 @@ against the current board when applied.
 - Settings has "Your stats" (computed in the app from finished tasks).
 
 ## Themes
-Settings → Appearance: light / dark (soft slate) / black. `data.settings.theme`, synced; applied as
+Settings → Appearance: light / dark (soft slate) / black. Per device (localStorage "worldly-theme"), not synced; applied as
 `<html data-theme>`; theme overrides are the `:root[data-theme=...]` variable blocks at the top of the CSS.
 Stylesheet colors use variables (--panel, --inkRGB, --hiRGB, --onInk), so new CSS should too.
