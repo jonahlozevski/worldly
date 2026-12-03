@@ -1603,7 +1603,7 @@ const Lightbox = (() => {
       const now = Date.now();
       if (now - lastTap < 300){ zoomAt(z > 1 ? 1 : 2.5, e.clientX, e.clientY); lastTap = 0; return; }
       lastTap = now;
-      if (!onImg && z === 1) setTimeout(() => { if (lastTap === now) close(); }, 300); // tap outside the picture closes
+      if (z === 1) setTimeout(() => { if (lastTap === now) close(); }, 300); // a single tap anywhere closes (waits a moment in case it's a double-tap to zoom)
     };
     L.addEventListener("pointerup", up); L.addEventListener("pointercancel", up);
     L.addEventListener("wheel", e => { e.preventDefault(); zoomAt(z * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); }, {passive: false});
