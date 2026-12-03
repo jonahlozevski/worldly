@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION whenever the app shell changes.
-const VERSION = "v77";
+const VERSION = "v78";
 const SHELL = ["./", "index.html", "manifest.json", "icons/wl-192.png", "icons/wl-512.png", "icons/wl-touch-180.png", "icons/worldly.svg", "icons/worldly-48.png",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

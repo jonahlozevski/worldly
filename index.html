@@ -1000,7 +1000,7 @@ function normalizeData(x){
   const tm = (v, d) => /^\d{2}:\d{2}$/.test(v || "") ? v : d, q = nf.quiet || {}, od = nf.overdue || {};
   out.settings.notify = {digest: nf.digest !== false, checkins: nf.checkins !== false, weekly: nf.weekly !== false, time: tm(nf.time, "09:00"),
     weeklyDay: Number.isInteger(nf.weeklyDay) && nf.weeklyDay >= 0 && nf.weeklyDay < 7 ? nf.weeklyDay : 0, weeklyTime: tm(nf.weeklyTime, "15:00"),
-    quiet: {on: !!q.on, start: tm(q.start, "22:00"), end: tm(q.end, "08:00")}, snoozeUntil: +nf.snoozeUntil || 0,
+    quiet: {on: !!q.on, start: tm(q.start, "22:00"), end: tm(q.end, "08:00")}, snoozeUntil: +nf.snoozeUntil || 0, snoozeDays: [1, 3, 7].includes(+nf.snoozeDays) ? +nf.snoozeDays : 0,
     overdue: {on: od.on !== false, repeat: od.repeat === "daily" ? "daily" : "once", scope: od.scope === "asap" ? "asap" : "all", time: tm(od.time, "17:00")}};
   BOARDS.forEach(b => { if (s.names && typeof s.names[b] === "string" && s.names[b].trim()) out.settings.names[b] = s.names[b].trim().slice(0, 16); });
   BOARDS.forEach(b => {
@@ -2352,7 +2352,7 @@ async function openNotifs(msg = "", section){
     quiet: `<div class="setLine"><div><h3>Quiet hours</h3><p>Nothing is sent between these times.</p></div>${sw("quiet.on", n.quiet.on)}</div>
       ${timeRow("From", "quiet.start", !n.quiet.on)}${timeRow("Until", "quiet.end", !n.quiet.on)}`,
     snooze: `<div class="setLine stack"><div><h3>Snooze everything</h3><p>${n.snoozeUntil > Date.now() ? `Snoozed until ${new Date(n.snoozeUntil).toLocaleDateString([], {weekday: "long", month: "short", day: "numeric"})}, ${new Date(n.snoozeUntil).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})}.` : "Pause all notifications for a while, like on vacation."}</p></div>
-      <div class="tRow optRow" style="grid-template-columns:repeat(4,1fr)">${[[0, "Off"], [1, "1 day"], [3, "3 days"], [7, "1 week"]].map(([d, l]) => `<button class="tChip ${(!d && !(n.snoozeUntil > Date.now())) ? "on" : ""}" data-act="snooze" data-days="${d}">${l}</button>`).join("")}</div></div>`,
+      <div class="tRow optRow" style="grid-template-columns:repeat(4,1fr)">${[[0, "Off"], [1, "1 day"], [3, "3 days"], [7, "1 week"]].map(([d, l]) => `<button class="tChip ${(n.snoozeUntil > Date.now() ? d === n.snoozeDays : !d) ? "on" : ""}" data-act="snooze" data-days="${d}">${l}</button>`).join("")}</div></div>`,
     checkins: `<div class="setLine"><div><h3>Check-ins</h3><p>A nudge from the assistant when a kind of task keeps slipping.</p></div>${sw("checkins", n.checkins)}</div>`,
     test: (sub ? '<div class="setLine"><div><h3>Test</h3><p>Send a notification to your devices now.</p></div><button class="btn" data-act="pushTest">Send</button></div>' : "")
       + (sub && Sync.email() === "jonah.lozevski@gmail.com" ? `<div class="setLine"><div><h3>Try each kind</h3><p>Temporary, only on your account.</p></div><div class="setBtns"><button class="btn" data-act="pushKind" data-kind="digest">Summary</button><button class="btn" data-act="pushKind" data-kind="weekly">Weekly</button><button class="btn" data-act="pushKind" data-kind="checkin">Check-in</button><button class="btn" data-act="pushKind" data-kind="overdue">Overdue</button></div></div>` : "")
@@ -2798,7 +2798,7 @@ document.addEventListener("click", e => {
     case "closeNotifs": closeNotifs(); break;
     case "timeToggle": timeOpen = timeOpen === a.dataset.key ? false : a.dataset.key; openNotifs(); break;
     case "optSet": { const k = a.dataset.key, v = a.dataset.val; nSet(k, /^\d+$/.test(v) ? +v : v); openNotifs(); break; }
-    case "snooze": { const d = +a.dataset.days; nSet("snoozeUntil", d ? Date.now() + d * 864e5 : 0); openNotifs(d ? "" : ""); break; }
+    case "snooze": { const d = +a.dataset.days; data.settings.notify.snoozeDays = d; nSet("snoozeUntil", d ? Date.now() + d * 864e5 : 0); openNotifs(); break; }
     case "timeSet": { const key = a.dataset.key || "time"; setTimePart(a.dataset.val, key); const t = nGet(key), tp = $(`.timePick[data-key="${key}"]`);
       const tb = $(`.timeBtn[data-key="${key}"]`); if (tb) tb.textContent = fmtTime(t);
       if (tp){ const w = document.createElement("div"); w.innerHTML = timePicker(t, key); const np = w.firstElementChild; np.classList.add("still"); tp.replaceWith(np); }
