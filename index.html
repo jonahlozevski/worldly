@@ -492,8 +492,6 @@ body.modalOpen{overflow:hidden}
 .menuIcon{width:26px;height:26px;display:grid;place-items:center;flex:0 0 26px}.menuIcon svg{width:24px;height:24px}
 .menuDots{display:grid;grid-template-columns:1fr 1fr;gap:3px}.menuDots i{width:9px;height:9px;border-radius:50%}
 .menuLabel{flex:1}
-.menuRow{transition:background-color .12s ease}
-.menuRow.pressed{background:var(--soft2)}
 .menuSub{font-size:15px;font-weight:500;color:var(--muted)}
 .menuChev{width:16px;height:16px;fill:none;stroke:var(--faint);stroke-width:2}
 .setNav .setBack{display:flex;align-items:center;gap:2px;font-size:17px;font-weight:600;color:var(--ink);margin-left:-6px}
@@ -830,8 +828,6 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
   <footer class="foot">
     <button data-act="settings">Settings</button>
     <button data-act="notifs">Notifications</button>
-    <button data-act="export">Export backup</button>
-    <button data-act="import">Import backup</button>
     <input type="file" id="importFile" accept=".json,application/json" hidden>
   </footer>
 </div>
@@ -1962,26 +1958,20 @@ async function loadDevices(){
 /* ---- Delete account: several deliberate steps; nothing happens by accident ---- */
 let del = {understand: false, typed: "", pw: "", armed: false, count: 0, busy: false, result: null};
 function deleteHtml(){
-  const practice = Sync.email() === "jonah.lozevski@gmail.com";
-  const nTasks = data.tasks.length, nChat = data.log.length, nPics = data.tasks.reduce((n, t) => n + t.images.length, 0);
   if (del.result) return `<div class="setGroup"><h3>${del.result.practice ? "Practice run complete" : "Account deleted"}</h3>
     <p>${del.result.practice ? "Every check passed. <b>Nothing was deleted.</b> A real deletion would have removed:" : "Everything has been removed."}</p>
     <ul class="delList"><li>${del.result.counts.tasks} tasks</li><li>${del.result.counts.chat_messages} chat messages</li><li>${del.result.counts.files} pictures and files</li><li>${del.result.counts.inbox} inbox items</li><li>${del.result.counts.devices} devices</li></ul></div>`;
-  const ready = del.understand && del.typed === "DELETE" && del.pw.length >= 6;
+  const ready = del.typed === "DELETE" && del.pw.length >= 6;
   return `<div class="setGroup delPage">
-    ${practice ? '<p class="practice">Practice mode on your account: you can go through every step safely. Nothing will be deleted.</p>' : ""}
     <h3 class="delTitle">Delete account</h3>
     <p>This permanently deletes your account and everything in it. It cannot be undone, and there is no backup.</p>
-    <ul class="delList"><li>${nTasks} tasks and their subtasks</li><li>${nChat} assistant messages</li><li>${nPics} pictures and files</li><li>Your schedules, preferences and habits</li><li>Notifications on all your devices</li></ul>
-    <p class="delStep"><b>1.</b> Consider saving a copy first with <button class="linkBtn" data-act="export">Export backup</button>.</p>
-    <label class="delStep delCheck"><input type="checkbox" id="delUnderstand" ${del.understand ? "checked" : ""}> <span><b>2.</b> I understand this deletes everything permanently.</span></label>
-    <p class="delStep"><b>3.</b> Type <b>DELETE</b> in capital letters.</p>
+    <p class="delStep"><b>1.</b> Type <b>DELETE</b> in capital letters.</p>
     <input id="delTyped" autocomplete="off" autocapitalize="characters" placeholder="DELETE" value="${esc(del.typed)}">
-    <p class="delStep"><b>4.</b> Enter your password.</p>
+    <p class="delStep"><b>2.</b> Enter your password.</p>
     <input id="delPw" type="password" autocomplete="current-password" placeholder="Password" value="${esc(del.pw)}">
     ${acctMsg ? `<p class="notifMsg">${esc(acctMsg)}</p>` : ""}
     <div class="delBtns">${del.busy ? '<span class="wkBusy">Working…</span>' : del.armed
-      ? `<button class="btn danger delFinal" data-act="delFinal" ${del.count > 0 ? "disabled" : ""}>${del.count > 0 ? `Wait ${del.count}…` : practice ? "Run practice deletion" : "Yes, delete everything forever"}</button><button class="btn" data-act="delDisarm">Cancel</button>`
+      ? `<button class="btn danger delFinal" data-act="delFinal" ${del.count > 0 ? "disabled" : ""}>${del.count > 0 ? `Wait ${del.count}…` : "Yes, delete everything"}</button><button class="btn" data-act="delDisarm">Cancel</button>`
       : `<button class="btn danger" data-act="delArm" ${ready ? "" : "disabled"}>Delete my account</button>`}</div>
   </div>`;
 }
@@ -1996,7 +1986,7 @@ function wireAccount(){
     openSettings();
   });
   const u = $("#delUnderstand"), t = $("#delTyped"), pw = $("#delPw");
-  const upd = () => { const b = $('[data-act="delArm"]'); if (b) b.disabled = !(del.understand && del.typed === "DELETE" && del.pw.length >= 6); };
+  const upd = () => { const b = $('[data-act="delArm"]'); if (b) b.disabled = !(del.typed === "DELETE" && del.pw.length >= 6); };
   if (u) u.addEventListener("change", () => { del.understand = u.checked; upd(); });
   if (t) t.addEventListener("input", () => { del.typed = t.value; upd(); });
   if (pw) pw.addEventListener("input", () => { del.pw = pw.value; upd(); });
@@ -2596,6 +2586,9 @@ function scheduleAsk(q){ // "make me a 3 day schedule", "plan my week", "plan th
   return {days: Math.max(1, Math.min(31, n)), start: /\btoday\b|\bstarting now\b/i.test(q) || n <= 3 ? "today" : "tomorrow"};
 }
 async function sendChat(q){
+  // backups now live in the assistant: "export a backup", "import my backup"
+  if (/\b(export|download|save)\b.*\b(backup|data|copy)\b|\bbackup\b.*\b(export|download)\b/i.test(q)){ logEntry("user", q); exportBackup(); logEntry("ai", location.protocol === "file:" ? "Your backup file is downloading." : "I copied your backup. Paste it into a note to keep it safe."); return; }
+  if (/\b(import|restore|load)\b.*\bbackup\b/i.test(q)){ logEntry("user", q); $("#importFile").click(); logEntry("ai", "Pick your backup file and I'll restore it. This replaces what's on your board now (you can undo)."); return; }
   const sched = scheduleAsk(q);
   if (sched){ logEntry("user", q); const m = aiPending(); return buildSchedule(m, {schedule: sched, reply: "Putting your schedule together…"}); }
   logEntry("user", q);
@@ -2762,17 +2755,16 @@ document.addEventListener("click", e => {
       sendChat(a.dataset.text); break; }
     case "forget": Memory.forget(a.dataset.id).then(() => openSettings()); break;
     case "memAll": if (isPhone()){ setAnim = "slideIn"; openSettings("habits"); } else openMemAll(); break;
-    case "setOpen": if (a.classList.contains("menuRow") && !a.classList.contains("pressed")){ a.classList.add("pressed"); setTimeout(() => a.click(), 130); break; }
-      setAnim = "slideIn"; if (a.dataset.sec === "delete"){ del = {understand: false, typed: "", pw: "", armed: false, count: 0, busy: false, result: null}; acctMsg = ""; } openSettings(a.dataset.sec); break;
+    case "setOpen": setAnim = "slideIn"; if (a.dataset.sec === "delete"){ del = {understand: false, typed: "", pw: "", armed: false, count: 0, busy: false, result: null}; acctMsg = ""; } openSettings(a.dataset.sec); break;
     case "delBack": setAnim = "slideBack"; acctMsg = ""; openSettings(isPhone() ? "account" : null); break;
     case "emailToggle": acctEmailOpen = !acctEmailOpen; acctMsg = ""; openSettings(); if (acctEmailOpen) setTimeout(() => $("#newEmail") && $("#newEmail").focus(), 50); break;
     case "devRemove": Sync.client().from("devices").delete().eq("id", a.dataset.id).then(() => loadDevices()); break;
-    case "delArm": if (!(del.understand && del.typed === "DELETE" && del.pw.length >= 6)) break;
+    case "delArm": if (!(del.typed === "DELETE" && del.pw.length >= 6)) break;
       del.armed = true; del.count = 5; openSettings();
-      { const tick = setInterval(() => { if (!del.armed){ clearInterval(tick); return; } del.count--; if (del.count <= 0) clearInterval(tick); const b = $(".delFinal"); if (b){ b.disabled = del.count > 0; b.textContent = del.count > 0 ? `Wait ${del.count}…` : (Sync.email() === "jonah.lozevski@gmail.com" ? "Run practice deletion" : "Yes, delete everything forever"); } }, 1000); }
+      { const tick = setInterval(() => { if (!del.armed){ clearInterval(tick); return; } del.count--; if (del.count <= 0) clearInterval(tick); const b = $(".delFinal"); if (b){ b.disabled = del.count > 0; b.textContent = del.count > 0 ? `Wait ${del.count}…` : "Yes, delete everything"; } }, 1000); }
       break;
     case "delDisarm": del.armed = false; del.count = 0; openSettings(); break;
-    case "delFinal": if (del.armed && del.count <= 0 && del.understand && del.typed === "DELETE") runDelete(); break;
+    case "delFinal": if (del.armed && del.count <= 0 && del.typed === "DELETE") runDelete(); break;
     case "setBack": setAnim = "slideBack"; openSettings(null); break;
     case "memClose": $("#memModal").hidden = true; openSettings(); break;
     case "forgetAll": Memory.forget(a.dataset.id).then(() => { openMemAll(); openSettings(); }); break;
@@ -2789,8 +2781,7 @@ document.addEventListener("click", e => {
     case "settings": openSettings(); break;
     case "signOut": Sync.signOut(); break;
     case "notifs": openNotifs("", null); break;
-    case "notifOpen": if (!a.classList.contains("pressed")){ a.classList.add("pressed"); setTimeout(() => a.click(), 130); break; }
-      setAnim = "slideIn"; openNotifs("", a.dataset.sec); break;
+    case "notifOpen": setAnim = "slideIn"; openNotifs("", a.dataset.sec); break;
     case "notifBack": setAnim = "slideBack"; timeOpen = false; openNotifs("", null); break;
     case "closeInbox": Inbox.close(); break;
     case "openInbox": closeChat(); Inbox.open(); break;
@@ -2825,7 +2816,7 @@ document.addEventListener("click", e => {
     case "tourNext": tourStep++; showTourStep(); break;
     case "tourBack": tourStep--; showTourStep(); break;
     case "tourEnd": endTour(); break;
-    case "startTour": if (a.classList.contains("menuRow") && !a.classList.contains("pressed")){ a.classList.add("pressed"); setTimeout(() => a.click(), 130); break; } closeSettings(); startTour(); break;
+    case "startTour": closeSettings(); startTour(); break;
     case "closeToast": $("#toast").classList.remove("show"); undoFn = null; break;
     case "undo": if (undoFn){ const f = undoFn; undoFn = null; $("#toast").classList.remove("show"); f(); } break;
   }
