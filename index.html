@@ -456,6 +456,11 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 .msg.event{align-self:center;background:none;padding:2px 8px;font-size:12px;font-weight:600;color:var(--muted);text-align:center}
 .msgTime{align-self:center;font-size:10.5px;color:var(--faint);margin-top:6px}
 .chatEmpty{margin:auto;text-align:center;color:var(--faint);font-size:13px;line-height:1.5;padding:0 20px}
+.aiSteps{margin:8px 0 2px;padding-left:20px}
+.aiSteps li{margin:2px 0}
+.aiAdd{margin-top:8px;font-size:13px;padding:7px 14px}
+.aiAdded{margin-top:8px;font-size:12px;font-weight:600;color:var(--muted)}
+.msg.pending{color:var(--muted);animation:pulse 1.4s infinite}
 .chatForm{display:flex;gap:8px;padding:12px 14px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .chatForm input{flex:1;border:0;outline:0;background:var(--soft);border-radius:20px;padding:11px 16px;font-size:15px}
 .chatForm button{width:40px;height:40px;border-radius:50%;background:var(--ink);color:#fff;font-size:18px;font-weight:700}
@@ -847,7 +852,7 @@ const Sync = (() => {
     keepAuthOpen = keepAuthOpen || mode === "newpass";
     if (meta.uid !== user.id){ meta = {base: {}, dirtyAt: {}, lastPull: null, uid: user.id}; keep(); } // new account on this device: upload what's here, download the rest
     if (!keepAuthOpen){ $("#auth").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); }
-    markDirty(); setStatus("syncing");
+    markDirty(); setStatus("syncing"); setAiStatus("online");
     await pull(); await push();
     sb.channel("tasks-" + user.id)
       .on("postgres_changes", {event: "*", schema: "public", table: "tasks", filter: `user_id=eq.${user.id}`}, () => pull())
@@ -899,7 +904,7 @@ const Sync = (() => {
         return;
       }
       if (ev === "SIGNED_IN" && (!user || user.id !== session.user.id)) started(session);
-      if (ev === "SIGNED_OUT"){ user = null; setStatus("local"); }
+      if (ev === "SIGNED_OUT"){ user = null; setStatus("local"); setAiStatus("offline", "Sign in to use"); }
     });
     sb.auth.getSession().then(({data: d}) => { if (d.session) started(d.session); else showAuth(); });
     document.addEventListener("visibilitychange", () => { if (!document.hidden) syncNow(); });
@@ -913,7 +918,7 @@ const Sync = (() => {
     data = freshData(); data.settings.seed1 = data.settings.seed3 = true; save();
     closeSettings(); render(); showAuth();
   }
-  return {init, changed, showAuth, signOut, syncNow, toggleMode(){ mode = mode === "in" ? "up" : "in"; renderMode(); $("#authErr").hidden = true; }, forgot(){ mode = "forgot"; renderMode(); $("#authErr").hidden = true; },
+  return {init, changed, showAuth, signOut, syncNow, client: () => sb, signedIn: () => !!user, toggleMode(){ mode = mode === "in" ? "up" : "in"; renderMode(); $("#authErr").hidden = true; }, forgot(){ mode = "forgot"; renderMode(); $("#authErr").hidden = true; },
     email: () => user ? user.email : "", statusText: () => ({synced: "Everything is synced.", syncing: "Syncing…", offline: "Offline right now; changes upload when you're back online.", error: "Couldn't reach the server; changes are saved here and will retry.", local: ""})[status]};
 })();
 function load(){
@@ -1456,34 +1461,53 @@ function setAiStatus(state, text){
 }
 function renderChat(){
   const el = $("#chatLog");
-  if (!data.log.length){ el.innerHTML = `<div class="chatEmpty">This is where the assistant lives.<br>Tasks it adds from texts or notifications will be recorded here, and you can ask it things like “what should I do first?”</div>`; return; }
+  if (!data.log.length){ el.innerHTML = `<div class="chatEmpty">Ask me anything about your tasks, like “what should I do first?”<br>Or open a task and tap Get Started.</div>`; return; }
   let lastDay = "";
   el.innerHTML = data.log.map(m => {
     const d = new Date(m.at), day = d.toLocaleDateString([], {weekday: "short", month: "short", day: "numeric"});
     const stamp = day !== lastDay ? `<div class="msgTime">${day} · ${d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})}</div>` : "";
     lastDay = day;
-    return stamp + `<div class="msg ${m.role}">${esc(m.text)}</div>`;
+    const steps = m.steps && m.steps.length ? `<ol class="aiSteps">${m.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>`
+      + (m.added ? `<div class="aiAdded">Added to the task</div>` : find(m.taskId) ? `<button class="btn aiAdd" data-act="addSteps" data-msg="${m.id}">Add as subtasks</button>` : "") : "";
+    return stamp + `<div class="msg ${m.role}${m.pending ? " pending" : ""}">${esc(m.text)}${steps}</div>`;
   }).join("");
   el.scrollTop = el.scrollHeight;
 }
 function reflowSoon(){ setTimeout(() => { lastW = $("#board").clientWidth; render(); }, 240); }
 function openChat(){ $("#chat").hidden = false; document.body.classList.add("chatOpen"); renderChat(); reflowSoon(); setTimeout(() => $("#chatInput").focus(), 50); }
 function closeChat(){ $("#chat").hidden = true; document.body.classList.remove("chatOpen"); reflowSoon(); }
-// Placeholder brain until AI is connected: answers "what first" with plain sorting across all boards.
-function localReply(q){
-  if (/first|next|priorit|should i|start|focus/i.test(q)){
-    const top = data.tasks.filter(t => t.status === "open").sort(bySort).slice(0, 3);
-    if (!top.length) return "You have nothing open. Enjoy it.";
-    return "Based on due dates and colors, I'd start with:\n" + top.map((t, i) => `${i + 1}. ${t.title} (${data.settings.names[t.workspace]}${t.due ? ", due " + dueInfo(t).text : ""})`).join("\n") + "\n\n(Smarter answers once the AI is connected.)";
-  }
-  return "I'm not connected to the AI yet, so I can't answer that one. Once it's set up, I'll be able to answer questions and add tasks for you.";
+/* AI: calls the "assist" server function (Gemini). The key lives on the server, never here. */
+async function askAI(body){
+  const sb = Sync.client();
+  if (!sb || !Sync.signedIn()) return {error: "signin"};
+  if (!navigator.onLine) return {error: "offline"};
+  setAiStatus("connecting", "Thinking…");
+  try {
+    const {data: d, error} = await sb.functions.invoke("assist", {body});
+    if (error){ let e = "failed"; try { e = (await error.context.json()).error || e; } catch {} setAiStatus(e === "busy" ? "online" : "error"); return {error: e}; }
+    setAiStatus("online"); return d;
+  } catch { setAiStatus("error"); return {error: "failed"}; }
 }
-$("#chatForm").addEventListener("submit", e => {
+const aiErrText = e => ({signin: "Sign in to use the assistant.", offline: "You're offline. Try again when you're connected.", busy: "The free AI limit is used up for now. Try again a bit later."})[e] || "Something went wrong reaching the AI. Try again in a moment.";
+function aiPending(){ const m = {id: uid(), role: "ai", text: "Thinking…", pending: true, at: Date.now()}; data.log.push(m); renderChat(); return m; }
+function aiResolve(m, patch){ Object.assign(m, patch, {pending: false}); save(); renderChat(); }
+async function getStarted(t){
+  logEntry("user", `Help me get started on "${t.title}"`);
+  const m = aiPending();
+  const r = await askAI({mode: "start", task: {title: t.title, board: data.settings.names[t.workspace], notes: t.notes, due: t.due, subtasks: t.subtasks.map(x => x.text)}});
+  if (r.error) return aiResolve(m, {text: aiErrText(r.error)});
+  aiResolve(m, {text: r.reply || "Here's a way in:", steps: r.steps || [], taskId: t.id});
+}
+$("#chatForm").addEventListener("submit", async e => {
   e.preventDefault();
   const i = $("#chatInput"), q = i.value.trim(); if (!q) return;
   i.value = "";
   logEntry("user", q);
-  setTimeout(() => logEntry("ai", localReply(q)), 250);
+  const history = data.log.filter(x => x.role !== "event" && !x.pending).slice(-10).map(x => ({role: x.role, text: x.text}));
+  const tasks = data.tasks.filter(t => t.status === "open").sort(bySort).map(t => ({title: t.title, board: data.settings.names[t.workspace], color: label(t.color, t.workspace), due: t.due}));
+  const m = aiPending();
+  const r = await askAI({mode: "chat", today: todayIso(), tasks, messages: history});
+  aiResolve(m, {text: r.error ? aiErrText(r.error) : r.reply});
 });
 $("#chatBtn").addEventListener("click", () => $("#chat").hidden ? openChat() : closeChat());
 
@@ -1617,9 +1641,9 @@ document.addEventListener("click", e => {
       change(`Moved to ${data.settings.names[a.dataset.board]}`, () => { t.workspace = a.dataset.board; t.x = t.y = null; }); break; }
     case "close": closeEditor(); break;
     case "closeChat": closeChat(); break;
-    case "getStarted": { const t = find(id); if (!t) break; closeEditor(); openChat();
-      logEntry("user", `Help me get started on "${t.title}"`);
-      setTimeout(() => logEntry("ai", `Once I'm connected, I'll start working on "${t.title}" for you, or ask you the few questions I need to get it moving.`), 300); break; }
+    case "getStarted": { const t = find(id); if (!t) break; closeEditor(); openChat(); getStarted(t); break; }
+    case "addSteps": { const m = data.log.find(x => x.id === a.dataset.msg), t = m && find(m.taskId); if (!t) break;
+      change(`Added ${m.steps.length} subtasks`, () => { m.steps.forEach(text => t.subtasks.push({id: uid(), text, done: false})); m.added = true; }); renderChat(); break; }
     case "editMode": editMode = !editMode; deleteArmed = false; renderEditor(); $("#editorSheet").scrollTop = 0; break;
     case "delete":
       if (!deleteArmed){ deleteArmed = true; a.classList.add("armed"); a.textContent = "Tap again to delete"; setTimeout(() => { if (deleteArmed){ deleteArmed = false; if (a.isConnected){ a.classList.remove("armed"); a.textContent = "Delete"; } } }, 2500); }
@@ -1775,6 +1799,7 @@ function seedReal(){
 try { document.fonts.ready.then(() => sizeCal()); } catch {}
 window.addEventListener("load", () => sizeCal());
 load();
+data.log = data.log.filter(m => !m.pending); // drop "Thinking…" left over if the app closed mid-answer
 if (!data.settings.seed1){ data.settings.seed1 = data.settings.seed3 = true; save(); migratedNotice = false; }
 else if (!data.settings.seed3){
   const more = {"Book oil change": ["Check tire pressure", "Clean out the trunk"], "Plan grocery budget": ["Check last month's receipts", "Set a weekly limit", "Make a shopping list"], "Update portfolio site": ["Write an about section", "Test on phone", "Publish"]};
