@@ -494,6 +494,14 @@ body.modalOpen{overflow:hidden}
 .memChip button:hover{background:var(--soft2);color:var(--ink)}
 .memNone{margin:0;font-size:13px;color:var(--faint)}
 .sheet input.timeIn{flex:0 0 auto;width:130px;border:0;background:var(--soft);border-radius:10px;padding:8px 10px;font:inherit;font-size:15px}
+.timeBtn{padding:8px 14px;border-radius:10px;background:var(--soft);font-size:15px;font-weight:600;transition:background-color .2s}
+.timeBtn:hover,.timeBtn.on{background:var(--soft2)}
+.timePick{background:var(--soft);border-radius:16px;padding:10px;margin:0 0 8px;display:grid;gap:8px;animation:rise .18s ease}
+.tRow{display:grid;gap:4px}
+.tHours{grid-template-columns:repeat(6,1fr)}.tMins{grid-template-columns:repeat(4,1fr)}.tAmpm{grid-template-columns:1fr 1fr}
+.tChip{height:36px;border-radius:10px;font-size:14px;font-weight:600;color:var(--ink2);transition:background-color .15s,color .15s}
+.tChip:hover{background:#fff}
+.tChip.on{background:var(--ink);color:#fff}
 .notifMsg{margin:4px 0 8px!important;color:var(--ink2)!important;font-size:13px}
 .setLine .btn.primary{background:var(--ink);color:#fff}
 .setLine.acct .setBtns{flex-wrap:nowrap}
@@ -1804,6 +1812,26 @@ const Push = (() => {
   }
   return {current, on, off, test, supported, iosNotInstalled};
 })();
+// time picker in the same style as the date picker: hour, minute, AM/PM as tappable chips
+let timeOpen = false;
+const fmtTime = t => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+function timePicker(t){
+  const [h, m] = t.split(":").map(Number), h12 = h % 12 || 12, pm = h >= 12;
+  const chip = (label, on, val) => `<button class="tChip ${on ? "on" : ""}" data-act="timeSet" data-val="${val}">${label}</button>`;
+  return `<div class="timePick">
+    <div class="tRow tHours">${[...Array(12)].map((_, i) => chip(i + 1, h12 === i + 1, "h" + (i + 1))).join("")}</div>
+    <div class="tRow tMins">${[0, 15, 30, 45].map(x => chip(":" + String(x).padStart(2, "0"), m === x, "m" + x)).join("")}</div>
+    <div class="tRow tAmpm">${chip("AM", !pm, "am")}${chip("PM", pm, "pm")}</div>
+  </div>`;
+}
+function setTimePart(v){
+  let [h, m] = data.settings.notify.time.split(":").map(Number);
+  const pm = h >= 12;
+  if (v[0] === "h"){ const x = +v.slice(1) % 12; h = x + (pm ? 12 : 0); }
+  else if (v[0] === "m") m = +v.slice(1);
+  else h = (h % 12) + (v === "pm" ? 12 : 0);
+  data.settings.notify.time = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`; save();
+}
 async function openNotifs(msg = ""){
   closePop();
   const n = data.settings.notify, sub = await Push.current(), sh = $("#notifSheet");
@@ -1815,15 +1843,15 @@ async function openNotifs(msg = ""){
         ${sub ? '<button class="btn" data-act="pushOff">Turn off</button>' : '<button class="btn primary" data-act="pushOn">Turn on</button>'}</div>
       ${msg ? `<p class="notifMsg">${esc(msg)}</p>` : ""}
       <div class="setLine"><div><h3>Daily summary</h3><p>What's due today and overdue, once a day.</p></div>${sw("digest", n.digest)}</div>
-      <div class="setLine ${n.digest ? "" : "dim"}"><div><h3>Send it at</h3></div><input type="time" class="timeIn" data-act="none" id="notifTime" value="${n.time}"></div>
+      <div class="setLine ${n.digest ? "" : "dim"}"><div><h3>Send it at</h3></div><button class="timeBtn ${timeOpen ? "on" : ""}" data-act="timeToggle">${fmtTime(n.time)}</button></div>
+      ${timeOpen && n.digest ? timePicker(n.time) : ""}
       <div class="setLine"><div><h3>Sunday planning</h3><p>Sunday afternoon, an offer to help plan your week.</p></div>${sw("weekly", n.weekly)}</div>
       <div class="setLine"><div><h3>Check-ins</h3><p>A nudge from the assistant when a kind of task keeps slipping.</p></div>${sw("checkins", n.checkins)}</div>
       ${sub ? '<div class="setLine"><div><h3>Test</h3><p>Send a notification to your devices now.</p></div><button class="btn" data-act="pushTest">Send</button></div>' : ""}
     </div>`;
-  $("#notifTime").addEventListener("change", e => { if (/^\d{2}:\d{2}$/.test(e.target.value)){ data.settings.notify.time = e.target.value; save(); } });
   $("#notifs").hidden = false; document.body.classList.add("modalOpen");
 }
-function closeNotifs(){ $("#notifs").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); }
+function closeNotifs(){ timeOpen = false; $("#notifs").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); }
 function memHtml(d){
   const facts = d && d.facts || [];
   if (!Sync.signedIn()) return '<p class="memNone">Sign in to use this.</p>';
@@ -2119,6 +2147,8 @@ document.addEventListener("click", e => {
     case "signOut": Sync.signOut(); break;
     case "notifs": openNotifs(); break;
     case "closeNotifs": closeNotifs(); break;
+    case "timeToggle": timeOpen = !timeOpen; openNotifs(); break;
+    case "timeSet": setTimePart(a.dataset.val); openNotifs(); break;
     case "notifToggle": data.settings.notify[a.dataset.key] = !data.settings.notify[a.dataset.key]; save(); openNotifs(); break;
     case "pushOn": a.disabled = true; a.textContent = "One moment…"; Push.on().then(m => openNotifs(m)); break;
     case "pushOff": Push.off().then(() => openNotifs()); break;
