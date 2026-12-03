@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION whenever the app shell changes.
-const VERSION = "v12";
+const VERSION = "v13";
 const SHELL = ["./", "index.html", "manifest.json", "icons/wl-192.png", "icons/wl-512.png", "icons/wl-touch-180.png", "icons/worldly.svg", "icons/worldly-48.png",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -9,7 +9,7 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET" || url.hostname.endsWith("supabase.co")) return; // never cache your data or logins
   if (req.mode === "navigate" || url.pathname.endsWith("index.html")){
     // the app page: try the network first so updates arrive, fall back to the saved copy offline
-    e.respondWith(fetch(req).then(r => { const c = r.clone(); caches.open(VERSION).then(x => x.put("index.html", c)); return r; })
+    e.respondWith(fetch(req, {cache: "no-cache"}).then(r => { // no-cache: always ask GitHub for the newest version const c = r.clone(); caches.open(VERSION).then(x => x.put("index.html", c)); return r; })
       .catch(() => caches.match("index.html")));
     return;
   }

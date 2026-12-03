@@ -1826,7 +1826,21 @@ if (TOUR_EVERY_LOAD || !tourSeen) setTimeout(maybeTour, 350);
 lastW = $("#board").clientWidth;
 if (migratedNotice) toast(`Brought over ${data.tasks.length} tasks from your old board`);
 Sync.init();
-if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
+/* Updates: check for a new version whenever the app comes back to the screen. When one has
+   installed, reload once — right away if nothing is open, otherwise the next time it's hidden. */
+if ("serviceWorker" in navigator && location.protocol === "https:"){
+  navigator.serviceWorker.register("sw.js", {updateViaCache: "none"}).then(reg => {
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
+    setInterval(() => reg.update().catch(() => {}), 30 * 60000);
+  });
+  let hadController = !!navigator.serviceWorker.controller, reloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController){ hadController = true; return; } // first install, not an update
+    const busy = () => !$("#editor").hidden || !$("#settings").hidden || !$("#auth").hidden || document.activeElement?.matches("input,textarea");
+    const go = () => { if (!reloading){ reloading = true; location.reload(); } };
+    if (!busy()) go(); else document.addEventListener("visibilitychange", () => { if (document.hidden) go(); });
+  });
+}
 </script>
 </body>
 </html>
