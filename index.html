@@ -848,9 +848,10 @@ const SB_URL = "https://tjayxryojlwbpcfvgcik.supabase.co";
 const SB_KEY = "sb_publishable_bG_vx3jKw6Dfo8B3snbLkw_KxI4BfIb";
 const Sync = (() => {
   const META = "daydeck-sync";
-  let sb = null, user = null, meta = {base: {}, dirtyAt: {}, lastPull: null, uid: null};
+  let sb = null, user = null, meta = {base: {}, dirtyAt: {}, ver: {}, lastPull: null, uid: null};
   let pushTimer = null, pulling = false, pushing = false, status = "local", mode = "in"; // in | up | forgot | newpass
   try { meta = Object.assign(meta, JSON.parse(localStorage.getItem(META) || "{}")); } catch {}
+  meta.ver = meta.ver || {}; // server version of each task this device last saw
   const keep = () => { try { localStorage.setItem(META, JSON.stringify(meta)); } catch {} };
   const js = t => JSON.stringify(t);
   // settings that follow the account (everything else, like the current view, stays per device)
@@ -869,12 +870,12 @@ const Sync = (() => {
     keep();
   }
   function changed(){ if (!user) return; markDirty(); clearTimeout(pushTimer); pushTimer = setTimeout(push, 500); }
-  async function push(){
+  async function push(tries = 0){
     if (!user || pushing) return;
     if (!navigator.onLine){ setStatus("offline"); return; }
     const rows = [], now = Date.now(), sent = {};
-    data.tasks.forEach(t => { const s = js(t); if (meta.base[t.id] !== s){ rows.push({id: t.id, data: t, deleted: false, modified: now}); sent[t.id] = s; } });
-    Object.keys(meta.base).forEach(id => { if (!find(id)){ rows.push({id, data: {}, deleted: true, modified: now}); sent[id] = null; } });
+    data.tasks.forEach(t => { const s = js(t); if (meta.base[t.id] !== s){ rows.push({id: t.id, data: t, deleted: false, modified: now, base: meta.ver[t.id] || null}); sent[t.id] = s; } });
+    Object.keys(meta.base).forEach(id => { if (!find(id)){ rows.push({id, data: {}, deleted: true, modified: now, base: meta.ver[id] || null}); sent[id] = null; } });
     if (meta.setBase !== undefined && js(acct()) !== meta.setBase){
       const s0 = js(acct());
       const {error: se} = await sb.from("user_settings").upsert({data: acct(), modified: now}, {onConflict: "user_id"});
@@ -882,13 +883,52 @@ const Sync = (() => {
     }
     if (!rows.length){ setStatus("synced"); return; }
     pushing = true; setStatus("syncing");
-    const {error} = await sb.from("tasks").upsert(rows, {onConflict: "user_id,id"});
+    const {data: res, error} = await sb.rpc("push_tasks", {items: rows});
     pushing = false;
     if (error){ setStatus(navigator.onLine ? "error" : "offline"); return; }
-    Object.entries(sent).forEach(([id, s]) => { if (s === null) delete meta.base[id]; else meta.base[id] = s; delete meta.dirtyAt[id]; });
+    (res.applied || []).forEach(({id, updated_at}) => { const s = sent[id]; if (s === null){ delete meta.base[id]; delete meta.ver[id]; } else { meta.base[id] = s; meta.ver[id] = updated_at; } delete meta.dirtyAt[id]; });
     keep();
+    if ((res.conflicts || []).length && tries < 3){
+      // another device changed these first: fetch their version, merge ours in, send again
+      const {data: fresh} = await sb.from("tasks").select("id,data,deleted,modified,updated_at").in("id", res.conflicts);
+      applyRows(fresh || []);
+      return push(tries + 1);
+    }
     // something changed while we were uploading: send that too
-    if (data.tasks.some(t => meta.base[t.id] !== js(t))) push(); else setStatus("synced");
+    if (data.tasks.some(t => meta.base[t.id] !== js(t)) && tries < 3) push(tries + 1); else setStatus("synced");
+  }
+  function applyRows(rows){
+    let touched = false;
+    rows.forEach(r => {
+      const local = find(r.id), localS = local ? js(local) : null;
+      meta.ver[r.id] = r.updated_at; // our next upload of this task builds on this version
+      const dirty = meta.dirtyAt[r.id] && (local ? meta.base[r.id] !== localS : r.id in meta.base);
+      if (dirty && local && !r.deleted){
+        // both devices changed this task while apart: keep every field this device changed, take the rest from the server
+        let base = {}; try { base = JSON.parse(meta.base[r.id] || "{}"); } catch {}
+        const remote = normTask(r.data), merged = Object.assign({}, remote);
+        Object.keys(local).forEach(k => { if (JSON.stringify(local[k]) !== JSON.stringify(base[k])) merged[k] = local[k]; });
+        Object.assign(local, normTask(merged)); meta.base[r.id] = js(remote); touched = true;
+        return; // stays marked as changed, so the merged version uploads
+      }
+      if (dirty && meta.dirtyAt[r.id] > r.modified) return; // edited here, deleted there (or the reverse): the newer one wins
+      if (r.deleted){
+        if (local){ data.tasks = data.tasks.filter(t => t.id !== r.id); touched = true; }
+        delete meta.base[r.id];
+      } else {
+        const t = normTask(r.data), s = js(t);
+        if (local){ if (localS !== s){ Object.assign(local, t); touched = true; } }
+        else { data.tasks.push(t); touched = true; }
+        meta.base[r.id] = s;
+      }
+      delete meta.dirtyAt[r.id];
+    });
+    if (touched){
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {}
+      render();
+      if (editingId){ if (!find(editingId)) closeEditor(); else if (!editMode) renderEditor(); }
+    }
+    keep();
   }
   async function pullSettings(){
     const {data: row, error} = await sb.from("user_settings").select("data,modified,updated_at").maybeSingle();
@@ -912,36 +952,8 @@ const Sync = (() => {
     pulling = false;
     if (error){ setStatus(navigator.onLine ? "error" : "offline"); return; }
     if (!rows.length){ if (status !== "syncing") setStatus("synced"); return; }
-    let touched = false;
-    rows.forEach(r => {
-      const local = find(r.id), localS = local ? js(local) : null;
-      const dirty = meta.dirtyAt[r.id] && (local ? meta.base[r.id] !== localS : r.id in meta.base);
-      if (dirty && local && !r.deleted){
-        // both devices changed this task while apart: keep every field this device changed, take the rest from the server
-        let base = {}; try { base = JSON.parse(meta.base[r.id] || "{}"); } catch {}
-        const remote = normTask(r.data), merged = Object.assign({}, remote);
-        Object.keys(local).forEach(k => { if (JSON.stringify(local[k]) !== JSON.stringify(base[k])) merged[k] = local[k]; });
-        Object.assign(local, normTask(merged)); meta.base[r.id] = js(remote); touched = true;
-        return; // stays marked as changed, so the merged version uploads
-      }
-      if (dirty && meta.dirtyAt[r.id] > r.modified) return; // edited here, deleted there (or the reverse): the newer one wins
-      if (r.deleted){
-        if (local){ data.tasks = data.tasks.filter(t => t.id !== r.id); touched = true; }
-        delete meta.base[r.id];
-      } else {
-        const t = normTask(r.data), s = js(t);
-        if (local){ if (localS !== s){ Object.assign(local, t); touched = true; } }
-        else { data.tasks.push(t); touched = true; }
-        meta.base[r.id] = s;
-      }
-      delete meta.dirtyAt[r.id];
-    });
+    applyRows(rows);
     meta.lastPull = rows[rows.length - 1].updated_at; keep();
-    if (touched){
-      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {}
-      render();
-      if (editingId){ if (!find(editingId)) closeEditor(); else if (!editMode) renderEditor(); }
-    }
     if (rows.length === 1000) return pull();
     push();
   }
@@ -951,7 +963,7 @@ const Sync = (() => {
     user = session && session.user || null;
     if (!user){ setStatus("local"); return; }
     keepAuthOpen = keepAuthOpen || mode === "newpass";
-    if (meta.uid !== user.id){ meta = {base: {}, dirtyAt: {}, lastPull: null, uid: user.id}; keep(); } // new account on this device: upload what's here, download the rest
+    if (meta.uid !== user.id){ meta = {base: {}, dirtyAt: {}, ver: {}, lastPull: null, uid: user.id}; keep(); } // new account on this device: upload what's here, download the rest
     if (!keepAuthOpen){ $("#auth").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); }
     markDirty(); setStatus("syncing"); setAiStatus("online");
     await pull(); await push();
@@ -1017,7 +1029,7 @@ const Sync = (() => {
   }
   async function signOut(){
     await sb.auth.signOut();
-    user = null; meta = {base: {}, dirtyAt: {}, lastPull: null, uid: null}; keep();
+    user = null; meta = {base: {}, dirtyAt: {}, ver: {}, lastPull: null, uid: null}; keep();
     data = freshData(); data.settings.seed1 = data.settings.seed3 = true; save();
     closeSettings(); render(); showAuth();
   }
