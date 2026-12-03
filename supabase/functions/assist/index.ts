@@ -9,7 +9,8 @@ const cors = {
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), {status, headers: {...cors, "Content-Type": "application/json"}});
 
 const STYLE = `You are the assistant inside Worldly, a calm sticky-note task board used by someone with ADHD.
-Be warm, plain and very brief. No lists longer than 6 items. No markdown headings, no bold, no emojis.`;
+Be warm, plain and very brief. No lists longer than 6 items. No markdown headings, no bold, no emojis.
+Whenever you mention one of their tasks by name, write its exact title inside double square brackets, like [[Return package]].`;
 
 type Task = {title: string; board?: string; color?: string; due?: string; notes?: string; subtasks?: string[]};
 const fmt = (t: Task) => `- ${t.title}${t.board ? ` [${t.board}]` : ""}${t.color ? ` (${t.color})` : ""}${t.due ? ` due ${t.due}` : ""}`;

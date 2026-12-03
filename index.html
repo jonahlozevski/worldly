@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>Worldly</title>
 <link rel="manifest" href="manifest.json">
@@ -73,6 +73,7 @@ body.modalOpen{overflow:hidden}
 .tabRow .tabs{margin-bottom:0}
 .archLink{font-size:14px;font-weight:600;color:var(--faint);white-space:nowrap}
 .archLink:hover{color:var(--ink2)}
+@media (max-width:560px){ .wideOnly{display:none} }
 .archLink.on{color:var(--ink)}
 .archGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:30px 24px;padding-top:14px}
 .archGrid .slot{position:relative;width:100%;height:220px;touch-action:auto}
@@ -148,10 +149,10 @@ body.modalOpen{overflow:hidden}
 .archiveBtn{display:inline-flex;align-items:center;justify-content:center;line-height:1;height:28px;padding:0 10px;border-radius:14px;background:rgba(255,255,255,.7);font-size:11px;font-weight:700;color:var(--ink2)}
 .archiveBtn:hover{background:#fff}
 
-.title{margin:0;font-size:19px;line-height:1.3;font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.title{margin:0;font-size:19px;line-height:1.3;font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:2px}
 .isDone .title{text-decoration:line-through;text-decoration-thickness:2px;color:rgba(25,25,30,.45)}
 .isDone .face{background:var(--grey)!important}
-.next{margin:8px 0 0;font-size:13px;font-weight:600;color:rgba(25,25,30,.6);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.next{margin:8px 0 0;font-size:13px;font-weight:600;color:rgba(25,25,30,.6);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:2px}
 .next b{color:var(--ink2)}
 .prog{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:11px;font-weight:700;color:rgba(25,25,30,.5)}
 .bar{flex:1;height:5px;border-radius:3px;background:rgba(25,25,30,.08);overflow:hidden}
@@ -187,6 +188,7 @@ body.modalOpen{overflow:hidden}
 .board.grid .boardEmpty{grid-column:1/-1}
 .boardEmpty{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);padding:0!important;width:max-content;max-width:calc(100vw - 32px);pointer-events:none}
 @media (min-width:761px){ body.chatOpen .boardEmpty{left:calc(50% - 200px)} }
+@media (max-width:760px){ .boardEmpty{position:absolute;top:50vh} }
 #listView{padding-top:16px}
 .boardTag{margin-right:2px}
 .boardTag svg{width:15px;height:15px;display:block}
@@ -214,7 +216,7 @@ body.modalOpen{overflow:hidden}
 .calCell.now .calNum{color:var(--late)}
 .calCell.now{box-shadow:inset 0 0 0 2px #f3c7c3}
 .calTask{display:flex;align-items:center;gap:5px;width:100%;height:var(--pillH,20px);flex:0 0 var(--pillH,20px);text-align:left;padding:0 7px;border-radius:6px;font-size:12px;font-weight:600;line-height:1;min-width:0}
-.calTask span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calTask span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.35;padding-bottom:1px}
 .calTask svg{width:12px;height:12px;flex:0 0 12px}
 .calTask.c-red{background:var(--red)}.calTask.c-yellow{background:var(--yellow)}.calTask.c-green{background:var(--green)}.calTask.c-blue{background:var(--blue)}
 .calTask:hover{filter:brightness(.97)}
@@ -264,6 +266,7 @@ body.modalOpen{overflow:hidden}
   .calCell .calTask.done{background:var(--grey-ink)!important;opacity:.6}
   .calCell .calMore{display:none}
 }
+@media (pointer:coarse){ .chatForm input,.back input,.back textarea,.sheet input:not([type=checkbox]),.sheet textarea,.setRow input{font-size:16px} } /* iPhone zooms in on inputs under 16px */
 .boardEmpty b{display:block;color:var(--ink2);font-size:20px;margin-bottom:6px}
 
 /* ---------- list view ---------- */
@@ -456,6 +459,8 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 .msg.event{align-self:center;background:none;padding:2px 8px;font-size:12px;font-weight:600;color:var(--muted);text-align:center}
 .msgTime{align-self:center;font-size:10.5px;color:var(--faint);margin-top:6px}
 .chatEmpty{margin:auto;text-align:center;color:var(--faint);font-size:13px;line-height:1.5;padding:0 20px}
+.tref{font-weight:700}
+.tref.c-red{color:#b03a30}.tref.c-yellow{color:#8a6500}.tref.c-green{color:#2e7a3c}.tref.c-blue{color:#2a66b3}.tref.c-grey{color:#6b6b73}
 .aiSteps{margin:8px 0 2px;padding-left:20px}
 .aiSteps li{margin:2px 0}
 .aiAdd{margin-top:8px;font-size:13px;padding:7px 14px}
@@ -680,7 +685,7 @@ const BOARD_ICONS = {
   all: '<svg viewBox="0 0 24 24"><path d="M3 5.5A2.5 2.5 0 015.5 3H20a1 1 0 011 1v13a1 1 0 01-1 1H5.5A1.25 1.25 0 004.25 19.25 1.25 1.25 0 005.5 20.5H21V21.5a.5.5 0 01-.5.5h-15A2.5 2.5 0 013 19.5z" fill="#ef7d6d"/><path d="M4.6 19.25c0-.5.4-.85.9-.85H21v2H5.5a.9.9 0 01-.9-.9z" fill="#fdeeee"/><path d="M12.5 3h5v9.5L15 10.4l-2.5 2.1z" fill="#f5c842"/></svg>',
   home: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#5aa9e6"/><path fill="#6cc985" d="M6.6 5.6c1.6.4 2.2 1.8 1.6 3-.6 1.1-2.1 1.3-2.4 2.5-.4 1.4.9 2.5.4 3.8-.3.8-1.3 1-2.1.6A10 10 0 016.6 5.6zM13.8 2.2c2 .6 2.6 2.4 1.5 3.4-.9.9-.2 2.2 1 2.6 1.6.6 3.1.1 4.4 1.3.4 3.1-1 6.2-3.6 7.8-.8-1.2-.4-2.7-1.4-3.7-1-1-2.6-.5-3.4-1.7-.8-1.2.3-2.6-.4-3.8-.5-.9-1.9-1-2.3-2-.3-.8.2-2 4.2-3.9z"/></svg>',
   work: '<svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2.2" fill="#9b8cf0"/><g fill="#efedfd"><rect x="7" y="5" width="3" height="2.6" rx=".6"/><rect x="14" y="5" width="3" height="2.6" rx=".6"/><rect x="7" y="9.5" width="3" height="2.6" rx=".6"/><rect x="14" y="9.5" width="3" height="2.6" rx=".6"/><rect x="7" y="14" width="3" height="2.6" rx=".6"/><rect x="14" y="14" width="3" height="2.6" rx=".6"/></g><rect x="10.5" y="17.5" width="3" height="4.5" rx=".6" fill="#6f5fd0"/></svg>',
-  business: '<svg viewBox="0 0 24 24"><path fill="#f0c987" d="M12 2C6.5 2 2 6 2 11c0 4.5 3.5 8 8 8h1.5a1.5 1.5 0 001.2-2.4 1.5 1.5 0 011.2-2.4H16c3.3 0 6-2.5 6-5.2C22 5.6 17.5 2 12 2z"/><circle cx="7" cy="11" r="1.7" fill="#e6534b"/><circle cx="10" cy="7" r="1.7" fill="#9b6bd8"/><circle cx="14.5" cy="7" r="1.7" fill="#4fae5f"/><circle cx="17.5" cy="11" r="1.7" fill="#4b8fe0"/></svg>'
+  business: '<svg viewBox="0 0 24 24"><g transform="translate(0 1.5)"><path fill="#f0c987" d="M12 2C6.5 2 2 6 2 11c0 4.5 3.5 8 8 8h1.5a1.5 1.5 0 001.2-2.4 1.5 1.5 0 011.2-2.4H16c3.3 0 6-2.5 6-5.2C22 5.6 17.5 2 12 2z"/><circle cx="7" cy="11" r="1.7" fill="#e6534b"/><circle cx="10" cy="7" r="1.7" fill="#9b6bd8"/><circle cx="14.5" cy="7" r="1.7" fill="#4fae5f"/><circle cx="17.5" cy="11" r="1.7" fill="#4b8fe0"/></g></svg>'
 };
 const catSvg = k => CATS[k] ? `<svg viewBox="0 0 24 24" fill="currentColor">${CATS[k][1]}</svg>` : "";
 const dueN = t => t.due === "asap" ? -0.5 : dayDiff(t.due);
@@ -988,7 +993,7 @@ function render(){
   renderProgress();
   const view = data.settings.view, list = view === "list", arch = view === "archive";
   const nArch = data.tasks.filter(t => inCur(t) && t.status === "archived").length;
-  $("#archLink").textContent = arch ? "← Back to board" : `Archive${nArch ? " (" + nArch + ")" : ""}`;
+  $("#archLink").innerHTML = arch ? '← Back<span class="wideOnly"> to board</span>' : `Archive${nArch ? " (" + nArch + ")" : ""}`;
   $("#archLink").classList.toggle("on", arch);
   if (arch){ $("#boardView").hidden = false; $("#listView").hidden = true; $("#calView").hidden = true; $("#viewBtn").innerHTML = BOARD_SVG; $("#arrangeBtn").style.visibility = "hidden"; renderArchive(); return; }
   const calv = view === "calendar";
@@ -1459,6 +1464,14 @@ function setAiStatus(state, text){
   const labels = {online: "Online", connecting: "Connecting…", offline: "Not connected", error: "Connection problem"};
   $("#aiDot").dataset.state = state; $("#aiStatus").textContent = text || labels[state] || state;
 }
+// AI writes task names as [[Title]]: show them bold, in that task's priority color
+function taskRefs(text){
+  return esc(text).replace(/\[\[(.+?)\]\]/g, (_, name) => {
+    const n = name.trim().toLowerCase(), t = data.tasks.find(x => x.title.trim().toLowerCase() === n) || data.tasks.find(x => x.title.toLowerCase().includes(n));
+    const c = !t ? "" : t.status === "open" ? t.color : "grey";
+    return `<b class="tref${c ? " c-" + c : ""}">${name}</b>`;
+  });
+}
 function renderChat(){
   const el = $("#chatLog");
   if (!data.log.length){ el.innerHTML = `<div class="chatEmpty">Ask me anything about your tasks, like “what should I do first?”<br>Or open a task and tap Get Started.</div>`; return; }
@@ -1469,7 +1482,7 @@ function renderChat(){
     lastDay = day;
     const steps = m.steps && m.steps.length ? `<ol class="aiSteps">${m.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>`
       + (m.added ? `<div class="aiAdded">Added to the task</div>` : find(m.taskId) ? `<button class="btn aiAdd" data-act="addSteps" data-msg="${m.id}">Add as subtasks</button>` : "") : "";
-    return stamp + `<div class="msg ${m.role}${m.pending ? " pending" : ""}">${esc(m.text)}${steps}</div>`;
+    return stamp + `<div class="msg ${m.role}${m.pending ? " pending" : ""}">${m.role === "ai" ? taskRefs(m.text) : esc(m.text)}${steps}</div>`;
   }).join("");
   el.scrollTop = el.scrollHeight;
 }
