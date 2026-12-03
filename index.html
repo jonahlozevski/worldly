@@ -522,8 +522,12 @@ body.modalOpen{overflow:hidden}
 .setGroup p{margin:0 0 10px;font-size:13px;color:var(--muted)}
 .setRow{display:grid;grid-template-columns:22px 1fr;align-items:center;gap:10px;margin-bottom:8px}
 .setRow i{width:14px;height:14px;border-radius:50%}
-.boardRow{grid-template-columns:30px minmax(0,360px) auto;column-gap:12px;justify-content:start;margin-bottom:10px}
-#settingsSheet .boardRow input{padding:12px 16px;font-size:17px;font-weight:600}
+.boardList{margin-top:4px}
+.boardRow{grid-template-columns:28px 1fr auto;column-gap:12px;margin:0;padding:8px 14px}
+.boardRow+.boardRow{box-shadow:inset 0 1px 0 var(--soft2)}
+#settingsSheet .boardRow input{padding:8px 10px;margin-left:-10px;font-size:17px;font-weight:600;background:transparent;border-radius:10px;transition:background-color .15s}
+#settingsSheet .boardRow input:hover{background:rgba(255,255,255,.6)}
+#settingsSheet .boardRow input:focus{background:#fff}
 .boardRow .switch{margin-left:4px}
 @media (max-width:560px){ .setLine.acct{padding-bottom:14px} }
 .boardRow .bIcon{display:grid;place-items:center}.boardRow .bIcon svg{width:28px;height:28px}
@@ -1919,7 +1923,7 @@ function setSections(){
   return {
     boards: {title: "Your boards", icon: BOARD_ICONS.home, html: `<div class="setGroup"><h3>Your boards</h3>
       <p>Rename or hide. Hidden boards keep their tasks.</p>
-      ${BOARDS.map(x => `<div class="setRow boardRow ${data.settings.hidden[x] ? "off" : ""}"><span class="bIcon">${BOARD_ICONS[x]}</span><input data-name="${x}" value="${esc(data.settings.names[x])}" maxlength="16" aria-label="Board name"><button class="switch ${data.settings.hidden[x] ? "" : "on"}" data-act="toggleBoard" data-board="${x}" role="switch" aria-checked="${!data.settings.hidden[x]}" aria-label="Show ${esc(data.settings.names[x])}"></button></div>`).join("")}
+      <div class="setMenu boardList">${BOARDS.map(x => `<div class="setRow boardRow ${data.settings.hidden[x] ? "off" : ""}"><span class="bIcon">${BOARD_ICONS[x]}</span><input data-name="${x}" value="${esc(data.settings.names[x])}" maxlength="16" aria-label="Board name"><button class="switch ${data.settings.hidden[x] ? "" : "on"}" data-act="toggleBoard" data-board="${x}" role="switch" aria-checked="${!data.settings.hidden[x]}" aria-label="Show ${esc(data.settings.names[x])}"></button></div>`).join("")}</div>
     </div>`},
     colors: {title: "Priority colors", icon: '<span class="menuDots"><i class="d-red"></i><i class="d-yellow"></i><i class="d-green"></i><i class="d-blue"></i></span>', html: `<div class="setGroup"><h3>Priority colors</h3>
       <div class="colorGrid">${COLORS.map(c => `<div class="setRow"><i class="d-${c}"></i><input data-label="${c}" value="${esc(label(c, b))}" maxlength="24"></div>`).join("")}</div>
@@ -2329,8 +2333,8 @@ const NI = { // small icons for the notification menu
   overdue: '<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#e6534b"/><rect x="12.8" y="8" width="2.4" height="8" rx="1.2" fill="#fff"/><circle cx="14" cy="19.5" r="1.4" fill="#fff"/></svg>',
   quiet: '<svg viewBox="0 0 28 28"><path d="M17 4.5a10 10 0 1 0 6.5 15.5A8.5 8.5 0 0 1 17 4.5z" fill="#5a6acf"/></svg>',
   snooze: '<svg viewBox="0 0 28 28"><path d="M4.5 8.5l4-4M23.5 8.5l-4-4" stroke="#e08a3c" stroke-width="2.4" stroke-linecap="round"/><circle cx="14" cy="15.5" r="9" fill="#f0a35e"/><path d="M14 10.5v5.5l3.5 2" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 24.5l1.8-2.2M20 24.5l-1.8-2.2" stroke="#e08a3c" stroke-width="2.2" stroke-linecap="round"/></svg>',
-  stats: '<svg viewBox="0 0 28 28"><rect x="4.5" y="14" width="5" height="10" rx="1.6" fill="#f0a35e"/><rect x="11.5" y="8.5" width="5" height="15.5" rx="1.6" fill="#e6534b"/><rect x="18.5" y="4" width="5" height="20" rx="1.6" fill="#f5c842"/></svg>',
-  tour: '<svg viewBox="0 0 28 28"><rect x="6" y="3.5" width="2.4" height="21.5" rx="1.2" fill="#6b6b73"/><path d="M8.4 4.5L23 10 8.4 15.5z" fill="#4fae5f"/></svg>'
+  stats: '<svg viewBox="0 0 28 28"><rect x="4.5" y="14" width="5" height="10" rx="1.6" fill="#4b8fe0"/><rect x="11.5" y="8.5" width="5" height="15.5" rx="1.6" fill="#4fae5f"/><rect x="18.5" y="4" width="5" height="20" rx="1.6" fill="#9b6bd8"/></svg>',
+  tour: '<svg viewBox="0 0 28 28"><rect x="6" y="3.5" width="2.4" height="21.5" rx="1.2" fill="#6b6b73"/><path d="M8.4 4.5L23 10 8.4 15.5z" fill="#e6534b"/></svg>'
 };
 let notifSection = null;
 async function openNotifs(msg = "", section){
