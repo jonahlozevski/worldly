@@ -93,10 +93,10 @@ nothing yet, and give a short starter plan for the most overdue one with very sm
     }
     const facts: string[] = (profile.facts || []).map((f: any) => f.text);
     const struggles = Object.entries(profile.struggles || {}).filter(([, n]) => (n as number) >= 3).map(([c]) => CAT_NAMES[c] || c);
-    const taskCat = t && (t as any).cat ? CAT_NAMES[(t as any).cat] : "";
+    const taskCat = t ? ((profile.kinds || {})[(t as any).id] || ((t as any).cat ? CAT_NAMES[(t as any).cat] : "")) : "";
     const about = [
       facts.length ? `What you know about them:\n- ${facts.join("\n- ")}` : "",
-      struggles.length ? `They have repeatedly finished these kinds of tasks late: ${struggles.join(", ")}.${taskCat && struggles.includes(taskCat) ? ` This task is one of them: use smaller first steps, explain more, and check what is blocking them before assuming.` : ""}` : "",
+      struggles.length ? `They have repeatedly finished these areas late: ${struggles.join(", ")}. If the current task belongs to one of those areas (judge from its title${taskCat ? `; it looks like "${taskCat}"` : ""}), use smaller first steps, explain more, and check what is blocking them before assuming.` : "",
     ].filter(Boolean).join("\n");
     const prompt = `${STYLE}
 

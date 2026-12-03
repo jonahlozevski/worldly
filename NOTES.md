@@ -39,7 +39,7 @@ tasks. Per-device only: current board/view and layout.
 - Push: VAPID keys are Supabase secrets (VAPID_PUBLIC/VAPID_PRIVATE; public key also in index.html).
   Devices in `push_subs` (with time zone). Function `notify` runs every 15 min via pg_cron
   (job `worldly-notify`, secret `cron_secret` in Vault). Sends: daily summary (user's time),
-  Sunday 3pm planning offer, and "behind on X" check-ins (3+ late tasks of one category in 60 days,
+  Sunday 3pm planning offer, and "behind on X" check-ins (3+ late tasks in one life area in 60 days; the AI labels each late task from its title, cached in profiles.data.kinds;
   daytime only, max once a week per category, 30-day back-off after "Not now").
   Each is a toggle in Notifications (stored in user_settings.data.notify).
 - `profiles`: facts the assistant learned (max 25, removable in Settings) + late counts per category.

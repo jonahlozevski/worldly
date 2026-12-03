@@ -54,22 +54,47 @@ async function chatSay(user: string, text: string, options: string[], extra: Rec
   await db.from("chat_messages").insert({user_id: user, id, at, data: {id, role: "ai", text, options, at, ...extra}});
 }
 
-// Which kinds of task keep finishing late (due in the last 60 days). Saved to the profile so the
-// assistant takes more care with them, and used for check-ins.
+// Ask Gemini to sort task titles into short life areas ("finances", "school", "cleaning"...).
+async function labelTitles(items: {id: string; title: string; cat?: string}[], known: string[]): Promise<Record<string, string>> {
+  const key = Deno.env.get("GEMINI_API_KEY"); if (!key || !items.length) return {};
+  const prompt = `Sort each to-do item into a short life area: 1-2 lowercase words that would fit the sentence
+"I've noticed you're behind on your ___" (e.g. finances, school, health, cleaning, emails, car, family, work projects).
+Reuse one of these existing labels whenever it fits: ${known.join(", ") || "(none yet)"}.
+Items:
+${items.map(i => `${i.id}: ${i.title}${i.cat ? ` (category: ${CAT_NAMES[i.cat] || i.cat})` : ""}`).join("\n")}
+Reply with JSON only: {"<id>": "<label>", ...}`;
+  for (const model of ["gemini-3.5-flash-lite", "gemini-3.5-flash"]) {
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {method: "POST",
+      headers: {"x-goog-api-key": key, "Content-Type": "application/json"}, body: JSON.stringify({model, input: prompt, store: false})});
+    if (!r.ok) continue;
+    const d = await r.json();
+    const out = (d.steps || []).filter((x: any) => x.type === "model_output").flatMap((x: any) => x.content || []).map((c: any) => c.text || "").join("");
+    try { const m = out.match(/\{[\s\S]*\}/); const o = m ? JSON.parse(m[0]) : {};
+      return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v).toLowerCase().trim().slice(0, 30)]).filter(([, v]) => v)); } catch { return {}; }
+  }
+  return {};
+}
+
+// Which areas of life keep finishing late (tasks due in the last 60 days). The AI reads each task's
+// title to work out its area, so categories are optional. Saved to the profile so the assistant takes
+// more care with those areas, and used for check-ins.
 async function struggles(user: string, tz: string) {
   const now = localNow(tz), since = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
   const {data: rows} = await db.from("tasks").select("data").eq("user_id", user).eq("deleted", false);
-  const late: Record<string, string[]> = {};
-  (rows || []).map(r => r.data).forEach((t: any) => {
-    if (!t.cat || !t.due || t.due === "asap" || t.due < since) return;
-    const doneDay = t.doneAt ? new Intl.DateTimeFormat("en-CA", {timeZone: tz}).format(new Date(t.doneAt)) : null;
-    const isLate = t.status === "open" ? t.due < now.date : !!doneDay && doneDay > t.due;
-    if (isLate) (late[t.cat] = late[t.cat] || []).push(t.title);
-  });
   const {data: prof} = await db.from("profiles").select("data").eq("user_id", user).maybeSingle();
-  const profile = prof?.data || {};
+  const profile = prof?.data || {}, kinds: Record<string, string> = profile.kinds || {};
+  const lateTasks = (rows || []).map(r => r.data).filter((t: any) => {
+    if (!t.due || t.due === "asap" || t.due < since) return false;
+    const doneDay = t.doneAt ? new Intl.DateTimeFormat("en-CA", {timeZone: tz}).format(new Date(t.doneAt)) : null;
+    return t.status === "open" ? t.due < now.date : !!doneDay && doneDay > t.due;
+  });
+  const unlabeled = lateTasks.filter((t: any) => !kinds[t.id]).slice(0, 40);
+  if (unlabeled.length) Object.assign(kinds, await labelTitles(unlabeled.map((t: any) => ({id: t.id, title: t.title, cat: t.cat})), [...new Set(Object.values(kinds))]));
+  const late: Record<string, string[]> = {};
+  lateTasks.forEach((t: any) => { const k = kinds[t.id] || (t.cat && CAT_NAMES[t.cat]); if (k) (late[k] = late[k] || []).push(t.title); });
   const counts = Object.fromEntries(Object.entries(late).map(([c, l]) => [c, l.length]));
-  await db.from("profiles").upsert({user_id: user, data: {...profile, struggles: counts}});
+  const keep = Object.fromEntries(Object.entries(kinds).slice(-500));
+  await db.from("profiles").upsert({user_id: user, data: {...profile, kinds: keep, struggles: counts}});
   return {late, profile};
 }
 
@@ -83,8 +108,7 @@ async function checkins(user: string, subs: Sub[]) {
     const declined = profile.help?.[cat]?.declined || 0;
     if (Date.now() - declined < 30 * 864e5) continue; // they said not now recently
     if (!(await once(user, "checkin", `${cat}:${week}`))) continue;
-    const name = CAT_NAMES[cat] || cat;
-    const text = `Hey, I've noticed you're behind on your ${name}. Want me to help?`;
+    const text = `Hey, I've noticed you're behind on your ${cat}. Want me to help?`;
     await chatSay(user, text, ["Yes, help me", "Not now"], {checkin: cat});
     await sendTo(subs, {title: "Worldly", body: text, url: "./?chat=1", tag: "checkin-" + cat});
     return; // one check-in at a time

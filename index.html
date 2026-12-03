@@ -1929,7 +1929,7 @@ async function askAI(body){
 const aiErrText = e => ({signin: "Sign in to use the assistant.", offline: "You're offline. Try again when you're connected.", busy: "The free AI limit is used up for now. Try again a bit later."})[e] || "Something went wrong reaching the AI. Try again in a moment.";
 function aiPending(){ const m = {id: uid(), role: "ai", text: "Thinking…", pending: true, at: Date.now()}; data.log.push(m); renderChat(); return m; }
 function aiResolve(m, patch){ Object.assign(m, patch, {pending: false}); save(); renderChat(); }
-const taskInfo = t => ({title: t.title, cat: t.cat, board: data.settings.names[t.workspace], color: label(t.color), due: t.due, notes: t.notes, subtasks: t.subtasks.map(x => x.text)});
+const taskInfo = t => ({id: t.id, title: t.title, cat: t.cat, board: data.settings.names[t.workspace], color: label(t.color), due: t.due, notes: t.notes, subtasks: t.subtasks.map(x => x.text)});
 // the task the conversation is about: the most recent Get Started within the last 20 messages
 function focusTask(){ const m = data.log.slice(-20).reverse().find(x => x.taskId && find(x.taskId)); return m ? find(m.taskId) : null; }
 function chatContext(){
