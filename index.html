@@ -472,7 +472,8 @@ body.modalOpen{overflow:hidden}
 .statTile b{font-size:22px;line-height:1.15}.statTile span{font-size:12px;font-weight:600;color:var(--muted)}
 .devList{display:flex;flex-direction:column;gap:6px}
 .devRow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--soft)}
-.devRow>div{flex:1;min-width:0}.devRow b{display:block;font-size:14px}.devRow small{font-size:12px;color:var(--muted)}
+.devRow>div{flex:1;min-width:0}
+.devIcon{width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center}.devIcon svg{width:32px;height:32px}.devRow b{display:block;font-size:14px}.devRow small{font-size:12px;color:var(--muted)}
 .devThis{margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--blue);color:#2a66b3;font-size:10.5px;font-weight:700}
 .acctForm{display:flex;flex-direction:column;gap:8px;margin:2px 0 10px}
 .dangerLink{font-size:14px;font-weight:600;color:var(--late)}
@@ -1947,7 +1948,7 @@ function setSections(){
 let acctEmailOpen = false, acctPassOpen = false, acctMsg = "", devList = null;
 function accountHtml(){
   if (!Sync.email()) return `<div class="setGroup setLines"><div class="setLine"><div><h3>Account</h3><p>Not signed in</p></div><button class="btn" data-act="signIn">Sign in</button></div></div>`;
-  const dev = devList ? devList.map(d => `<div class="devRow"><div><b>${esc(d.label)}${d.id === deviceId() ? ' <span class="devThis">This device</span>' : ""}</b><small>${d.push ? "Notifications on · " : ""}Last used ${relDay(d.last_seen)}</small></div>${d.id === deviceId() ? "" : `<button class="wkDismiss" data-act="devRemove" data-id="${esc(d.id)}">Remove</button>`}</div>`).join("") : '<p class="memNone">Loading…</p>';
+  const dev = devList ? devList.map(d => `<div class="devRow"><span class="devIcon">${devIcon(d.label)}</span><div><b>${esc(d.label)}${d.id === deviceId() ? ' <span class="devThis">This device</span>' : ""}</b><small>${d.push ? "Notifications on · " : ""}Last used ${relDay(d.last_seen)}</small></div>${d.id === deviceId() ? "" : `<button class="wkDismiss" data-act="devRemove" data-id="${esc(d.id)}">Remove</button>`}</div>`).join("") : '<p class="memNone">Loading…</p>';
   return `<div class="setGroup setLines" style="border-top:0;padding-top:0">
     <div class="setLine"><div><h3>Email</h3><p>${esc(Sync.email())}</p></div><button class="btn" data-act="emailToggle">${acctEmailOpen ? "Cancel" : "Change"}</button></div>
     ${acctEmailOpen ? `<form class="acctForm" id="emailForm"><input id="newEmail" type="email" placeholder="New email" autocomplete="email" required><input id="emailPass" type="password" placeholder="Current password" autocomplete="current-password" required><button class="btn primary" type="submit">Save email</button></form>` : ""}
@@ -2262,9 +2263,21 @@ const Inbox = (() => {
 })();
 /* ============ devices ============ */
 function deviceId(){ let id = null; try { id = localStorage.getItem("worldly-device"); if (!id){ id = uid(); localStorage.setItem("worldly-device", id); } } catch {} return id || "unknown"; }
+// Windows desktops and laptops look the same to a browser; a battery that isn't always full means a laptop
+let winLaptop = false;
+try { navigator.getBattery && navigator.getBattery().then(b => { winLaptop = !(b.charging && b.level === 1 && b.dischargingTime === Infinity); }).catch(() => {}); } catch {}
+const DEV_ICONS = {
+  mac: '<svg viewBox="0 0 32 32"><rect x="6" y="7" width="20" height="13" rx="1.8" fill="#c9ccd3"/><rect x="7.6" y="8.6" width="16.8" height="9.8" rx=".8" fill="#3b4252"/><path d="M3 21.5h26l-1.4 2.2a1.6 1.6 0 01-1.4.8H5.8a1.6 1.6 0 01-1.4-.8z" fill="#b5b9c2"/><rect x="13.5" y="21.5" width="5" height="1" rx=".5" fill="#9aa0ab"/></svg>',
+  iphone: '<svg viewBox="0 0 32 32"><rect x="9.5" y="3" width="13" height="26" rx="3.2" fill="#3b4252"/><rect x="10.8" y="4.3" width="10.4" height="23.4" rx="2.2" fill="#6fa8e8"/><rect x="13.8" y="5.4" width="4.4" height="1.4" rx=".7" fill="#3b4252"/></svg>',
+  pc: '<svg viewBox="0 0 32 32"><rect x="3.5" y="5" width="25" height="17" rx="2" fill="#3b4252"/><rect x="5" y="6.5" width="22" height="14" rx="1" fill="#2b88d9"/><path d="M11 10.2l4.4-.6v4.2H11zm5.3-.7L21.5 8.8v5H16.3zM11 14.6h4.4v4.2L11 18.2zm5.3 0h5.2v5L16.3 19z" fill="#fff"/><rect x="13.5" y="22" width="5" height="3.5" fill="#6b6b73"/><rect x="10" y="25.5" width="12" height="1.8" rx=".9" fill="#6b6b73"/></svg>',
+  laptop: '<svg viewBox="0 0 32 32"><rect x="6" y="7" width="20" height="13" rx="1.6" fill="#4a4f5c"/><rect x="7.6" y="8.6" width="16.8" height="9.8" rx=".6" fill="#8fb7e8"/><path d="M3 21.5h26l-1.4 2.2a1.6 1.6 0 01-1.4.8H5.8a1.6 1.6 0 01-1.4-.8z" fill="#6b6b73"/></svg>',
+  ipad: '<svg viewBox="0 0 32 32"><rect x="6" y="3.5" width="20" height="25" rx="2.6" fill="#3b4252"/><rect x="7.6" y="5.1" width="16.8" height="21.8" rx="1.4" fill="#6fa8e8"/></svg>',
+  other: '<svg viewBox="0 0 32 32"><rect x="5" y="6" width="22" height="15" rx="2" fill="#9aa3b2"/><rect x="11" y="23" width="10" height="2" rx="1" fill="#9aa3b2"/></svg>'
+};
+const devIcon = label => /^iPhone/.test(label) ? DEV_ICONS.iphone : /^iPad/.test(label) ? DEV_ICONS.ipad : /^Mac/.test(label) ? DEV_ICONS.mac : /^Windows laptop/.test(label) ? DEV_ICONS.laptop : /^Windows/.test(label) ? DEV_ICONS.pc : /^Android/.test(label) ? DEV_ICONS.iphone : DEV_ICONS.other;
 function deviceLabel(){
   const u = navigator.userAgent, app = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
-  const os = /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? "iPad" : /Android/.test(u) ? "Android" : /Mac/.test(u) ? "Mac" : /Windows/.test(u) ? "Windows PC" : "Computer";
+  const os = /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? "iPad" : /Android/.test(u) ? "Android" : /Mac/.test(u) ? "Mac" : /Windows/.test(u) ? (winLaptop ? "Windows laptop" : "Windows PC") : "Computer";
   const br = /Edg\//.test(u) ? "Edge" : /CriOS|Chrome\//.test(u) ? "Chrome" : /Firefox|FxiOS/.test(u) ? "Firefox" : /Safari/.test(u) ? "Safari" : "";
   return app ? `${os} · app` : `${os}${br ? " · " + br : ""}`;
 }
