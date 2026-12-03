@@ -77,7 +77,9 @@ body.modalOpen{overflow:hidden}
 .tabRow .tabs{margin-bottom:0}
 .archLink{font-size:14px;font-weight:600;color:var(--faint);white-space:nowrap}
 .archLink:hover{color:var(--ink2)}
-.row .check{flex:0 0 28px;align-self:center}
+.row .check{flex:0 0 28px;width:28px;height:28px;align-self:center;display:grid;place-items:center;border:2px solid rgba(25,25,30,.2);color:rgba(25,25,30,.25);border-radius:50%}
+.row .check svg{width:14px;height:14px}
+.row .check:hover{border-color:rgba(25,25,30,.5);color:rgba(25,25,30,.55)}
 @media (max-width:560px){ .wideOnly{display:none} }
 .archLink.on{color:var(--ink)}
 .archGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:30px 24px;padding-top:14px}
