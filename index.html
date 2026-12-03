@@ -477,6 +477,7 @@ body.modalOpen{overflow:hidden}
 .acctForm{display:flex;flex-direction:column;gap:8px;margin:2px 0 10px}
 .dangerLink{font-size:14px;font-weight:600;color:var(--late)}
 .delTitle{color:var(--late)}
+.delRow{margin-top:20px}.delRow .menuLabel{color:var(--late)}
 .practice{padding:10px 12px;border-radius:12px;background:#ece8fd;color:#5a4bc4!important;font-weight:600}
 .delList{margin:4px 0 12px;padding-left:20px;font-size:14px;color:var(--ink2);line-height:1.6}
 .delStep{margin:12px 0 6px!important;color:var(--ink2)!important;font-size:14px!important}
@@ -505,14 +506,15 @@ body.modalOpen{overflow:hidden}
 #settingsSheet>.edTop{flex:0 0 auto}
 .setBody{flex:1 1 auto;min-height:0;overflow:auto;margin:0 -28px;padding:0 28px 4px}
 #notifSheet{display:flex;flex-direction:column;overflow:hidden;max-height:calc(100dvh - 40px)}
+#settingsSheet,#notifSheet{height:min(560px, calc(100dvh - 40px))} /* one size on every page */
+#settingsSheet .setGroup h3,#notifSheet .setLine h3{font-size:17px}
+#settingsSheet .setGroup p,#notifSheet .setLine p{font-size:14.5px}
+.setNav .setBack{font-size:18px}
 #notifSheet>.edTop{flex:0 0 auto}
 .setMenu+.setMenu,.setMenu+.notifMsg+.setMenu{margin-top:14px}
 @media (max-width:760px){
   #settingsSheet,#notifSheet{-webkit-tap-highlight-color:transparent}
   #settingsSheet button,#notifSheet button{-webkit-tap-highlight-color:transparent}
-  #settingsSheet .setGroup h3,#notifSheet .setLine h3{font-size:17px}
-  #settingsSheet .setGroup p,#notifSheet .setLine p{font-size:14.5px}
-  .setNav .setBack{font-size:18px}
   #settingsSheet,#notifSheet{height:min(520px, calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));max-height:none} /* same size on every page, so nothing jumps */
   .setBody{margin:0 -18px;padding:0 18px calc(4px + env(safe-area-inset-bottom))}
 }
@@ -1924,7 +1926,7 @@ function setSections(){
     habits: {title: "Preferences & habits", icon: '<svg viewBox="0 0 28 28"><path d="M14 3Q16.8 11.2 25 14Q16.8 16.8 14 25Q11.2 16.8 3 14Q11.2 11.2 14 3z" fill="#7d8ff0"/></svg>', sub: facts.length ? `${facts.length}` : "",
       html: `<div class="setGroup" id="memGroup"><h3>Preferences &amp; habits</h3>
       <p>What the assistant has learned from your chats and finished tasks. Tap × to remove anything.</p>
-      <div class="memList">${isPhone() && setSection === "habits" ? memAllHtml(Memory.cached()) : memHtml(Memory.cached())}</div>
+      <div class="memList">${setSection === "habits" ? memAllHtml(Memory.cached()) : memHtml(Memory.cached())}</div>
     </div>`},
     stats: {title: "Your stats", icon: NI.stats, html: statsHtml()},
     account: {title: "Account", icon: '<svg viewBox="0 0 28 28"><circle cx="14" cy="10" r="5" fill="#9aa3b2"/><path d="M4.5 24c1.2-5 5-7.5 9.5-7.5s8.3 2.5 9.5 7.5z" fill="#9aa3b2"/></svg>', sub: Sync.email() ? "" : "Not signed in",
@@ -1945,7 +1947,7 @@ function accountHtml(){
     ${acctMsg ? `<p class="notifMsg">${esc(acctMsg)}</p>` : ""}
   </div>
   <div class="setGroup"><h3>Your devices</h3><p>Where you've used Worldly. Removing one only clears it from this list.</p><div class="devList">${dev}</div></div>
-  <div class="setGroup"><button class="dangerLink" data-act="setOpen" data-sec="delete">Delete account…</button></div>`;
+  <div class="setMenu delRow">${menuRow("setOpen", "delete", '<svg viewBox="0 0 28 28"><path d="M9 8V6.5A1.5 1.5 0 0110.5 5h7A1.5 1.5 0 0119 6.5V8m-13 0h16l-1.3 14.2a2 2 0 01-2 1.8h-8.4a2 2 0 01-2-1.8z" fill="#e6534b"/></svg>', "Delete account", "")}</div>`;
 }
 const relDay = iso => { const d = Math.round((Date.now() - new Date(iso)) / 864e5); return d <= 0 ? "today" : d === 1 ? "yesterday" : d < 30 ? d + " days ago" : new Date(iso).toLocaleDateString([], {month: "short", day: "numeric"}); };
 async function loadDevices(){
@@ -1953,7 +1955,7 @@ async function loadDevices(){
   const [{data: ds}, {data: ps}] = await Promise.all([Sync.client().from("devices").select("id,label,last_seen").order("last_seen", {ascending: false}), Sync.client().from("push_subs").select("device_id")]);
   const pushIds = new Set((ps || []).map(x => x.device_id));
   devList = (ds || []).map(d => ({...d, push: pushIds.has(d.id)}));
-  if (!$("#settings").hidden && (setSection === "account" || !isPhone())) openSettings();
+  if (!$("#settings").hidden && setSection === "account") openSettings();
 }
 /* ---- Delete account: several deliberate steps; nothing happens by accident ---- */
 let del = {understand: false, typed: "", pw: "", armed: false, count: 0, busy: false, result: null};
@@ -2029,25 +2031,22 @@ function openSettings(section){
   if (section !== undefined) setSection = section;
   const sh = $("#settingsSheet"), S = setSections(), phone = isPhone();
   let head, body;
-  if ((phone && setSection && S[setSection]) || setSection === "delete"){
+  if (setSection && S[setSection]){
     head = `<div class="edTop setNav"><button class="setBack" data-act="${setSection === "delete" ? "delBack" : "setBack"}"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg>Settings</button><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
     body = S[setSection].html;
-  } else if (phone){
+  } else {
     head = `<div class="edTop"><h2 style="margin:0;font-size:22px">Settings</h2><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
     const grp = keys => `<div class="setMenu">${keys.map(k => menuRow("setOpen", k, S[k].icon, S[k].title, S[k].sub)).join("")}</div>`;
     body = grp(["boards", "colors"]) + grp(["stats", "habits", "account"]) + `
 <div class="setMenu"><button class="menuRow" data-act="startTour"><span class="menuIcon">${NI.tour}</span><span class="menuLabel">Guided tour</span><span class="menuSub">Show</span></button></div>`;
-  } else {
-    head = `<div class="edTop"><h2 style="margin:0;font-size:22px">Settings</h2><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
-    body = setSection === "delete" ? S.delete.html : S.boards.html + S.colors.html + S.stats.html + S.habits.html + `<div class="setGroup setLines">${S.account.html}${S.tour.html}</div>`;
   }
   sh.innerHTML = head + `<div class="setBody ${setAnim}">${body}</div>`;
   setAnim = "";
   wireAccount();
-  if (devList === null && (setSection === "account" || !phone)) loadDevices();
+  if (devList === null && setSection === "account") loadDevices();
   $("#settings").hidden = false;
   document.body.classList.add("modalOpen");
-  Memory.load().then(d => { const el = $("#memGroup .memList"); if (el && !$("#settings").hidden) el.innerHTML = isPhone() && setSection === "habits" ? memAllHtml(d) : memHtml(d); });
+  Memory.load().then(d => { const el = $("#memGroup .memList"); if (el && !$("#settings").hidden) el.innerHTML = setSection === "habits" ? memAllHtml(d) : memHtml(d); });
 }
 /* ============ assistant memory (profile) ============ */
 const Memory = (() => {
@@ -2348,19 +2347,16 @@ async function openNotifs(msg = "", section){
   };
   const note = msg ? `<p class="notifMsg">${esc(msg)}</p>` : "";
   let head, body;
-  if (isPhone() && notifSection && lines[notifSection]){
+  if (notifSection && lines[notifSection]){
     head = backHead("notifBack", "Notifications", "closeNotifs");
     body = `<div class="setGroup setLines" style="border-top:0;padding-top:0">${lines[notifSection]}${note}</div>`;
-  } else if (isPhone()){
+  } else {
     head = plainHead("Notifications", "closeNotifs");
     const onOff = v => v ? "On" : "Off";
     body = `<div class="setMenu">${menuRow("notifOpen", "device", NI.device, "This device", sub ? "On" : "Off")}</div>${note}
       <div class="setMenu">${menuRow("notifOpen", "digest", NI.digest, "Daily summary", n.digest ? fmtTime(n.time) : "Off")}${menuRow("notifOpen", "weekly", NI.weekly, "Weekly schedule", n.weekly ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][n.weeklyDay] + " " + fmtTime(n.weeklyTime) : "Off")}${menuRow("notifOpen", "overdue", NI.overdue, "Overdue nudges", onOff(n.overdue.on))}${menuRow("notifOpen", "checkins", NI.checkins, "Check-ins", onOff(n.checkins))}</div>
       <div class="setMenu">${menuRow("notifOpen", "quiet", NI.quiet, "Quiet hours", n.quiet.on ? fmtTime(n.quiet.start).replace(":00", "") + " – " + fmtTime(n.quiet.end).replace(":00", "") : "Off")}${menuRow("notifOpen", "snooze", NI.snooze, "Snooze", n.snoozeUntil > Date.now() ? "Until " + new Date(n.snoozeUntil).toLocaleDateString([], {weekday: "short"}) : "Off")}</div>
       ${sub ? `<div class="setMenu">${menuRow("notifOpen", "test", NI.test, "Test notifications", "")}</div>` : ""}`;
-  } else {
-    head = plainHead("Notifications", "closeNotifs");
-    body = `<div class="setGroup setLines" style="border-top:0;padding-top:0">${lines.device}${note}${lines.digest}${lines.weekly}${lines.overdue}${lines.checkins}${lines.quiet}${lines.snooze}${lines.test}</div>`;
   }
   sh.innerHTML = head + `<div class="setBody ${setAnim}">${body}</div>`;
   setAnim = "";
@@ -2754,9 +2750,9 @@ document.addEventListener("click", e => {
       if (m && m.checkin && /^not/i.test(a.dataset.text)) Memory.decline(m.checkin);
       sendChat(a.dataset.text); break; }
     case "forget": Memory.forget(a.dataset.id).then(() => openSettings()); break;
-    case "memAll": if (isPhone()){ setAnim = "slideIn"; openSettings("habits"); } else openMemAll(); break;
+    case "memAll": setAnim = "slideIn"; openSettings("habits"); break;
     case "setOpen": setAnim = "slideIn"; if (a.dataset.sec === "delete"){ del = {understand: false, typed: "", pw: "", armed: false, count: 0, busy: false, result: null}; acctMsg = ""; } openSettings(a.dataset.sec); break;
-    case "delBack": setAnim = "slideBack"; acctMsg = ""; openSettings(isPhone() ? "account" : null); break;
+    case "delBack": setAnim = "slideBack"; acctMsg = ""; openSettings("account"); break;
     case "emailToggle": acctEmailOpen = !acctEmailOpen; acctMsg = ""; openSettings(); if (acctEmailOpen) setTimeout(() => $("#newEmail") && $("#newEmail").focus(), 50); break;
     case "devRemove": Sync.client().from("devices").delete().eq("id", a.dataset.id).then(() => loadDevices()); break;
     case "delArm": if (!(del.typed === "DELETE" && del.pw.length >= 6)) break;
