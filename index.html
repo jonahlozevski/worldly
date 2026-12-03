@@ -510,6 +510,7 @@ body.modalOpen{overflow:hidden}
 #notifSheet{display:flex;flex-direction:column;overflow:hidden;max-height:calc(100dvh - 40px)}
 #settingsSheet,#notifSheet{height:min(610px, calc(100dvh - 40px))} /* one size on every page */
 #settingsSheet .setGroup h3,#notifSheet .setLine h3{font-size:17px}
+@media (max-width:760px){ .setLine{gap:22px} .setLine>div:first-child{padding-right:4px} } /* text wraps before it crowds the buttons */
 #settingsSheet .setGroup p,#notifSheet .setLine p{font-size:14.5px}
 
 #notifSheet>.edTop{flex:0 0 auto}
