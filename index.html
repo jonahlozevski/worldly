@@ -486,8 +486,11 @@ body.modalOpen{overflow:hidden}
 #settingsSheet{display:flex;flex-direction:column;overflow:hidden;max-height:calc(100dvh - 40px)}
 #settingsSheet>.edTop{flex:0 0 auto}
 .setBody{flex:1 1 auto;min-height:0;overflow:auto;margin:0 -28px;padding:0 28px 4px}
+#notifSheet{display:flex;flex-direction:column;overflow:hidden;max-height:calc(100dvh - 40px)}
+#notifSheet>.edTop{flex:0 0 auto}
+.setMenu+.setMenu,.setMenu+.notifMsg+.setMenu{margin-top:14px}
 @media (max-width:760px){
-  #settingsSheet{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  #settingsSheet,#notifSheet{height:min(600px, calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));max-height:none} /* same size on every page, so nothing jumps */
   .setBody{margin:0 -18px;padding:0 18px calc(4px + env(safe-area-inset-bottom))}
 }
 .setGroup h3{margin:0 0 4px;font-size:15px}
@@ -1915,8 +1918,8 @@ function openSettings(section){
     body = S[setSection].html;
   } else if (phone){
     head = `<div class="edTop"><h2 style="margin:0;font-size:22px">Settings</h2><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
-    body = `<div class="setMenu">${["boards", "colors", "habits", "account"].map(k => `<button class="menuRow" data-act="setOpen" data-sec="${k}"><span class="menuIcon">${S[k].icon}</span><span class="menuLabel">${esc(S[k].title)}</span>${S[k].sub ? `<span class="menuSub">${esc(S[k].sub)}</span>` : ""}<svg class="menuChev" viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button>`).join("")}</div>
-      <div class="setGroup setLines">${S.tour.html}</div>`;
+    body = `<div class="setMenu">${["boards", "colors", "habits", "account"].map(k => menuRow("setOpen", k, S[k].icon, S[k].title, S[k].sub)).join("")}</div>
+      <div class="setMenu"><button class="menuRow" data-act="startTour"><span class="menuIcon">${NI.tour}</span><span class="menuLabel">Guided tour</span><span class="menuSub">Show</span></button></div>`;
   } else {
     head = `<div class="edTop"><h2 style="margin:0;font-size:22px">Settings</h2><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
     body = S.boards.html + S.colors.html + S.habits.html + `<div class="setGroup setLines">${S.account.html.replace('<div class="setGroup setLines">', "").replace(/<\/div>$/, "")}${S.tour.html}</div>`;
@@ -2168,27 +2171,56 @@ function setTimePart(v){
   else h = (h % 12) + (v === "pm" ? 12 : 0);
   data.settings.notify.time = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`; save();
 }
-async function openNotifs(msg = ""){
+// shared pieces for the iPhone-style menus (Settings and Notifications on phones)
+const CHEV = '<svg class="menuChev" viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg>';
+const menuRow = (act, key, icon, label, sub, chev = true) => `<button class="menuRow" data-act="${act}" data-sec="${key}"><span class="menuIcon">${icon}</span><span class="menuLabel">${esc(label)}</span>${sub ? `<span class="menuSub">${esc(sub)}</span>` : ""}${chev ? CHEV : ""}</button>`;
+const backHead = (act, label, close) => `<div class="edTop setNav"><button class="setBack" data-act="${act}"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg>${label}</button><button class="x" data-act="${close}" aria-label="Close">×</button></div>`;
+const plainHead = (title, close) => `<div class="edTop"><h2 style="margin:0;font-size:22px">${title}</h2><button class="x" data-act="${close}" aria-label="Close">×</button></div>`;
+const NI = { // small icons for the notification menu
+  device: '<svg viewBox="0 0 28 28"><rect x="8" y="3" width="12" height="22" rx="3" fill="#9aa3b2"/><rect x="12" y="21" width="4" height="1.6" rx=".8" fill="#fff"/></svg>',
+  digest: '<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#f5c842"/><path d="M14 8v6l4 2.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>',
+  weekly: '<svg viewBox="0 0 28 28"><rect x="4" y="6" width="20" height="18" rx="4" fill="#9b8cf0"/><rect x="4" y="6" width="20" height="6" rx="3" fill="#7d6ee0"/><rect x="8" y="15" width="4" height="3" rx="1" fill="#fff"/><rect x="16" y="15" width="4" height="3" rx="1" fill="#fff"/></svg>',
+  checkins: '<svg viewBox="0 0 28 28"><path d="M14 3Q16.8 11.2 25 14Q16.8 16.8 14 25Q11.2 16.8 3 14Q11.2 11.2 14 3z" fill="#7d8ff0"/></svg>',
+  test: '<svg viewBox="0 0 28 28"><path d="M14 4a7 7 0 017 7v5l2.5 4h-19L7 16v-5a7 7 0 017-7z" fill="#e6534b"/><circle cx="14" cy="23" r="2.5" fill="#e6534b"/></svg>',
+  tour: '<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#4fae5f"/><path d="M12 9.5l6 4.5-6 4.5z" fill="#fff"/></svg>'
+};
+let notifSection = null;
+async function openNotifs(msg = "", section){
   closePop();
+  if (section !== undefined) notifSection = section;
   const n = data.settings.notify, sub = await Push.current(), sh = $("#notifSheet");
   const sw = (key, on) => `<button class="switch ${on ? "on" : ""}" data-act="notifToggle" data-key="${key}" role="switch" aria-checked="${on}"></button>`;
-  sh.innerHTML = `
-    <div class="edTop"><h2 style="margin:0;font-size:22px">Notifications</h2><button class="x" data-act="closeNotifs" aria-label="Close">×</button></div>
-    <div class="setGroup setLines" style="border-top:0;padding-top:0">
-      <div class="setLine"><div><h3>This device</h3><p>${sub ? "Notifications are on here." : Push.iosNotInstalled() ? "Add Worldly to your Home Screen first." : "Off on this device."}</p></div>
-        ${sub ? '<button class="btn" data-act="pushOff">Turn off</button>' : '<button class="btn primary" data-act="pushOn">Turn on</button>'}</div>
-      ${msg ? `<p class="notifMsg">${esc(msg)}</p>` : ""}
-      <div class="setLine"><div><h3>Daily summary</h3><p>What's due today and overdue, once a day.</p></div>${sw("digest", n.digest)}</div>
+  const lines = {
+    device: `<div class="setLine"><div><h3>This device</h3><p>${sub ? "Notifications are on here." : Push.iosNotInstalled() ? "Add Worldly to your Home Screen first." : "Off on this device."}</p></div>
+        ${sub ? '<button class="btn" data-act="pushOff">Turn off</button>' : '<button class="btn primary" data-act="pushOn">Turn on</button>'}</div>`,
+    digest: `<div class="setLine"><div><h3>Daily summary</h3><p>What's due today and overdue, once a day.</p></div>${sw("digest", n.digest)}</div>
       <div class="setLine ${n.digest ? "" : "dim"}"><div><h3>Send it at</h3></div><button class="timeBtn ${timeOpen ? "on" : ""}" data-act="timeToggle">${fmtTime(n.time)}</button></div>
-      ${timeOpen && n.digest ? timePicker(n.time) : ""}
-      <div class="setLine"><div><h3>Weekly schedule</h3><p>Sunday afternoon, your week planned and waiting in your Inbox.</p></div>${sw("weekly", n.weekly)}</div>
-      <div class="setLine"><div><h3>Check-ins</h3><p>A nudge from the assistant when a kind of task keeps slipping.</p></div>${sw("checkins", n.checkins)}</div>
-      ${sub ? '<div class="setLine"><div><h3>Test</h3><p>Send a notification to your devices now.</p></div><button class="btn" data-act="pushTest">Send</button></div>' : ""}
-      ${sub && Sync.email() === "jonah.lozevski@gmail.com" ? `<div class="setLine"><div><h3>Try each kind</h3><p>Temporary, only on your account.</p></div><div class="setBtns"><button class="btn" data-act="pushKind" data-kind="digest">Summary</button><button class="btn" data-act="pushKind" data-kind="weekly">Weekly</button><button class="btn" data-act="pushKind" data-kind="checkin">Check-in</button></div></div>` : ""}
-    </div>`;
+      ${timeOpen && n.digest ? timePicker(n.time) : ""}`,
+    weekly: `<div class="setLine"><div><h3>Weekly schedule</h3><p>Sunday afternoon, your week planned and waiting in your Inbox.</p></div>${sw("weekly", n.weekly)}</div>`,
+    checkins: `<div class="setLine"><div><h3>Check-ins</h3><p>A nudge from the assistant when a kind of task keeps slipping.</p></div>${sw("checkins", n.checkins)}</div>`,
+    test: (sub ? '<div class="setLine"><div><h3>Test</h3><p>Send a notification to your devices now.</p></div><button class="btn" data-act="pushTest">Send</button></div>' : "")
+      + (sub && Sync.email() === "jonah.lozevski@gmail.com" ? `<div class="setLine"><div><h3>Try each kind</h3><p>Temporary, only on your account.</p></div><div class="setBtns"><button class="btn" data-act="pushKind" data-kind="digest">Summary</button><button class="btn" data-act="pushKind" data-kind="weekly">Weekly</button><button class="btn" data-act="pushKind" data-kind="checkin">Check-in</button></div></div>` : "")
+  };
+  const note = msg ? `<p class="notifMsg">${esc(msg)}</p>` : "";
+  let head, body;
+  if (isPhone() && notifSection && lines[notifSection]){
+    head = backHead("notifBack", "Notifications", "closeNotifs");
+    body = `<div class="setGroup setLines" style="border-top:0;padding-top:0">${lines[notifSection]}${note}</div>`;
+  } else if (isPhone()){
+    head = plainHead("Notifications", "closeNotifs");
+    const onOff = v => v ? "On" : "Off";
+    body = `<div class="setMenu">${menuRow("notifOpen", "device", NI.device, "This device", sub ? "On" : "Off")}</div>${note}
+      <div class="setMenu">${menuRow("notifOpen", "digest", NI.digest, "Daily summary", n.digest ? fmtTime(n.time) : "Off")}${menuRow("notifOpen", "weekly", NI.weekly, "Weekly schedule", onOff(n.weekly))}${menuRow("notifOpen", "checkins", NI.checkins, "Check-ins", onOff(n.checkins))}</div>
+      ${sub ? `<div class="setMenu">${menuRow("notifOpen", "test", NI.test, "Test notifications", "")}</div>` : ""}`;
+  } else {
+    head = plainHead("Notifications", "closeNotifs");
+    body = `<div class="setGroup setLines" style="border-top:0;padding-top:0">${lines.device}${note}${lines.digest}${lines.weekly}${lines.checkins}${lines.test}</div>`;
+  }
+  sh.innerHTML = head + `<div class="setBody ${setAnim}">${body}</div>`;
+  setAnim = "";
   $("#notifs").hidden = false; document.body.classList.add("modalOpen");
 }
-function closeNotifs(){ timeOpen = false; $("#notifs").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); }
+function closeNotifs(){ timeOpen = false; notifSection = null; $("#notifs").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); }
 function memHtml(d){
   const facts = d && d.facts || [];
   if (!Sync.signedIn()) return '<p class="memNone">Sign in to use this.</p>';
@@ -2590,7 +2622,9 @@ document.addEventListener("click", e => {
       break;
     case "settings": openSettings(); break;
     case "signOut": Sync.signOut(); break;
-    case "notifs": openNotifs(); break;
+    case "notifs": openNotifs("", null); break;
+    case "notifOpen": setAnim = "slideIn"; openNotifs("", a.dataset.sec); break;
+    case "notifBack": setAnim = "slideBack"; timeOpen = false; openNotifs("", null); break;
     case "closeInbox": Inbox.close(); break;
     case "openInbox": closeChat(); Inbox.open(); break;
     case "wkAccept": case "wkDismiss": case "wkRefine": case "wkHint": case "wkAnswer": case "mailNext": case "mailPrev": Inbox.act(a.dataset.act, a); break;
