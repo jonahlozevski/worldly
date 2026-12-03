@@ -115,7 +115,7 @@ ${SCHEMA}`;
     // remember new facts (no duplicates, keep the latest 25)
     const learned = list(p.remember, 2).map(x => x.trim().slice(0, 100)).filter(x => x && !facts.some(f => f.toLowerCase() === x.toLowerCase()));
     if (learned.length){
-      const next = [...(profile.facts || []), ...learned.map(text => ({id: crypto.randomUUID(), text, at: Date.now()}))].slice(-25);
+      const next = [...(profile.facts || []), ...learned.map(text => ({id: crypto.randomUUID(), text, at: Date.now()}))].slice(-60);
       await db.from("profiles").upsert({user_id: userId, data: {...profile, facts: next}});
     }
     return json({

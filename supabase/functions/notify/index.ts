@@ -55,24 +55,60 @@ async function chatSay(user: string, text: string, options: string[], extra: Rec
 }
 
 // Ask Gemini to sort task titles into short life areas ("finances", "school", "cleaning"...).
-async function labelTitles(items: {id: string; title: string; cat?: string}[], known: string[]): Promise<Record<string, string>> {
-  const key = Deno.env.get("GEMINI_API_KEY"); if (!key || !items.length) return {};
-  const prompt = `Sort each to-do item into a short life area: 1-2 lowercase words that would fit the sentence
-"I've noticed you're behind on your ___" (e.g. finances, school, health, cleaning, emails, car, family, work projects).
-Reuse one of these existing labels whenever it fits: ${known.join(", ") || "(none yet)"}.
-Items:
-${items.map(i => `${i.id}: ${i.title}${i.cat ? ` (category: ${CAT_NAMES[i.cat] || i.cat})` : ""}`).join("\n")}
-Reply with JSON only: {"<id>": "<label>", ...}`;
+async function gemini(prompt: string): Promise<any> {
+  const key = Deno.env.get("GEMINI_API_KEY"); if (!key) return null;
   for (const model of ["gemini-3.5-flash-lite", "gemini-3.5-flash"]) {
     const r = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {method: "POST",
       headers: {"x-goog-api-key": key, "Content-Type": "application/json"}, body: JSON.stringify({model, input: prompt, store: false})});
     if (!r.ok) continue;
     const d = await r.json();
     const out = (d.steps || []).filter((x: any) => x.type === "model_output").flatMap((x: any) => x.content || []).map((c: any) => c.text || "").join("");
-    try { const m = out.match(/\{[\s\S]*\}/); const o = m ? JSON.parse(m[0]) : {};
-      return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v).toLowerCase().trim().slice(0, 30)]).filter(([, v]) => v)); } catch { return {}; }
+    try { const m = out.match(/[\[{][\s\S]*[\]}]/); return m ? JSON.parse(m[0]) : null; } catch { return null; }
   }
-  return {};
+  return null;
+}
+
+// Once a day: look at what the person finished recently and note lasting strengths, habits and experience.
+async function learnFromWork(user: string, tz: string) {
+  const today = localNow(tz).date;
+  if (!(await once(user, "learn", today))) return;
+  const {data: prof} = await db.from("profiles").select("data").eq("user_id", user).maybeSingle();
+  const profile = prof?.data || {}, since = profile.learnedAt || Date.now() - 30 * 864e5;
+  const {data: rows} = await db.from("tasks").select("data").eq("user_id", user).eq("deleted", false);
+  const done = (rows || []).map(r => r.data).filter((t: any) => t.doneAt && t.doneAt > since && t.status !== "open").slice(-80);
+  if (done.length < 2) return; // wait until there are a couple to go on
+  const fmtDay = (ms: number) => new Intl.DateTimeFormat("en-CA", {timeZone: tz}).format(new Date(ms));
+  const lines = done.map((t: any) => {
+    const day = fmtDay(t.doneAt), timing = !t.due || t.due === "asap" ? "" : day > t.due ? "late" : day < t.due ? "early" : "on time";
+    const took = Math.max(0, Math.round((t.doneAt - (t.created || t.doneAt)) / 864e5));
+    return `- ${t.title}${timing ? ` (${timing})` : ""}, took ${took} day${took === 1 ? "" : "s"}${t.subtasks?.length ? `, ${t.subtasks.filter((s: any) => s.done).length}/${t.subtasks.length} steps done` : ""}`;
+  }).join("\n");
+  const facts: string[] = (profile.facts || []).map((f: any) => f.text);
+  const got = await gemini(`You keep a short profile of a person so a task assistant can help them better.
+Here is what they finished recently:
+${lines}
+Already known about them:
+${facts.map(f => "- " + f).join("\n") || "(nothing yet)"}
+Write 0-3 NEW lasting facts the assistant should remember: skills or experience they clearly have, habits (what they
+finish quickly or on time), and what they tend to do well. Only what the list clearly supports; nothing about health,
+money amounts or other private details; no duplicates of what is already known. Third person, under 12 words each.
+Reply with a JSON array of strings only, e.g. ["Usually finishes workouts on time"].`);
+  const learned = (Array.isArray(got) ? got : []).map((x: any) => String(x).trim().slice(0, 100))
+    .filter((x: string) => x && !facts.some(f => f.toLowerCase() === x.toLowerCase())).slice(0, 3);
+  const next = [...(profile.facts || []), ...learned.map(text => ({id: crypto.randomUUID(), text, at: Date.now(), from: "work"}))].slice(-60);
+  await db.from("profiles").upsert({user_id: user, data: {...profile, facts: next, learnedAt: Date.now()}});
+}
+
+async function labelTitles(items: {id: string; title: string; cat?: string}[], known: string[]): Promise<Record<string, string>> {
+  if (!items.length) return {};
+  const o = await gemini(`Sort each to-do item into a short life area: 1-2 lowercase words that would fit the sentence
+"I've noticed you're behind on your ___" (e.g. finances, school, health, cleaning, emails, car, family, work projects).
+Reuse one of these existing labels whenever it fits: ${known.join(", ") || "(none yet)"}.
+Items:
+${items.map(i => `${i.id}: ${i.title}${i.cat ? ` (category: ${CAT_NAMES[i.cat] || i.cat})` : ""}`).join("\n")}
+Reply with JSON only: {"<id>": "<label>", ...}`);
+  if (!o || Array.isArray(o)) return {};
+  return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v).toLowerCase().trim().slice(0, 30)]).filter(([, v]) => v));
 }
 
 // Which areas of life keep finishing late (tasks due in the last 60 days). The AI reads each task's
@@ -88,7 +124,7 @@ async function struggles(user: string, tz: string) {
     const doneDay = t.doneAt ? new Intl.DateTimeFormat("en-CA", {timeZone: tz}).format(new Date(t.doneAt)) : null;
     return t.status === "open" ? t.due < now.date : !!doneDay && doneDay > t.due;
   });
-  const unlabeled = lateTasks.filter((t: any) => !kinds[t.id]).slice(0, 40);
+  const unlabeled = lateTasks.filter((t: any) => !kinds[t.id]).slice(0, 100);
   if (unlabeled.length) Object.assign(kinds, await labelTitles(unlabeled.map((t: any) => ({id: t.id, title: t.title, cat: t.cat})), [...new Set(Object.values(kinds))]));
   const late: Record<string, string[]> = {};
   lateTasks.forEach((t: any) => { const k = kinds[t.id] || (t.cat && CAT_NAMES[t.cat]); if (k) (late[k] = late[k] || []).push(t.title); });
@@ -143,6 +179,14 @@ Deno.serve(async (req) => {
   (all || []).forEach((s: Sub) => byUser.set(s.user_id, [...(byUser.get(s.user_id) || []), s]));
   const {data: settings} = await db.from("user_settings").select("user_id,data").in("user_id", [...byUser.keys()]);
   const prefsOf = (u: string) => ({...DEFAULTS, ...((settings || []).find((x: any) => x.user_id === u)?.data?.notify || {})});
+  // learning and pattern tracking happen for everyone who has tasks
+  const {data: owners} = await db.rpc("task_owners");
+  const tzOf = (u: string) => (byUser.get(u) || [])[0]?.tz || "America/New_York";
+  for (const o of owners || []) {
+    const u = o.user_id;
+    try { await learnFromWork(u, tzOf(u)); } catch (e) { console.error("learn", u, e); }
+    if (!byUser.has(u)) { try { if (await once(u, "struggles", localNow(tzOf(u)).date)) await struggles(u, tzOf(u)); } catch (e) { console.error("struggles", u, e); } }
+  }
   for (const [user, subs] of byUser) {
     const prefs = prefsOf(user);
     try { if (prefs.digest) await digest(user, subs, prefs); } catch (e) { console.error("digest", user, e); }
