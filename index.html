@@ -441,7 +441,7 @@ body.modalOpen{overflow:hidden}
 /* ---------- toast ---------- */
 body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 @media (min-width:761px){ body.chatOpen{margin-right:400px} }
-@media (max-width:760px){ body.chatOpen{overflow:hidden} .chat.kb .chatForm{padding-bottom:8px} }
+@media (max-width:760px){ body.chatOpen{overflow:hidden} .chat.kb .chatForm{padding-bottom:8px} .chatForm,.chatHead{touch-action:none} }
 .chat{position:fixed;top:0;right:0;bottom:0;z-index:55;width:min(400px,100vw);background:#fff;box-shadow:-10px 0 40px rgba(0,0,0,.1);display:flex;flex-direction:column;animation:slideIn .22s cubic-bezier(.2,.8,.2,1)}
 @keyframes slideIn{from{transform:translateX(30px);opacity:0}}
 .chatHead{display:flex;align-items:center;gap:10px;padding:calc(20px + env(safe-area-inset-top)) 18px 14px 22px;flex:0 0 auto;border-bottom:1px solid var(--line)}
@@ -1500,6 +1500,8 @@ function fitChat(){
   c.classList.toggle("kb", document.activeElement === $("#chatInput")); // keyboard up: drop the home-bar gap under the box
   if (atBottom) $("#chatLog").scrollTop = $("#chatLog").scrollHeight;
 }
+// Phones: dragging on the header or the message box must not scroll the page underneath
+["#chatForm", ".chatHead"].forEach(sel => $(sel).addEventListener("touchmove", e => { if (innerWidth <= 760) e.preventDefault(); }, {passive: false}));
 $("#chatInput").addEventListener("focus", () => setTimeout(fitChat, 50)); $("#chatInput").addEventListener("blur", () => setTimeout(fitChat, 50));
 if (window.visualViewport){ visualViewport.addEventListener("resize", fitChat); visualViewport.addEventListener("scroll", fitChat); }
 function closeChat(){ $("#chat").hidden = true; $("#chat").style.height = $("#chat").style.top = $("#chat").style.bottom = ""; document.body.classList.remove("chatOpen"); reflowSoon(); }
