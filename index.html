@@ -402,7 +402,8 @@ body.modalOpen{overflow:hidden}
 .viewing .edFoot{position:relative;z-index:1;margin-top:30px}
 .viewing .catMark{width:200px;height:200px;right:-24px;bottom:-28px}
 .edTitle{width:100%;border:0;outline:0;background:transparent;resize:none;font-size:26px;font-weight:700;line-height:1.25;padding:4px 0;overflow:hidden}
-.edGrid{display:grid;grid-template-columns:auto minmax(140px,1fr);gap:14px 18px;margin:14px 0 6px}
+.edGrid{display:grid;grid-template-columns:minmax(0,1fr) 172px;gap:14px 18px;margin:14px 0 6px}
+.edGrid>.field{min-width:0}
 .edGrid .wide{grid-column:1/-1}
 .field{display:flex;flex-direction:column;gap:6px;margin-top:12px}
 .edGrid .field{margin-top:0}
@@ -443,8 +444,10 @@ body.modalOpen{overflow:hidden}
 .sheet.plain input{background:var(--soft)}
 .sheet textarea.box{resize:vertical;min-height:90px;line-height:1.45}
 .swatches{display:flex;gap:5px;flex-wrap:wrap}
-@media (min-width:761px){.edGrid .swatches{flex-wrap:nowrap}}
-.sw{display:flex;align-items:center;gap:6px;padding:7px 10px;white-space:nowrap;border-radius:10px;background:rgba(255,255,255,.5);font-size:13px;font-weight:600}
+
+.sw{display:flex;align-items:center;gap:6px;padding:7px 10px;white-space:nowrap;border-radius:10px;background:rgba(255,255,255,.5);font-size:13px;font-weight:600;min-width:0;max-width:150px;flex:0 0 auto}
+.sw i{flex:0 0 12px}
+.sw span{overflow:hidden;text-overflow:ellipsis;min-width:0;padding-bottom:1px} /* long names shorten with … so the due date always fits */
 .sw i{width:12px;height:12px;border-radius:50%}
 .sw.on{background:#fff;box-shadow:0 0 0 2px var(--ink)}
 .dueRow{display:flex;gap:8px;align-items:center}
@@ -452,6 +455,7 @@ body.modalOpen{overflow:hidden}
 .asapLink.on{background:var(--late);color:#fff}
 .link{font-size:12px;font-weight:600;color:var(--ink2);text-decoration:underline;white-space:nowrap}
 .edSubs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.edSubs:empty{display:none} /* keeps "Subtasks" the same distance from its field as the other labels */
 .edSubs li{display:flex;align-items:center;gap:10px}
 .edSubs li input{flex:1;background:transparent!important;padding:6px 4px!important;font-weight:600!important}
 .edSubs li input:focus{background:rgba(255,255,255,.7)!important}
@@ -1727,7 +1731,7 @@ function renderEditor(){
     <textarea class="edTitle" data-field="title" rows="1" aria-label="Task title">${esc(t.title)}</textarea>
     <div class="edGrid">
       <div class="field"><span class="lbl">Color</span>
-        <div class="swatches">${COLORS.filter(c => !data.settings.hiddenColors[c] || c === t.color).map(c => `<button class="sw ${t.color === c ? "on" : ""}" data-act="setColor" data-color="${c}" data-id="${t.id}"><i class="d-${c}"></i>${esc(label(c, b))}</button>`).join("")}</div>
+        <div class="swatches">${COLORS.filter(c => !data.settings.hiddenColors[c] || c === t.color).map(c => `<button class="sw ${t.color === c ? "on" : ""}" data-act="setColor" data-color="${c}" data-id="${t.id}"><i class="d-${c}"></i><span>${esc(label(c, b))}</span></button>`).join("")}</div>
       </div>
       <div class="field"><span class="lbl">Due date</span>
         <button class="dueField ${t.due === "asap" ? "asap" : ""}" data-act="due">${t.due === "asap" ? "ASAP" : t.due ? fromIso(t.due).toLocaleDateString([], {weekday: "short", month: "short", day: "numeric", year: "numeric"}) : '<span>Pick a date</span>'}</button>
