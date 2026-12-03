@@ -492,12 +492,14 @@ body.modalOpen{overflow:hidden}
 .menuIcon{width:26px;height:26px;display:grid;place-items:center;flex:0 0 26px}.menuIcon svg{width:24px;height:24px}
 .menuDots{display:grid;grid-template-columns:1fr 1fr;gap:3px}.menuDots i{width:9px;height:9px;border-radius:50%}
 .menuLabel{flex:1}
+.menuRow{transition:background-color .12s ease}
+.menuRow.pressed{background:var(--soft2)}
 .menuSub{font-size:15px;font-weight:500;color:var(--muted)}
 .menuChev{width:16px;height:16px;fill:none;stroke:var(--faint);stroke-width:2}
 .setNav .setBack{display:flex;align-items:center;gap:2px;font-size:17px;font-weight:600;color:var(--ink);margin-left:-6px}
 .setBack svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
-.setBody.slideIn{animation:setIn .24s cubic-bezier(.2,.8,.2,1)}
-.setBody.slideBack{animation:setBack .24s cubic-bezier(.2,.8,.2,1)}
+.setBody.slideIn{animation:setIn .3s cubic-bezier(.2,.8,.2,1)}
+.setBody.slideBack{animation:setBack .3s cubic-bezier(.2,.8,.2,1)}
 @keyframes setIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
 @keyframes setBack{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:none}}
 .setBody>.setGroup:first-child{margin-top:8px}
@@ -2760,7 +2762,8 @@ document.addEventListener("click", e => {
       sendChat(a.dataset.text); break; }
     case "forget": Memory.forget(a.dataset.id).then(() => openSettings()); break;
     case "memAll": if (isPhone()){ setAnim = "slideIn"; openSettings("habits"); } else openMemAll(); break;
-    case "setOpen": setAnim = "slideIn"; if (a.dataset.sec === "delete"){ del = {understand: false, typed: "", pw: "", armed: false, count: 0, busy: false, result: null}; acctMsg = ""; } openSettings(a.dataset.sec); break;
+    case "setOpen": if (a.classList.contains("menuRow") && !a.classList.contains("pressed")){ a.classList.add("pressed"); setTimeout(() => a.click(), 130); break; }
+      setAnim = "slideIn"; if (a.dataset.sec === "delete"){ del = {understand: false, typed: "", pw: "", armed: false, count: 0, busy: false, result: null}; acctMsg = ""; } openSettings(a.dataset.sec); break;
     case "delBack": setAnim = "slideBack"; acctMsg = ""; openSettings(isPhone() ? "account" : null); break;
     case "emailToggle": acctEmailOpen = !acctEmailOpen; acctMsg = ""; openSettings(); if (acctEmailOpen) setTimeout(() => $("#newEmail") && $("#newEmail").focus(), 50); break;
     case "devRemove": Sync.client().from("devices").delete().eq("id", a.dataset.id).then(() => loadDevices()); break;
@@ -2786,7 +2789,8 @@ document.addEventListener("click", e => {
     case "settings": openSettings(); break;
     case "signOut": Sync.signOut(); break;
     case "notifs": openNotifs("", null); break;
-    case "notifOpen": setAnim = "slideIn"; openNotifs("", a.dataset.sec); break;
+    case "notifOpen": if (!a.classList.contains("pressed")){ a.classList.add("pressed"); setTimeout(() => a.click(), 130); break; }
+      setAnim = "slideIn"; openNotifs("", a.dataset.sec); break;
     case "notifBack": setAnim = "slideBack"; timeOpen = false; openNotifs("", null); break;
     case "closeInbox": Inbox.close(); break;
     case "openInbox": closeChat(); Inbox.open(); break;
@@ -2821,7 +2825,7 @@ document.addEventListener("click", e => {
     case "tourNext": tourStep++; showTourStep(); break;
     case "tourBack": tourStep--; showTourStep(); break;
     case "tourEnd": endTour(); break;
-    case "startTour": closeSettings(); startTour(); break;
+    case "startTour": if (a.classList.contains("menuRow") && !a.classList.contains("pressed")){ a.classList.add("pressed"); setTimeout(() => a.click(), 130); break; } closeSettings(); startTour(); break;
     case "closeToast": $("#toast").classList.remove("show"); undoFn = null; break;
     case "undo": if (undoFn){ const f = undoFn; undoFn = null; $("#toast").classList.remove("show"); f(); } break;
   }
