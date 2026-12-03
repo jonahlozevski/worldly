@@ -492,6 +492,12 @@ body.modalOpen{overflow:hidden}
 .memChip{display:inline-flex;align-items:center;gap:4px;padding:6px 6px 6px 12px;border-radius:999px;background:var(--soft);font-size:13px;font-weight:500}
 .memChip button{width:20px;height:20px;border-radius:50%;color:var(--muted);font-size:15px;line-height:1}
 .memChip button:hover{background:var(--soft2);color:var(--ink)}
+.memMore{padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--ink2);box-shadow:inset 0 0 0 1px var(--soft2)}
+.memMore:hover{background:var(--soft)}
+#memModal{z-index:61}
+.memSheet{display:flex;flex-direction:column;overflow:hidden;max-width:520px}
+.memIntro{margin:4px 0 14px;font-size:13px;color:var(--muted)}
+.memScroll{flex:1 1 auto;min-height:0;overflow:auto;margin:0 -28px;padding:0 28px 6px}
 .memNone{margin:0;font-size:13px;color:var(--faint)}
 .sheet input.timeIn{flex:0 0 auto;width:130px;border:0;background:var(--soft);border-radius:10px;padding:8px 10px;font:inherit;font-size:15px}
 .timeBtn{padding:8px 14px;border-radius:10px;background:var(--soft);font-size:15px;font-weight:600;transition:background-color .2s}
@@ -504,6 +510,7 @@ body.modalOpen{overflow:hidden}
 .tChip.on{background:var(--ink);color:#fff}
 .inboxDot{position:absolute;top:4px;right:3px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e6534b;color:#fff;font-size:11px;font-weight:700;font-style:normal;line-height:18px;text-align:center;box-shadow:0 0 0 2px #fff}
 #inboxBtn{position:relative}
+.inboxSheet>.edTop .x{font-size:28px}
 .inboxTitle{display:flex;align-items:center;gap:8px;margin:0;font-size:22px}
 .inboxTitle svg{width:28px;height:28px;flex:0 0 28px}
 .sheet.inboxSheet{width:100%;display:flex;flex-direction:column;overflow:hidden}
@@ -513,10 +520,11 @@ body.modalOpen{overflow:hidden}
 .inboxEmpty{padding:50px 0 40px;text-align:center;color:var(--muted);font-size:14px}.inboxEmpty b{display:block;color:var(--ink2);font-size:18px;margin-bottom:6px}
 .mailNav{display:flex;align-items:center;gap:4px;margin-left:auto;font-size:13px;font-weight:600;color:var(--muted)}
 .mailNav button{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
-.mailNav button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:butt;stroke-linejoin:miter}
+.mailNav button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:butt;stroke-linejoin:miter}
 .mailNav button:hover:not([disabled]){background:var(--soft)}.mailNav button[disabled]{opacity:.25;cursor:default}
 .mailNav + .x{margin-left:6px}
 #editor.overInbox{z-index:60}
+@media (min-width:761px){ body.chatOpen .modal{right:400px} }
 .inboxWrap{position:relative;width:min(860px,100%);display:flex;justify-content:center}
 .inboxWrap .sheet{position:relative;z-index:2}
 .mailFront.inRight{animation:slideL .26s cubic-bezier(.2,.8,.2,1)}
@@ -792,6 +800,7 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
   <div class="sheet plain inboxSheet" id="inboxSheet" role="dialog" aria-modal="true" aria-label="Inbox"></div>
 </div></div>
 <div class="modal" id="notifs" hidden><div class="sheet plain" id="notifSheet" role="dialog" aria-modal="true" aria-label="Notifications"></div></div>
+<div class="modal" id="memModal" hidden><div class="sheet plain memSheet" id="memSheet" role="dialog" aria-modal="true" aria-label="About you"></div></div>
 <div class="modal" id="settings" hidden><div class="sheet plain" id="settingsSheet" role="dialog" aria-modal="true" aria-label="Settings"></div></div>
 <div class="toast" id="toast" role="status"></div>
 <div class="tourShade" id="tourShade" hidden></div>
@@ -1467,9 +1476,10 @@ document.addEventListener("drop", e => {
   const cell = dragTaskId && e.target.closest?.(".calCell, .calLoose"); if (!cell) return;
   e.preventDefault();
   const t = find(dragTaskId), day = cell.dataset.day || ""; dragTaskId = null;
-  if (!t || t.due === day || (!day && (t.due === "" || t.due === "asap"))) return;
-  if (!day){ change(`${t.title}: due date removed`, () => { t.due = ""; }); return; }
-  if (t) change(`${t.title} → due ${fromIso(day).toLocaleDateString([], {month: "short", day: "numeric"})}`, () => { t.due = day; });
+  if (!t || calDayOf(t) === day) return; // dropped where it already is
+  // moving it by hand replaces any planned day from an accepted schedule
+  if (!day){ change(`${t.title}: due date removed`, () => { t.due = t.due === "asap" ? "asap" : ""; t.plan = ""; }); return; }
+  change(`${t.title} → due ${fromIso(day).toLocaleDateString([], {month: "short", day: "numeric"})}`, () => { t.due = day; t.plan = ""; });
 });
 function openCalDay(iso){
   const ts = data.tasks.filter(t => inCur(t) && t.status !== "archived" && calDayOf(t) === iso).sort(bySort);
@@ -1613,7 +1623,7 @@ function renderEditor(){
   sh.className = "sheet c-" + t.color + (editMode ? "" : " viewing") + (t.status !== "open" ? " isDoneSheet" : "");
   sh.dataset.id = t.id;
   const PENCIL = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.2 4.2l4.6 4.6L8.6 20H4v-4.6zm1.4-1.4l1.6-1.6a1.5 1.5 0 012.1 0l2.5 2.5a1.5 1.5 0 010 2.1l-1.6 1.6z"/></svg>';
-  $("#getStarted").hidden = editMode || t.status !== "open";
+  $("#getStarted").hidden = editMode || t.status !== "open" || $("#editor").classList.contains("overInbox");
   $("#getStarted").dataset.id = t.id;
   if (!editMode){
     const d = dueInfo(t);
@@ -1851,8 +1861,8 @@ function openSettings(){
     <div class="setGroup"><h3>Priority colors</h3>
       <div class="colorGrid">${COLORS.map(c => `<div class="setRow"><i class="d-${c}"></i><input data-label="${c}" value="${esc(label(c, b))}" maxlength="24"></div>`).join("")}</div>
     </div>
-    <div class="setGroup" id="memGroup"><h3>What the assistant knows about you</h3>
-      <p>It learns from your chats so it can help better. Tap × to remove anything.</p>
+    <div class="setGroup" id="memGroup"><h3>About you</h3>
+      <p>What the assistant has learned from your chats and finished tasks. Tap × to remove anything.</p>
       <div class="memList">${memHtml(Memory.cached())}</div>
     </div>
     <div class="setGroup setLines">
@@ -2129,7 +2139,17 @@ function memHtml(d){
   const facts = d && d.facts || [];
   if (!Sync.signedIn()) return '<p class="memNone">Sign in to use this.</p>';
   if (!d) return '<p class="memNone">Loading…</p>';
-  return facts.length ? facts.map(f => `<span class="memChip">${esc(f.text)}<button data-act="forget" data-id="${esc(f.id)}" aria-label="Remove">×</button></span>`).join("") : '<p class="memNone">Nothing yet.</p>';
+  const chip = f => `<span class="memChip">${esc(f.text)}<button data-act="forget" data-id="${esc(f.id)}" aria-label="Remove">×</button></span>`;
+  if (!facts.length) return '<p class="memNone">Nothing yet.</p>';
+  const recent = facts.slice(-3).reverse();
+  return recent.map(chip).join("") + (facts.length > 3 ? `<button class="memMore" data-act="memAll">See all ${facts.length}</button>` : "");
+}
+function openMemAll(){ // everything the assistant knows, in its own scrolling panel over Settings
+  const d = Memory.cached(), facts = (d && d.facts || []).slice().reverse();
+  $("#memSheet").innerHTML = `<div class="edTop"><h2 style="margin:0;font-size:22px">About you</h2><button class="x" data-act="memClose" aria-label="Close">×</button></div>
+    <p class="memIntro">${facts.length} things the assistant keeps in mind. Newest first.</p>
+    <div class="memScroll"><div class="memList">${facts.map(f => `<span class="memChip">${esc(f.text)}<button data-act="forgetAll" data-id="${esc(f.id)}" aria-label="Remove">×</button></span>`).join("") || '<p class="memNone">Nothing yet.</p>'}</div></div>`;
+  $("#memModal").hidden = false;
 }
 function closeSettings(){ $("#settings").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); render(); if (editingId) renderEditor(); }
 
@@ -2444,8 +2464,8 @@ document.addEventListener("click", e => {
     case "open": closeCal(); $("#editor").classList.toggle("overInbox", Inbox.isOpen()); openEditor(id); break; // from the Inbox: preview on top, the schedule stays underneath
     case "calDay": openCalDay(a.dataset.day); break;
     case "dayNoDate": { const t = find(id), day = a.dataset.day; if (!t) break;
-      change(`${t.title}: due date removed`, () => { t.due = ""; });
-      data.tasks.some(x => inCur(x) && x.status !== "archived" && x.due === day) ? openCalDay(day) : closeCal(); break; }
+      change(`${t.title}: due date removed`, () => { t.due = ""; t.plan = ""; });
+      data.tasks.some(x => inCur(x) && x.status !== "archived" && calDayOf(x) === day) ? openCalDay(day) : closeCal(); break; }
     case "done": toggleDone(id); break;
     case "archive": archiveTask(id); break;
     case "restore": restoreTask(id); break;
@@ -2454,7 +2474,7 @@ document.addEventListener("click", e => {
     case "due": duePick(id, a); break;
     case "calMove": cal.m += +a.dataset.n; if (cal.m < 0){ cal.m = 11; cal.y--; } if (cal.m > 11){ cal.m = 0; cal.y++; } renderCal(); break;
     case "closeCal": closeCal(); break;
-    case "pickDay": { const t = find(cal.id); closeCal(); if (t) change(null, () => { t.due = a.dataset.day; }); break; }
+    case "pickDay": { const t = find(cal.id); closeCal(); if (t) change(null, () => { t.due = a.dataset.day; t.plan = ""; }); break; }
     case "setAsap": { const t = find(id); change(null, () => { t.due = t.due === "asap" ? "" : "asap"; }); break; }
     case "clearDue": change(null, () => { find(id).due = ""; }); break;
     case "flip": flip(id); break;
@@ -2483,6 +2503,9 @@ document.addEventListener("click", e => {
       if (m && m.checkin && /^not/i.test(a.dataset.text)) Memory.decline(m.checkin);
       sendChat(a.dataset.text); break; }
     case "forget": Memory.forget(a.dataset.id).then(() => openSettings()); break;
+    case "memAll": openMemAll(); break;
+    case "memClose": $("#memModal").hidden = true; openSettings(); break;
+    case "forgetAll": Memory.forget(a.dataset.id).then(() => { openMemAll(); openSettings(); }); break;
     case "aiSkip": { const t = find(a.dataset.task) || focusTask(); if (t) getStarted(t, "plan"); else sendChat("Just give me the steps"); break; }
     case "aiCopy": { const m = data.log.find(x => x.id === a.dataset.msg); if (!m) break;
       navigator.clipboard.writeText(m.draft).then(() => { a.textContent = "Copied"; setTimeout(() => { if (a.isConnected) a.textContent = "Copy"; }, 1500); }, () => toast("Couldn't copy")); break; }
@@ -2571,6 +2594,7 @@ document.addEventListener("keydown", e => {
     if (!$("#pop").hidden) return closePop();
     if (!$("#calModal").hidden) return closeCal();
     if (!$("#chat").hidden && !editingId) return closeChat();
+    if (!$("#memModal").hidden){ $("#memModal").hidden = true; return openSettings(); }
     if (!$("#settings").hidden) return closeSettings();
     if (!$("#notifs").hidden) return closeNotifs();
     if (Inbox.isOpen() && !editingId) return Inbox.close();
