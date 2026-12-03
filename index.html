@@ -527,6 +527,7 @@ body.modalOpen{overflow:hidden}
 .setRow{display:grid;grid-template-columns:22px 1fr;align-items:center;gap:10px;margin-bottom:8px}
 .setRow i{width:14px;height:14px;border-radius:50%}
 .boardList{margin-top:4px}
+.boardRow .colorDot{width:18px;height:18px;border-radius:50%;display:block}
 .boardRow{grid-template-columns:28px 1fr auto;column-gap:12px;margin:0;padding:8px 14px}
 .boardRow+.boardRow{box-shadow:inset 0 1px 0 var(--soft2)}
 #settingsSheet .boardRow input{padding:8px 10px;margin-left:-10px;font-size:17px;font-weight:600;background:transparent;border-radius:10px;transition:background-color .15s}
@@ -942,7 +943,7 @@ function freshData(){
     version: 2,
     settings: {
       board: "home", view: "board", layoutW: {}, pxPos: true,
-      names: {...DEFAULT_NAMES}, hidden: {}, notify: {digest: true, time: "09:00", checkins: true, weekly: true, weeklyDay: 0, weeklyTime: "15:00", quiet: {on: false, start: "22:00", end: "08:00"}, snoozeUntil: 0, overdue: {on: true, repeat: "once", scope: "all", time: "17:00"}},
+      names: {...DEFAULT_NAMES}, hidden: {}, hiddenColors: {}, notify: {digest: true, time: "09:00", checkins: true, weekly: true, weeklyDay: 0, weeklyTime: "15:00", quiet: {on: false, start: "22:00", end: "08:00"}, snoozeUntil: 0, overdue: {on: true, repeat: "once", scope: "all", time: "17:00"}},
       labels: Object.fromEntries(BOARDS.map(b => [b, {red: "ASAP", yellow: "This week", green: "Whenever", blue: "TBD"}]))
     },
     tasks: [],
@@ -1005,6 +1006,8 @@ function normalizeData(x){
   out.settings.seed1 = !!s.seed1; out.settings.seed3 = !!s.seed3; out.settings.seed2 = !!s.seed2;
   out.settings.hidden = {}; BOARDS.forEach(b => { if (s.hidden && s.hidden[b]) out.settings.hidden[b] = true; });
   if (BOARDS.every(b => out.settings.hidden[b])) out.settings.hidden = {};
+  out.settings.hiddenColors = {}; COLORS.forEach(c => { if (s.hiddenColors && s.hiddenColors[c]) out.settings.hiddenColors[c] = true; });
+  if (COLORS.every(c => out.settings.hiddenColors[c])) out.settings.hiddenColors = {};
   const nf = s.notify || {};
   const tm = (v, d) => /^\d{2}:\d{2}$/.test(v || "") ? v : d, q = nf.quiet || {}, od = nf.overdue || {};
   out.settings.notify = {digest: nf.digest !== false, checkins: nf.checkins !== false, weekly: nf.weekly !== false, time: tm(nf.time, "09:00"),
@@ -1046,7 +1049,7 @@ const Sync = (() => {
   const keep = () => { try { localStorage.setItem(META, JSON.stringify(meta)); } catch {} };
   const js = t => JSON.stringify(t);
   // settings that follow the account (everything else, like the current view, stays per device)
-  const acct = () => ({names: data.settings.names, labels: data.settings.labels, hidden: data.settings.hidden, notify: data.settings.notify});
+  const acct = () => ({names: data.settings.names, labels: data.settings.labels, hidden: data.settings.hidden, hiddenColors: data.settings.hiddenColors, notify: data.settings.notify});
   function setStatus(s){
     status = s;
     const el = $("#saveState"); if (!el) return;
@@ -1160,7 +1163,7 @@ const Sync = (() => {
     if (row.updated_at === meta.setPull) return;
     if (meta.setBase !== undefined && meta.setDirtyAt && meta.setDirtyAt > row.modified && js(acct()) !== meta.setBase) return; // newer local change wins
     const n = normalizeData({version: 2, settings: Object.assign({}, data.settings, row.data), tasks: []}).settings;
-    data.settings.names = n.names; data.settings.labels = n.labels; data.settings.hidden = n.hidden; data.settings.notify = n.notify;
+    data.settings.names = n.names; data.settings.labels = n.labels; data.settings.hidden = n.hidden; data.settings.hiddenColors = n.hiddenColors; data.settings.notify = n.notify;
     meta.setBase = js(acct()); meta.setPull = row.updated_at; delete meta.setDirtyAt; keep();
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {}
     render(); if (!$("#settings").hidden) openSettings();
@@ -1290,6 +1293,7 @@ const cur = () => data.settings.board;
 const isAll = () => cur() === "all";
 const inCur = t => isAll() ? !data.settings.hidden[t.workspace] : t.workspace === cur();
 const labelBoard = () => isAll() ? "home" : cur();          // "All" uses Life's color names
+const shownColors = () => COLORS.filter(c => !data.settings.hiddenColors[c]);
 const shownBoards = () => BOARDS.filter(b => !data.settings.hidden[b]);
 const boardName = b => b === "all" ? "All" : data.settings.names[b];
 const label = c => data.settings.labels.home[c] || c; // color meanings are the same on every board
@@ -1568,7 +1572,7 @@ function renderList(){
   const keepOpen = $("#listView details")?.open;
   $("#listView").innerHTML = `
     <div class="list">
-      ${COLORS.map(c => col(label(c), "d-" + c, open.filter(t => t.color === c))).join("")}
+      ${COLORS.filter(c => !data.settings.hiddenColors[c] || open.some(t => t.color === c)).map(c => col(label(c), "d-" + c, open.filter(t => t.color === c))).join("")}
       ${col("Done", "d-grey", done)}
     </div>`;
 }
@@ -1576,7 +1580,7 @@ function renderList(){
 /* ============ task actions ============ */
 function addTask(title){
   title = title.trim(); if (!title) return;
-  const t = normTask({title, workspace: isAll() ? "home" : cur(), color: "green", order: onBoard().reduce((m, x) => Math.max(m, Number.isFinite(x.order) ? x.order : -1), -1) + 1});
+  const t = normTask({title, workspace: isAll() ? "home" : cur(), color: data.settings.hiddenColors.green ? shownColors()[shownColors().length - 1] : "green", order: onBoard().reduce((m, x) => Math.max(m, Number.isFinite(x.order) ? x.order : -1), -1) + 1});
   change(null, () => data.tasks.push(t));
   toast(`Added to ${data.settings.names[t.workspace]}`, null);
 }
@@ -1723,7 +1727,7 @@ function renderEditor(){
     <textarea class="edTitle" data-field="title" rows="1" aria-label="Task title">${esc(t.title)}</textarea>
     <div class="edGrid">
       <div class="field"><span class="lbl">Color</span>
-        <div class="swatches">${COLORS.map(c => `<button class="sw ${t.color === c ? "on" : ""}" data-act="setColor" data-color="${c}" data-id="${t.id}"><i class="d-${c}"></i>${esc(label(c, b))}</button>`).join("")}</div>
+        <div class="swatches">${COLORS.filter(c => !data.settings.hiddenColors[c] || c === t.color).map(c => `<button class="sw ${t.color === c ? "on" : ""}" data-act="setColor" data-color="${c}" data-id="${t.id}"><i class="d-${c}"></i>${esc(label(c, b))}</button>`).join("")}</div>
       </div>
       <div class="field"><span class="lbl">Due date</span>
         <button class="dueField ${t.due === "asap" ? "asap" : ""}" data-act="due">${t.due === "asap" ? "ASAP" : t.due ? fromIso(t.due).toLocaleDateString([], {weekday: "short", month: "short", day: "numeric", year: "numeric"}) : '<span>Pick a date</span>'}</button>
@@ -1930,7 +1934,8 @@ function setSections(){
       <div class="setMenu boardList">${BOARDS.map(x => `<div class="setRow boardRow ${data.settings.hidden[x] ? "off" : ""}"><span class="bIcon">${BOARD_ICONS[x]}</span><input data-name="${x}" value="${esc(data.settings.names[x])}" maxlength="16" aria-label="Board name"><button class="switch ${data.settings.hidden[x] ? "" : "on"}" data-act="toggleBoard" data-board="${x}" role="switch" aria-checked="${!data.settings.hidden[x]}" aria-label="Show ${esc(data.settings.names[x])}"></button></div>`).join("")}</div>
     </div>`},
     colors: {title: "Priority colors", icon: '<span class="menuDots"><i class="d-red"></i><i class="d-yellow"></i><i class="d-green"></i><i class="d-blue"></i></span>', html: `<div class="setGroup"><h3>Priority colors</h3>
-      <div class="colorGrid">${["red", "green", "yellow", "blue"].map(c => `<div class="setRow"><i class="d-${c}"></i><input data-label="${c}" value="${esc(label(c, b))}" maxlength="24"></div>`).join("")}</div>
+      <p>Rename or hide. Hidden colors can't be picked for new tasks.</p>
+      <div class="setMenu boardList">${COLORS.map(c => `<div class="setRow boardRow ${data.settings.hiddenColors[c] ? "off" : ""}"><span class="bIcon"><i class="colorDot d-${c}"></i></span><input data-label="${c}" value="${esc(label(c, b))}" maxlength="24" aria-label="Priority name"><button class="switch ${data.settings.hiddenColors[c] ? "" : "on"}" data-act="toggleColor" data-color="${c}" role="switch" aria-checked="${!data.settings.hiddenColors[c]}" aria-label="Show ${esc(label(c))}"></button></div>`).join("")}</div>
     </div>`},
     habits: {title: "Preferences & habits", icon: '<svg viewBox="0 0 28 28"><path d="M14 3Q16.8 11.2 25 14Q16.8 16.8 14 25Q11.2 16.8 3 14Q11.2 11.2 14 3z" fill="#7d8ff0"/></svg>', sub: facts.length ? `${facts.length}` : "",
       html: `<div class="setGroup" id="memGroup"><h3>Preferences &amp; habits</h3>
@@ -2829,6 +2834,10 @@ document.addEventListener("click", e => {
     case "pushOff": Push.off().then(() => openNotifs()); break;
     case "pushKind": a.disabled = true; openNotifs("Sending in 5 seconds — switch to another app to see it pop up."); Sync.client().functions.invoke("notify", {body: {mode: "test", kind: a.dataset.kind}}).then(({error}) => openNotifs(error ? "Couldn't send." : "Sent. Switch to another app — it arrives in about 5 seconds.")); break;
     case "pushTest": a.disabled = true; (openNotifs("Sending in 5 seconds — switch to another app to see it pop up."), Push.test().then(m => m && openNotifs(m))); break;
+    case "toggleColor": { const c = a.dataset.color, h = data.settings.hiddenColors;
+      if (!h[c] && shownColors().length === 1){ toast("Keep at least one color"); break; }
+      if (h[c]) delete h[c]; else h[c] = true;
+      save(); render(); openSettings(); break; }
     case "toggleBoard": { const x = a.dataset.board, h = data.settings.hidden;
       if (!h[x] && shownBoards().length === 1){ toast("Keep at least one board"); break; }
       if (h[x]) delete h[x]; else h[x] = true;
