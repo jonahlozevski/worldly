@@ -801,7 +801,7 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 .tdWeek{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding-top:30px}
 .tdWeek .calCell{min-height:96px;--pillH:24px;padding-top:24px}
 .tdWeek .calTask{font-size:11px}
-.tdDragging{position:absolute;top:0;left:62%;width:30%!important;transform:rotate(-4deg);box-shadow:0 10px 24px rgba(0,0,0,.18);font-size:12px!important}
+.tdDragging{position:absolute;top:0;left:62%;width:auto!important;max-width:36%;transform:rotate(-4deg);box-shadow:0 10px 24px rgba(0,0,0,.18);font-size:12px!important}
 .tdArch{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .tdArchCard{background:var(--grey);border-radius:16px;padding:16px;min-height:120px;display:flex;flex-direction:column;gap:10px}
 .tdArchCard .cardTop{margin:0}
@@ -822,7 +822,7 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 .tourBtns .btn.primary{background:var(--ink);color:var(--onInk)}
 .tourSkip{font-size:13px;font-weight:600;color:var(--muted)}
 .tourSkip:hover{color:var(--ink)}
-@media (max-width:560px){ .tdNotes .slot{height:212px} .tdTabs .tab:first-child{display:none} .tdWeek .tdDragging span{display:block!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .tdWeek .tdDragging{width:46%!important;left:48%} .tdIcons{grid-template-columns:1fr 1fr} .tdInput{font-size:19px} .tdWeek .calTask span{display:none} .tdWeek .calCell{min-height:70px} }
+@media (max-width:560px){ .tdNotes .slot{height:212px} .tdTabs .tab:first-child{display:none} .tdWeek .tdDragging span{display:block!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .tdWeek .tdDragging{max-width:48%;left:48%} .tdIcons{grid-template-columns:1fr 1fr} .tdInput{font-size:19px} .tdWeek .calTask span{display:none} .tdWeek .calCell{min-height:70px} }
 .editorStack{display:flex;flex-direction:column;align-items:center;gap:18px;width:min(620px,100%);max-height:calc(100vh - 40px)}
 .editorStack>.sheet{width:100%;min-height:0}
 .getStarted{position:relative;display:flex;align-items:center;gap:9px;padding:12px 26px;border-radius:999px;color:#fff;font-size:20px;font-weight:600;letter-spacing:-.01em;
