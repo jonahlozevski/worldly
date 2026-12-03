@@ -502,7 +502,7 @@ body.modalOpen{overflow:hidden}
 .tChip{height:36px;border-radius:10px;font-size:14px;font-weight:600;color:var(--ink2);transition:background-color .15s,color .15s}
 .tChip:hover{background:#fff}
 .tChip.on{background:var(--ink);color:#fff}
-.inboxDot{position:absolute;top:9px;right:9px;width:9px;height:9px;border-radius:50%;background:#e6534b;box-shadow:0 0 0 2px #fff}
+.inboxDot{position:absolute;top:4px;right:3px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e6534b;color:#fff;font-size:11px;font-weight:700;font-style:normal;line-height:18px;text-align:center;box-shadow:0 0 0 2px #fff}
 #inboxBtn{position:relative}
 .sheet.inboxSheet{width:100%}
 .inboxEmpty{padding:50px 0 40px;text-align:center;color:var(--muted);font-size:14px}.inboxEmpty b{display:block;color:var(--ink2);font-size:18px;margin-bottom:6px}
@@ -512,10 +512,6 @@ body.modalOpen{overflow:hidden}
 .mailNav + .x{margin-left:6px}
 .inboxWrap{position:relative;width:min(860px,100%);display:flex;justify-content:center}
 .inboxWrap .sheet{position:relative;z-index:2}
-.ghost{position:absolute;z-index:1;height:80px;border-radius:24px;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.12);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
-.ghost.g1{top:-11px;left:18px;right:18px}
-.ghost.g2{top:-21px;left:38px;right:38px}
-.inboxWrap.has1 .ghost.g1{opacity:.85}.inboxWrap.has2 .ghost.g2{opacity:.6}
 .stackArrow{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:80px;display:grid;place-items:center;color:#fff;opacity:.85;transition:opacity .15s}
 .stackArrow:hover{opacity:1}
 .stackArrow svg{width:22px;height:44px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 3px rgba(0,0,0,.35))}
@@ -524,12 +520,20 @@ body.modalOpen{overflow:hidden}
 .mailFront.inLeft{animation:slideR .26s cubic-bezier(.2,.8,.2,1)}
 @keyframes slideL{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
 @keyframes slideR{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
-.srcTag{display:inline-block;margin:2px 0 8px;padding:3px 9px;border-radius:999px;background:var(--soft);font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--muted)}
+.srcTag{flex:0 0 auto;margin-top:2px;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.03em;white-space:nowrap}
 .srcTag.auto{background:#ece8fd;color:#6a5bd0}
+.srcTag.mine{background:var(--blue);color:#2a66b3}
 @media (max-width:960px){ .stackArrow{display:none} }
+@media (max-width:760px){
+  .sheet.inboxSheet{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  .wkActs{bottom:calc(-18px - env(safe-area-inset-bottom));padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+}
 .wk{margin-top:6px}
-.wkHead h3{margin:0;font-size:19px}.wkRange{font-size:13px;font-weight:600;color:var(--muted)}
-.wkNote{margin:10px 0 0;font-size:14.5px;line-height:1.55;color:var(--ink2)}
+.wkHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.wkHead h3{margin:0 0 8px;font-size:20px;line-height:1.2}
+.wkMeta{display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:600;color:var(--muted)}
+.wkMeta i{width:1px;height:14px;background:var(--faint);opacity:.6}
+.wkNote{margin:16px 0 0;font-size:14.5px;line-height:1.55;color:var(--ink2)}
 .wkQ{margin-top:16px;padding:14px;border-radius:14px;background:var(--soft)}.wkQ p{margin:0;font-weight:600}
 /* desktop week grid */
 .wkGrid{margin-top:18px;display:flex;flex-direction:column;gap:6px}
@@ -775,7 +779,6 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 <input type="file" id="picInput" accept="image/*,.heic,.heif,.svg,application/pdf,.pdf" multiple hidden>
 <div class="lightbox" id="lightbox" hidden><img id="lbImg" alt=""><button class="lbX" data-act="lbClose" aria-label="Close">×</button><button class="lbNav prev" data-act="lbPrev" aria-label="Previous"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="lbNav next" data-act="lbNext" aria-label="Next"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
 <div class="modal" id="inbox" hidden><div class="inboxWrap" id="inboxWrap">
-  <div class="ghost g2"></div><div class="ghost g1"></div>
   <div class="sheet plain inboxSheet" id="inboxSheet" role="dialog" aria-modal="true" aria-label="Inbox"></div>
   <button class="stackArrow left" data-act="mailPrev" aria-label="Previous"><svg viewBox="0 0 24 48"><path d="M18 4L6 24l12 20"/></svg></button>
   <button class="stackArrow right" data-act="mailNext" aria-label="Next"><svg viewBox="0 0 24 48"><path d="M6 4l12 20L6 44"/></svg></button>
@@ -1876,7 +1879,7 @@ const Inbox = (() => {
     items = (rows || []).filter(r => { const ds = r.data.dates || []; return ds[ds.length - 1] >= todayIso(); });
     dot(); if (!$("#inbox").hidden) render();
   }
-  function dot(){ $(".inboxDot").hidden = !items.length; }
+  function dot(){ const b = $(".inboxDot"); b.hidden = !items.length; b.textContent = items.length > 9 ? "9+" : items.length; }
   const RANK = {red: 0, yellow: 1, green: 2, blue: 3};
   const taskChip = (x, prio) => {
     if (x.suggest) return `<span class="wkChip suggest" title="Suggested: ${esc(x.suggest)}"><span>+ ${esc(x.suggest)}</span></span>`;
@@ -1935,8 +1938,8 @@ const Inbox = (() => {
     const title = it.kind === "week" ? "Weekly Schedule" : dates.length === 7 ? "This Week's Schedule" : `Your Next ${dates.length} Days`;
     const q = d.question;
     return `<article class="wk mailCard" data-id="${esc(it.id)}">
-      <span class="srcTag ${it.kind === "week" ? "auto" : ""}">${it.kind === "week" ? "Sunday schedule" : "You asked in chat"}</span>
-      <header class="wkHead"><div><h3>${title}</h3><span class="wkRange">${range}${anyTasks ? ` · ${total} task${total > 1 ? "s" : ""}` : ""}</span></div></header>
+      <header class="wkHead"><div><h3>${title}</h3><div class="wkMeta"><span>${range}</span>${anyTasks ? `<i></i><span>${total} task${total > 1 ? "s" : ""}</span>` : ""}</div></div>
+        <span class="srcTag ${it.kind === "week" ? "auto" : "mine"}">${it.kind === "week" ? "Weekly Proposal" : "Personal Request"}</span></header>
       ${d.note ? `<p class="wkNote">${taskRefs(d.note)}</p>` : ""}
       ${q ? `<div class="wkQ"><p>${esc(q.text)}</p><div class="aiOpts">${q.options.map(o => `<button class="aiOpt" data-act="wkAnswer" data-text="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>` : ""}
       ${anyTasks ? `<div class="wkGrid">${weekGrid(d)}</div><div class="wkDays">${dayRows(d)}</div>` : ""}
@@ -1957,8 +1960,6 @@ const Inbox = (() => {
     const sh = $("#inboxSheet");
     if (pos >= items.length) pos = Math.max(0, items.length - 1);
     const it = items[pos];
-    const wrap = $("#inboxWrap"), more = items.length - 1 - pos;
-    wrap.classList.toggle("has1", more >= 1); wrap.classList.toggle("has2", more >= 2);
     $(".stackArrow.left").hidden = items.length < 2 || !pos; $(".stackArrow.right").hidden = items.length < 2 || pos >= items.length - 1;
     sh.innerHTML = `<div class="edTop"><h2 style="margin:0;font-size:22px">Inbox</h2>
         ${items.length > 1 ? `<div class="mailNav"><button data-act="mailPrev" aria-label="Previous" ${pos ? "" : "disabled"}>‹</button><span>${pos + 1} of ${items.length}</span><button data-act="mailNext" aria-label="Next" ${pos < items.length - 1 ? "" : "disabled"}>›</button></div>` : ""}
@@ -1968,7 +1969,7 @@ const Inbox = (() => {
     enter = "";
     const f = $(".wkRefine", sh); if (f){ f.addEventListener("submit", e => { e.preventDefault(); const v = $("#wkFeedback").value.trim(); if (v) refine(f.dataset.id, v); }); setTimeout(() => $("#wkFeedback") && $("#wkFeedback").focus(), 50); }
   }
-  function open(){ closePop(); pos = 0; render(); $("#inbox").hidden = false; document.body.classList.add("modalOpen"); load(); }
+  function open(){ closePop(); pos = 0; render(); $("#inbox").hidden = false; document.body.classList.add("modalOpen"); if (Sync.signedIn()) load(); }
   function close(){ refining = null; err = ""; $("#inbox").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); }
   const cur = id => items.find(x => x.id === id);
   async function refine(id, feedback){
@@ -2006,7 +2007,7 @@ const Inbox = (() => {
     const {error} = await Sync.client().functions.invoke("plan", {body: {mode: "new"}});
     await load(); return !error;
   }
-  return {load, open, close, render, generate, isOpen: () => !$("#inbox").hidden,
+  return {_set: x => { items = x; dot(); }, load: () => Sync.signedIn() ? load() : null, open, close, render, generate, isOpen: () => !$("#inbox").hidden,
     act(name, a){
       const id = a.closest && a.closest(".wk") && a.closest(".wk").dataset.id;
       if (name === "wkAccept") accept(id);
