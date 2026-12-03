@@ -519,6 +519,13 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 .tref{font-weight:700}
 .tref.c-red{color:#b03a30}.tref.c-yellow{color:#8a6500}.tref.c-green{color:#2e7a3c}.tref.c-blue{color:#2a66b3}.tref.c-grey{color:#6b6b73}
 .aiSteps{margin:8px 0 2px;padding-left:20px}
+.aiOpts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.aiOpt{padding:7px 12px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px var(--soft2);font-size:13px;font-weight:600;color:var(--ink);transition:background-color .2s}
+.aiOpt:hover{background:var(--soft2)}
+.aiOpt.skip{background:none;box-shadow:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.aiDraft{margin-top:10px;background:#fff;border-radius:12px;padding:12px;box-shadow:inset 0 0 0 1px var(--soft2)}
+.aiDraft pre{margin:0;white-space:pre-wrap;font:inherit;font-size:13.5px;line-height:1.5;max-height:240px;overflow:auto}
+.aiCopy{margin-top:8px;font-size:13px;padding:6px 14px;background:var(--soft)}
 .aiSteps li{margin:2px 0}
 .aiAdd{margin-top:8px;font-size:13px;padding:7px 14px}
 .aiAdded{margin-top:8px;font-size:12px;font-weight:600;color:var(--muted)}
@@ -852,6 +859,7 @@ const Sync = (() => {
   let pushTimer = null, pulling = false, pushing = false, status = "local", mode = "in"; // in | up | forgot | newpass
   try { meta = Object.assign(meta, JSON.parse(localStorage.getItem(META) || "{}")); } catch {}
   meta.ver = meta.ver || {}; // server version of each task this device last saw
+  meta.chatBase = meta.chatBase || {}; // chat messages as last synced
   const keep = () => { try { localStorage.setItem(META, JSON.stringify(meta)); } catch {} };
   const js = t => JSON.stringify(t);
   // settings that follow the account (everything else, like the current view, stays per device)
@@ -881,6 +889,7 @@ const Sync = (() => {
       const {error: se} = await sb.from("user_settings").upsert({data: acct(), modified: now}, {onConflict: "user_id"});
       if (!se){ meta.setBase = s0; delete meta.setDirtyAt; keep(); }
     }
+    pushChat();
     if (!rows.length){ setStatus("synced"); return; }
     pushing = true; setStatus("syncing");
     const {data: res, error} = await sb.rpc("push_tasks", {items: rows});
@@ -896,6 +905,37 @@ const Sync = (() => {
     }
     // something changed while we were uploading: send that too
     if (data.tasks.some(t => meta.base[t.id] !== js(t)) && tries < 3) push(tries + 1); else setStatus("synced");
+  }
+  // chat: each message is a row; the newest copy of a message wins
+  let chatBusy = false;
+  async function pushChat(){
+    if (chatBusy) return;
+    const out = data.log.filter(m => !m.pending && meta.chatBase[m.id] !== js(m));
+    if (!out.length) return;
+    chatBusy = true;
+    const sent = Object.fromEntries(out.map(m => [m.id, js(m)]));
+    const {error} = await sb.from("chat_messages").upsert(out.map(m => ({id: m.id, data: m, at: m.at})), {onConflict: "user_id,id"});
+    chatBusy = false;
+    if (!error){ Object.assign(meta.chatBase, sent); keep(); }
+  }
+  async function pullChat(){
+    let q = sb.from("chat_messages").select("id,data,updated_at").order("updated_at").limit(500);
+    if (meta.chatPull) q = q.gt("updated_at", meta.chatPull);
+    const {data: rows, error} = await q;
+    if (error || !rows || !rows.length) return;
+    let touched = false;
+    rows.forEach(r => {
+      const m = r.data, i = data.log.findIndex(x => x.id === r.id);
+      if (i >= 0){ if (js(data.log[i]) !== js(m)){ data.log[i] = m; touched = true; } } else { data.log.push(m); touched = true; }
+      meta.chatBase[r.id] = js(m);
+    });
+    meta.chatPull = rows[rows.length - 1].updated_at; keep();
+    if (touched){
+      data.log.sort((a, b) => a.at - b.at); if (data.log.length > 1000) data.log = data.log.slice(-1000);
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {}
+      if (!$("#chat").hidden) renderChat();
+    }
+    if (rows.length === 500) return pullChat();
   }
   function applyRows(rows){
     let touched = false;
@@ -946,6 +986,7 @@ const Sync = (() => {
     if (!user || pulling || !navigator.onLine) return;
     pulling = true;
     await pullSettings();
+    await pullChat();
     let q = sb.from("tasks").select("id,data,deleted,modified,updated_at").order("updated_at").limit(1000);
     if (meta.lastPull) q = q.gt("updated_at", meta.lastPull);
     const {data: rows, error} = await q;
@@ -963,13 +1004,14 @@ const Sync = (() => {
     user = session && session.user || null;
     if (!user){ setStatus("local"); return; }
     keepAuthOpen = keepAuthOpen || mode === "newpass";
-    if (meta.uid !== user.id){ meta = {base: {}, dirtyAt: {}, ver: {}, lastPull: null, uid: user.id}; keep(); } // new account on this device: upload what's here, download the rest
+    if (meta.uid !== user.id){ meta = {base: {}, dirtyAt: {}, ver: {}, chatBase: {}, lastPull: null, uid: user.id}; keep(); } // new account on this device: upload what's here, download the rest
     if (!keepAuthOpen){ $("#auth").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); }
     markDirty(); setStatus("syncing"); setAiStatus("online");
     await pull(); await push();
     sb.channel("tasks-" + user.id)
       .on("postgres_changes", {event: "*", schema: "public", table: "tasks", filter: `user_id=eq.${user.id}`}, () => pull())
       .on("postgres_changes", {event: "*", schema: "public", table: "user_settings", filter: `user_id=eq.${user.id}`}, () => pull())
+      .on("postgres_changes", {event: "*", schema: "public", table: "chat_messages", filter: `user_id=eq.${user.id}`}, () => pullChat())
       .subscribe();
   }
   function showAuth(){
@@ -1029,7 +1071,7 @@ const Sync = (() => {
   }
   async function signOut(){
     await sb.auth.signOut();
-    user = null; meta = {base: {}, dirtyAt: {}, ver: {}, lastPull: null, uid: null}; keep();
+    user = null; meta = {base: {}, dirtyAt: {}, ver: {}, chatBase: {}, lastPull: null, uid: null}; keep();
     data = freshData(); data.settings.seed1 = data.settings.seed3 = true; save();
     closeSettings(); render(); showAuth();
   }
@@ -1756,13 +1798,16 @@ function renderChat(){
   const el = $("#chatLog");
   if (!data.log.length){ el.innerHTML = `<div class="chatEmpty">Ask me anything about your tasks, like “what should I do first?”<br>Or open a task and tap Get Started.</div>`; return; }
   let lastDay = "";
+  const lastAi = [...data.log].reverse().find(x => x.role !== "event"); // answer buttons only on the latest message
   el.innerHTML = data.log.map(m => {
     const d = new Date(m.at), day = d.toLocaleDateString([], {weekday: "short", month: "short", day: "numeric"});
     const stamp = day !== lastDay ? `<div class="msgTime">${day} · ${d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})}</div>` : "";
     lastDay = day;
+    const opts = m.options && m.options.length && m === lastAi ? `<div class="aiOpts">${m.options.map(o => `<button class="aiOpt" data-act="aiOption" data-text="${esc(o)}">${esc(o)}</button>`).join("")}<button class="aiOpt skip" data-act="aiSkip" data-task="${esc(m.taskId || "")}">Just give me steps</button></div>` : "";
+    const draft = m.draft ? `<div class="aiDraft"><pre>${esc(m.draft)}</pre><button class="btn aiCopy" data-act="aiCopy" data-msg="${m.id}">Copy</button></div>` : "";
     const steps = m.steps && m.steps.length ? `<ol class="aiSteps">${m.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>`
       + (m.added ? `<div class="aiAdded">Added to the task</div>` : find(m.taskId) ? `<button class="btn aiAdd" data-act="addSteps" data-msg="${m.id}">Add as subtasks</button>` : "") : "";
-    return stamp + `<div class="msg ${m.role}${m.pending ? " pending" : ""}">${m.role === "ai" ? taskRefs(m.text) : esc(m.text)}${steps}</div>`;
+    return stamp + `<div class="msg ${m.role}${m.pending ? " pending" : ""}">${m.role === "ai" ? taskRefs(m.text) : esc(m.text)}${draft}${steps}${opts}</div>`;
   }).join("");
   el.scrollTop = el.scrollHeight;
 }
@@ -1799,23 +1844,32 @@ async function askAI(body){
 const aiErrText = e => ({signin: "Sign in to use the assistant.", offline: "You're offline. Try again when you're connected.", busy: "The free AI limit is used up for now. Try again a bit later."})[e] || "Something went wrong reaching the AI. Try again in a moment.";
 function aiPending(){ const m = {id: uid(), role: "ai", text: "Thinking…", pending: true, at: Date.now()}; data.log.push(m); renderChat(); return m; }
 function aiResolve(m, patch){ Object.assign(m, patch, {pending: false}); save(); renderChat(); }
-async function getStarted(t){
-  logEntry("user", `Help me get started on "${t.title}"`);
-  const m = aiPending();
-  const r = await askAI({mode: "start", task: {title: t.title, board: data.settings.names[t.workspace], notes: t.notes, due: t.due, subtasks: t.subtasks.map(x => x.text)}});
-  if (r.error) return aiResolve(m, {text: aiErrText(r.error)});
-  aiResolve(m, {text: r.reply || "Here's a way in:", steps: r.steps || [], taskId: t.id});
+const taskInfo = t => ({title: t.title, board: data.settings.names[t.workspace], color: label(t.color), due: t.due, notes: t.notes, subtasks: t.subtasks.map(x => x.text)});
+// the task the conversation is about: the most recent Get Started within the last 20 messages
+function focusTask(){ const m = data.log.slice(-20).reverse().find(x => x.taskId && find(x.taskId)); return m ? find(m.taskId) : null; }
+function chatContext(){
+  const history = data.log.filter(x => x.role !== "event" && !x.pending).slice(-12).map(x => ({role: x.role, text: x.text + (x.draft ? "\n[draft given]" : "")}));
+  const tasks = data.tasks.filter(t => t.status === "open").sort(bySort).map(t => ({title: t.title, board: data.settings.names[t.workspace], color: label(t.color), due: t.due}));
+  return {today: todayIso(), tasks, messages: history};
 }
-$("#chatForm").addEventListener("submit", async e => {
+function aiResult(m, r, taskId){
+  if (r.error) return aiResolve(m, {text: aiErrText(r.error)});
+  aiResolve(m, {text: r.reply || "Here's a way in:", steps: r.steps || [], options: r.options || [], draft: r.draft || "", taskId: taskId || undefined});
+}
+async function getStarted(t, force){
+  logEntry("user", force ? "Just give me the steps" : `Help me get started on "${t.title}"`);
+  const m = aiPending();
+  aiResult(m, await askAI({mode: "start", force, task: taskInfo(t), ...chatContext()}), t.id);
+}
+async function sendChat(q){
+  logEntry("user", q);
+  const ft = focusTask(), m = aiPending();
+  aiResult(m, await askAI({mode: "chat", task: ft ? taskInfo(ft) : null, ...chatContext()}), ft && ft.id);
+}
+$("#chatForm").addEventListener("submit", e => {
   e.preventDefault();
   const i = $("#chatInput"), q = i.value.trim(); if (!q) return;
-  i.value = "";
-  logEntry("user", q);
-  const history = data.log.filter(x => x.role !== "event" && !x.pending).slice(-10).map(x => ({role: x.role, text: x.text}));
-  const tasks = data.tasks.filter(t => t.status === "open").sort(bySort).map(t => ({title: t.title, board: data.settings.names[t.workspace], color: label(t.color, t.workspace), due: t.due}));
-  const m = aiPending();
-  const r = await askAI({mode: "chat", today: todayIso(), tasks, messages: history});
-  aiResolve(m, {text: r.error ? aiErrText(r.error) : r.reply});
+  i.value = ""; sendChat(q);
 });
 $("#chatBtn").addEventListener("click", () => $("#chat").hidden ? openChat() : closeChat());
 
@@ -1961,6 +2015,10 @@ document.addEventListener("click", e => {
     case "lbNext": Lightbox.step(1); break;
     case "closeChat": closeChat(); break;
     case "getStarted": { const t = find(id); if (!t) break; closeEditor(); openChat(); getStarted(t); break; }
+    case "aiOption": sendChat(a.dataset.text); break;
+    case "aiSkip": { const t = find(a.dataset.task) || focusTask(); if (t) getStarted(t, "plan"); else sendChat("Just give me the steps"); break; }
+    case "aiCopy": { const m = data.log.find(x => x.id === a.dataset.msg); if (!m) break;
+      navigator.clipboard.writeText(m.draft).then(() => { a.textContent = "Copied"; setTimeout(() => { if (a.isConnected) a.textContent = "Copy"; }, 1500); }, () => toast("Couldn't copy")); break; }
     case "addSteps": { const m = data.log.find(x => x.id === a.dataset.msg), t = m && find(m.taskId); if (!t) break;
       change(`Added ${m.steps.length} subtasks`, () => { m.steps.forEach(text => t.subtasks.push({id: uid(), text, done: false})); m.added = true; }); renderChat(); break; }
     case "editMode": editMode = !editMode; deleteArmed = false; renderEditor(); $("#editorSheet").scrollTop = 0; break;
