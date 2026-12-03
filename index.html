@@ -77,6 +77,7 @@ body.modalOpen{overflow:hidden}
 .tabRow .tabs{margin-bottom:0}
 .archLink{font-size:14px;font-weight:600;color:var(--faint);white-space:nowrap}
 .archLink:hover{color:var(--ink2)}
+.row .check{flex:0 0 28px;align-self:center}
 @media (max-width:560px){ .wideOnly{display:none} }
 .archLink.on{color:var(--ink)}
 .archGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:30px 24px;padding-top:14px}
@@ -1263,7 +1264,7 @@ function render(){
   renderProgress();
   const view = data.settings.view, list = view === "list", arch = view === "archive";
   const nArch = data.tasks.filter(t => inCur(t) && t.status === "archived").length;
-  $("#archLink").innerHTML = arch ? '← Back<span class="wideOnly"> to board</span>' : `Archive${nArch ? " (" + nArch + ")" : ""}`;
+  $("#archLink").innerHTML = arch ? '← Back' : `Archive${nArch ? " (" + nArch + ")" : ""}`;
   $("#archLink").classList.toggle("on", arch);
   if (arch){ $("#boardView").hidden = false; $("#listView").hidden = true; $("#calView").hidden = true; $("#viewBtn").innerHTML = BOARD_SVG; $("#arrangeBtn").style.visibility = "hidden"; renderArchive(); return; }
   const calv = view === "calendar";
@@ -1395,10 +1396,11 @@ function row(t){
   const stripe = t.status === "archived" ? "s-grey" : "s-" + t.color;
   const action = t.status === "done" ? `<button class="mini" data-act="archive">Archive</button>`
     : t.status === "archived" ? `<button class="mini" data-act="restore">Restore</button>`
-    : `<button class="mini" data-act="done">Done</button>`;
+    : `<button class="check" data-act="done" title="Mark done" aria-label="Mark done">${CHECK_SVG}</button>`;
   return `<div class="row ${t.status}" data-id="${t.id}" data-act="open"><span class="stripe ${stripe}"></span><span class="rt"><b>${esc(t.title)}</b>${bits.length ? `<small>${bits.join(" · ")}</small>` : ""}${subs.length ? `<ul class="rowSubs">${subs.map(x => `<li class="${x.done ? "done" : ""}"><span>${esc(x.text)}</span></li>`).join("")}</ul>` : ""}</span>${action}</div>`;
 }
 let calV = null; // {y, m}
+let archFrom = "board"; // the view to go back to when leaving the archive
 function renderCalView(){
   if (!calV){ const d = new Date(); calV = {y: d.getFullYear(), m: d.getMonth()}; }
   const first = new Date(calV.y, calV.m, 1), start = first.getDay();
@@ -2480,7 +2482,9 @@ document.addEventListener("click", e => {
     case "flip": flip(id); break;
     case "calViewMove": calV.m += +a.dataset.n; if (calV.m < 0){ calV.m = 11; calV.y--; } if (calV.m > 11){ calV.m = 0; calV.y++; } renderCalView(); break;
     case "calViewToday": calV = null; renderCalView(); break;
-    case "toggleArchive": data.settings.view = data.settings.view === "archive" ? "board" : "archive"; save(); render(); break;
+    case "toggleArchive": // Back returns to whichever view you came from
+      if (data.settings.view === "archive") data.settings.view = archFrom || "board"; else { archFrom = data.settings.view; data.settings.view = "archive"; }
+      save(); render(); break;
     case "setCat": { const t = find(id); change(null, () => { t.cat = t.cat === a.dataset.cat ? "" : a.dataset.cat; }); break; }
     case "sub": toggleSub(id, a.dataset.sub); break;
     case "subDel": { const t = find(id); change("Subtask removed", () => { t.subtasks = t.subtasks.filter(s => s.id !== a.dataset.sub); }); break; }
