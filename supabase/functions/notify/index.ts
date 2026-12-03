@@ -168,7 +168,7 @@ async function checkins(user: string, subs: Sub[]) {
   for (const [cat, titles] of Object.entries(late)) {
     if (titles.length < 3) continue;
     const declined = profile.help?.[cat]?.declined || 0;
-    if (Date.now() - declined < 30 * 864e5) continue; // they said not now recently
+    if (Date.now() - declined < 14 * 864e5) continue; // they said not now: wait 2 weeks before asking about this again
     if (!(await once(user, "checkin", `${cat}:${week}`))) continue;
     const text = `Hey, I've noticed you're behind on your ${cat}. Want me to help?`;
     await chatSay(user, text, ["Yes, help me", "Not now"], {checkin: cat});
