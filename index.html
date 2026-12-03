@@ -800,7 +800,7 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
   <div class="sheet plain inboxSheet" id="inboxSheet" role="dialog" aria-modal="true" aria-label="Inbox"></div>
 </div></div>
 <div class="modal" id="notifs" hidden><div class="sheet plain" id="notifSheet" role="dialog" aria-modal="true" aria-label="Notifications"></div></div>
-<div class="modal" id="memModal" hidden><div class="sheet plain memSheet" id="memSheet" role="dialog" aria-modal="true" aria-label="About you"></div></div>
+<div class="modal" id="memModal" hidden><div class="sheet plain memSheet" id="memSheet" role="dialog" aria-modal="true" aria-label="Preferences and habits"></div></div>
 <div class="modal" id="settings" hidden><div class="sheet plain" id="settingsSheet" role="dialog" aria-modal="true" aria-label="Settings"></div></div>
 <div class="toast" id="toast" role="status"></div>
 <div class="tourShade" id="tourShade" hidden></div>
@@ -1861,7 +1861,7 @@ function openSettings(){
     <div class="setGroup"><h3>Priority colors</h3>
       <div class="colorGrid">${COLORS.map(c => `<div class="setRow"><i class="d-${c}"></i><input data-label="${c}" value="${esc(label(c, b))}" maxlength="24"></div>`).join("")}</div>
     </div>
-    <div class="setGroup" id="memGroup"><h3>About you</h3>
+    <div class="setGroup" id="memGroup"><h3>Preferences &amp; habits</h3>
       <p>What the assistant has learned from your chats and finished tasks. Tap × to remove anything.</p>
       <div class="memList">${memHtml(Memory.cached())}</div>
     </div>
@@ -2030,8 +2030,8 @@ const Inbox = (() => {
     }, {undo: false});
     const ds = new Set(d.dates), clash = items.filter(x => x.id !== id && (x.kind === "week" || x.kind === "plan") && (x.data.dates || []).some(z => ds.has(z)));
     items = items.filter(x => x.id !== id && !clash.includes(x)); pos = 0; dot();
-    Sync.client().from("inbox").update({status: "accepted"}).eq("id", id);
-    clash.forEach(x => Sync.client().from("inbox").update({status: "replaced"}).eq("id", x.id));
+    Sync.client().from("inbox").update({status: "accepted"}).eq("id", id).then(() => {});
+    clash.forEach(x => Sync.client().from("inbox").update({status: "replaced"}).eq("id", x.id).then(() => {}));
     if (clash.length) setTimeout(() => toast("Your other schedule was cleared", async () => { for (const x of clash) await Sync.client().from("inbox").update({status: "new"}).eq("id", x.id); load(); }), 400);
     if (!items.length) close(); else render();
   }
@@ -2146,7 +2146,7 @@ function memHtml(d){
 }
 function openMemAll(){ // everything the assistant knows, in its own scrolling panel over Settings
   const d = Memory.cached(), facts = (d && d.facts || []).slice().reverse();
-  $("#memSheet").innerHTML = `<div class="edTop"><h2 style="margin:0;font-size:22px">About you</h2><button class="x" data-act="memClose" aria-label="Close">×</button></div>
+  $("#memSheet").innerHTML = `<div class="edTop"><h2 style="margin:0;font-size:22px">Preferences &amp; habits</h2><button class="x" data-act="memClose" aria-label="Close">×</button></div>
     <p class="memIntro">${facts.length} things the assistant keeps in mind. Newest first.</p>
     <div class="memScroll"><div class="memList">${facts.map(f => `<span class="memChip">${esc(f.text)}<button data-act="forgetAll" data-id="${esc(f.id)}" aria-label="Remove">×</button></span>`).join("") || '<p class="memNone">Nothing yet.</p>'}</div></div>`;
   $("#memModal").hidden = false;
