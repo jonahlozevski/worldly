@@ -468,13 +468,12 @@ body.modalOpen{overflow:hidden}
 .meta{margin-top:14px;font-size:11px;color:rgba(25,25,30,.4)}
 .setGroup{margin-top:20px}
 .setMenu{margin-top:14px;border-radius:14px;background:var(--soft);overflow:hidden}
-.menuRow{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;text-align:left;font-size:16px;font-weight:600;color:var(--ink)}
+.menuRow{display:flex;align-items:center;gap:12px;width:100%;padding:14px 14px;text-align:left;font-size:17px;font-weight:600;color:var(--ink);-webkit-tap-highlight-color:transparent}
 .menuRow+.menuRow{box-shadow:inset 0 1px 0 var(--soft2)}
-.menuRow:active{background:var(--soft2)}
 .menuIcon{width:26px;height:26px;display:grid;place-items:center;flex:0 0 26px}.menuIcon svg{width:24px;height:24px}
 .menuDots{display:grid;grid-template-columns:1fr 1fr;gap:3px}.menuDots i{width:9px;height:9px;border-radius:50%}
 .menuLabel{flex:1}
-.menuSub{font-size:14px;font-weight:500;color:var(--muted)}
+.menuSub{font-size:15px;font-weight:500;color:var(--muted)}
 .menuChev{width:16px;height:16px;fill:none;stroke:var(--faint);stroke-width:2}
 .setNav .setBack{display:flex;align-items:center;gap:2px;font-size:17px;font-weight:600;color:var(--ink);margin-left:-6px}
 .setBack svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
@@ -490,7 +489,12 @@ body.modalOpen{overflow:hidden}
 #notifSheet>.edTop{flex:0 0 auto}
 .setMenu+.setMenu,.setMenu+.notifMsg+.setMenu{margin-top:14px}
 @media (max-width:760px){
-  #settingsSheet,#notifSheet{height:min(600px, calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));max-height:none} /* same size on every page, so nothing jumps */
+  #settingsSheet,#notifSheet{-webkit-tap-highlight-color:transparent}
+  #settingsSheet button,#notifSheet button{-webkit-tap-highlight-color:transparent}
+  #settingsSheet .setGroup h3,#notifSheet .setLine h3{font-size:17px}
+  #settingsSheet .setGroup p,#notifSheet .setLine p{font-size:14.5px}
+  .setNav .setBack{font-size:18px}
+  #settingsSheet,#notifSheet{height:min(520px, calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));max-height:none} /* same size on every page, so nothing jumps */
   .setBody{margin:0 -18px;padding:0 18px calc(4px + env(safe-area-inset-bottom))}
 }
 .setGroup h3{margin:0 0 4px;font-size:15px}
@@ -1918,8 +1922,9 @@ function openSettings(section){
     body = S[setSection].html;
   } else if (phone){
     head = `<div class="edTop"><h2 style="margin:0;font-size:22px">Settings</h2><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
-    body = `<div class="setMenu">${["boards", "colors", "habits", "account"].map(k => menuRow("setOpen", k, S[k].icon, S[k].title, S[k].sub)).join("")}</div>
-      <div class="setMenu"><button class="menuRow" data-act="startTour"><span class="menuIcon">${NI.tour}</span><span class="menuLabel">Guided tour</span><span class="menuSub">Show</span></button></div>`;
+    const grp = keys => `<div class="setMenu">${keys.map(k => menuRow("setOpen", k, S[k].icon, S[k].title, S[k].sub)).join("")}</div>`;
+    body = grp(["boards", "colors"]) + grp(["habits", "account"]) + `
+<div class="setMenu"><button class="menuRow" data-act="startTour"><span class="menuIcon">${NI.tour}</span><span class="menuLabel">Guided tour</span><span class="menuSub">Show</span></button></div>`;
   } else {
     head = `<div class="edTop"><h2 style="margin:0;font-size:22px">Settings</h2><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
     body = S.boards.html + S.colors.html + S.habits.html + `<div class="setGroup setLines">${S.account.html.replace('<div class="setGroup setLines">', "").replace(/<\/div>$/, "")}${S.tour.html}</div>`;
