@@ -188,7 +188,7 @@ body.modalOpen{overflow:hidden}
 .board.grid .boardEmpty{grid-column:1/-1}
 .boardEmpty{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);padding:0!important;width:max-content;max-width:calc(100vw - 32px);pointer-events:none}
 @media (min-width:761px){ body.chatOpen .boardEmpty{left:calc(50% - 200px)} }
-@media (max-width:760px){ .boardEmpty{position:absolute;top:50vh} }
+@media (max-width:760px){ .boardEmpty{position:static;transform:none;width:auto;max-width:none;margin:24vh auto 0} }
 #listView{padding-top:16px}
 .boardTag{margin-right:2px}
 .boardTag svg{width:15px;height:15px;display:block}
@@ -441,9 +441,10 @@ body.modalOpen{overflow:hidden}
 /* ---------- toast ---------- */
 body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 @media (min-width:761px){ body.chatOpen{margin-right:400px} }
+@media (max-width:760px){ body.chatOpen{overflow:hidden} .chat.kb .chatForm{padding-bottom:10px} }
 .chat{position:fixed;top:0;right:0;bottom:0;z-index:55;width:min(400px,100vw);background:#fff;box-shadow:-10px 0 40px rgba(0,0,0,.1);display:flex;flex-direction:column;animation:slideIn .22s cubic-bezier(.2,.8,.2,1)}
 @keyframes slideIn{from{transform:translateX(30px);opacity:0}}
-.chatHead{display:flex;align-items:center;gap:10px;padding:20px 18px 14px 22px;border-bottom:1px solid var(--line)}
+.chatHead{display:flex;align-items:center;gap:10px;padding:calc(20px + env(safe-area-inset-top)) 18px 14px 22px;flex:0 0 auto;border-bottom:1px solid var(--line)}
 .chatHead b{font-size:17px}
 .statusDot{width:9px;height:9px;border-radius:50%;background:#b4b4bb;flex:0 0 9px}
 .statusDot[data-state=online]{background:#3fbf5f;box-shadow:0 0 0 3px rgba(63,191,95,.18)}
@@ -452,7 +453,7 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 @keyframes pulse{50%{opacity:.35}}
 .chatStatus{font-size:11px;font-weight:600;color:var(--faint)}
 .chatHead .x{margin-left:auto;background:var(--soft)}
-.chatLog{flex:1;overflow:auto;padding:18px 18px 10px;display:flex;flex-direction:column;gap:10px}
+.chatLog{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:18px 18px 10px;display:flex;flex-direction:column;gap:10px}
 .msg{max-width:85%;padding:10px 14px;border-radius:18px;font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
 .msg.user{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:6px}
 .msg.ai{align-self:flex-start;background:var(--soft);border-bottom-left-radius:6px}
@@ -1487,8 +1488,20 @@ function renderChat(){
   el.scrollTop = el.scrollHeight;
 }
 function reflowSoon(){ setTimeout(() => { lastW = $("#board").clientWidth; render(); }, 240); }
-function openChat(){ $("#chat").hidden = false; document.body.classList.add("chatOpen"); renderChat(); reflowSoon(); setTimeout(() => $("#chatInput").focus(), 50); }
-function closeChat(){ $("#chat").hidden = true; document.body.classList.remove("chatOpen"); reflowSoon(); }
+function openChat(){ $("#chat").hidden = false; document.body.classList.add("chatOpen"); renderChat(); reflowSoon(); fitChat();
+  if (!matchMedia("(pointer:coarse)").matches) setTimeout(() => $("#chatInput").focus(), 50); } // phones: don't pop the keyboard up uninvited
+/* Phones: keep the chat exactly the size of the visible screen, so the keyboard pushes only
+   the message box up (like iMessage) and the header stays put. */
+function fitChat(){
+  const vv = window.visualViewport, c = $("#chat");
+  if (!vv || c.hidden || innerWidth > 760){ c.style.height = c.style.top = ""; c.classList.remove("kb"); return; }
+  const atBottom = $("#chatLog").scrollHeight - $("#chatLog").scrollTop - $("#chatLog").clientHeight < 40;
+  c.style.height = vv.height + "px"; c.style.top = vv.offsetTop + "px"; c.style.bottom = "auto";
+  c.classList.toggle("kb", vv.height < innerHeight - 120);
+  if (atBottom) $("#chatLog").scrollTop = $("#chatLog").scrollHeight;
+}
+if (window.visualViewport){ visualViewport.addEventListener("resize", fitChat); visualViewport.addEventListener("scroll", fitChat); }
+function closeChat(){ $("#chat").hidden = true; $("#chat").style.height = $("#chat").style.top = $("#chat").style.bottom = ""; document.body.classList.remove("chatOpen"); reflowSoon(); }
 /* AI: calls the "assist" server function (Gemini). The key lives on the server, never here. */
 async function askAI(body){
   const sb = Sync.client();
