@@ -2357,8 +2357,8 @@ document.addEventListener("click", e => {
     case "notifToggle": data.settings.notify[a.dataset.key] = !data.settings.notify[a.dataset.key]; save(); openNotifs(); break;
     case "pushOn": a.disabled = true; a.textContent = "One moment…"; Push.on().then(m => openNotifs(m)); break;
     case "pushOff": Push.off().then(() => openNotifs()); break;
-    case "pushKind": a.disabled = true; Sync.client().functions.invoke("notify", {body: {mode: "test", kind: a.dataset.kind}}).then(({error}) => openNotifs(error ? "Couldn't send." : "Sent. It should arrive in a few seconds.")); break;
-    case "pushTest": a.disabled = true; Push.test().then(m => openNotifs(m || "Sent. It should arrive in a few seconds.")); break;
+    case "pushKind": a.disabled = true; openNotifs("Sending in 5 seconds — switch to another app to see it pop up."); Sync.client().functions.invoke("notify", {body: {mode: "test", kind: a.dataset.kind}}).then(({error}) => openNotifs(error ? "Couldn't send." : "Sent. Switch to another app — it arrives in about 5 seconds.")); break;
+    case "pushTest": a.disabled = true; (openNotifs("Sending in 5 seconds — switch to another app to see it pop up."), Push.test().then(m => m && openNotifs(m))); break;
     case "toggleBoard": { const x = a.dataset.board, h = data.settings.hidden;
       if (!h[x] && shownBoards().length === 1){ toast("Keep at least one board"); break; }
       if (h[x]) delete h[x]; else h[x] = true;

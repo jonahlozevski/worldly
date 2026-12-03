@@ -207,6 +207,7 @@ Deno.serve(async (req) => {
     const me = await who.json(), user = me.id;
     const {data: subs} = await db.from("push_subs").select("*").eq("user_id", user);
     if (!subs?.length) return json({sent: 0});
+    await new Promise(r => setTimeout(r, 5000)); // tests wait 5 s so you can switch apps (Macs don't pop up notifications for the app you're in)
     // TEMPORARY: lets Jonah fire each kind of notification on demand. Remove when done testing.
     const kind = (await req.clone().json().catch(() => ({}))).kind;
     if (kind && me.email === "jonah.lozevski@gmail.com") {
