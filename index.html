@@ -579,6 +579,13 @@ body.modalOpen{overflow:hidden}
 #settingsSheet .boardRow input:hover{background:rgba(var(--hiRGB),.6)}
 #settingsSheet .boardRow input:focus{background:var(--panel)}
 .boardRow .switch{margin-left:4px}
+.areaName{font-size:17px;font-weight:600}
+.areaPick{display:flex;gap:4px}
+.areaPick button{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;transition:box-shadow .15s}
+.areaPick i{width:18px;height:18px;border-radius:50%;display:block;opacity:.35;transition:opacity .15s}
+.areaPick button.on{box-shadow:inset 0 0 0 2px var(--ink)}
+.areaPick button.on i{opacity:1}
+@media (hover:hover){.areaPick button:hover i{opacity:.8}}
 @media (max-width:560px){ .setLine.acct{padding-bottom:14px} }
 .boardRow .bIcon{display:grid;place-items:center}.boardRow .bIcon svg{width:28px;height:28px}
 .boardRow.off .bIcon,.boardRow.off input{opacity:.4}
@@ -1369,6 +1376,18 @@ const shownBoards = () => BOARDS.filter(b => !data.settings.hidden[b]);
 const boardName = b => b === "all" ? "All" : data.settings.names[b];
 const COLOR_SETS = {priority: {labels: {red: "ASAP", yellow: "This week", green: "Whenever", blue: "TBD"}, hidden: {}},
   area: {labels: {red: "Work", yellow: "Life", green: "Art", blue: "Other"}, hidden: {blue: true}}};
+const AREAS = [["Work", "work"], ["Life", "home"], ["Art", "business"]];
+function areaColors(){ // which color each area uses right now (fills gaps with free colors)
+  const st = data.settings, m = {}, used = new Set();
+  AREAS.forEach(([A]) => { const c = COLORS.find(c => st.labels.home[c] === A && !st.hiddenColors[c] && !used.has(c)); if (c){ m[A] = c; used.add(c); } });
+  AREAS.forEach(([A]) => { if (!m[A]){ const c = COLORS.find(c => !used.has(c)); m[A] = c; used.add(c); } });
+  return m;
+}
+function setAreaColors(m){
+  const st = data.settings, lab = {}, hid = {};
+  COLORS.forEach(c => { const A = AREAS.find(([a]) => m[a] === c); lab[c] = A ? A[0] : "Other"; if (!A) hid[c] = true; });
+  BOARDS.forEach(x => st.labels[x] = {...lab}); st.hiddenColors = hid;
+}
 const label = c => data.settings.labels.home[c] || c; // color meanings are the same on every board
 const nextZ = () => data.tasks.reduce((m, t) => Math.max(m, t.z || 0), 0) + 1;
 
@@ -2007,8 +2026,9 @@ function setSections(){
       <div class="setMenu boardList">${BOARDS.map(x => `<div class="setRow boardRow ${data.settings.hidden[x] ? "off" : ""}"><span class="bIcon">${BOARD_ICONS[x]}</span><input data-name="${x}" value="${esc(data.settings.names[x])}" maxlength="16" aria-label="Board name"><button class="switch ${data.settings.hidden[x] ? "" : "on"}" data-act="toggleBoard" data-board="${x}" role="switch" aria-checked="${!data.settings.hidden[x]}" aria-label="Show ${esc(data.settings.names[x])}"></button></div>`).join("")}</div>
     </div>`},
     colors: {title: "Priority colors", icon: '<span class="menuDots"><i class="d-red"></i><i class="d-yellow"></i><i class="d-green"></i><i class="d-blue"></i></span>', html: `<div class="setGroup"><h3>${data.settings.colorMode === "area" ? "Color labels" : "Priority colors"}</h3>
-      <p>Rename or hide. Hidden colors can't be picked for new tasks.</p>
-      <div class="setMenu boardList">${COLORS.map(c => `<div class="setRow boardRow ${data.settings.hiddenColors[c] ? "off" : ""}"><span class="bIcon"><i class="colorDot d-${c}"></i></span><input data-label="${c}" value="${esc(label(c, b))}" maxlength="24" aria-label="Priority name"><button class="switch ${data.settings.hiddenColors[c] ? "" : "on"}" data-act="toggleColor" data-color="${c}" role="switch" aria-checked="${!data.settings.hiddenColors[c]}" aria-label="Show ${esc(label(c))}"></button></div>`).join("")}</div>
+      ${data.settings.colorMode === "area" ? `<p>Pick a color for each one. The fourth color isn't used.</p>
+      <div class="setMenu boardList">${AREAS.map(([A, bx]) => { const on = areaColors()[A]; return `<div class="setRow boardRow areaRow"><span class="bIcon">${BOARD_ICONS[bx]}</span><span class="areaName">${A}</span><span class="areaPick" role="radiogroup" aria-label="${A} color">${COLORS.map(c => `<button class="${c === on ? "on" : ""}" data-act="areaColor" data-area="${A}" data-color="${c}" role="radio" aria-checked="${c === on}" aria-label="${c}"><i class="d-${c}"></i></button>`).join("")}</span></div>`; }).join("")}</div>` : `<p>Rename or hide. Hidden colors can't be picked for new tasks.</p>
+      <div class="setMenu boardList">${COLORS.map(c => `<div class="setRow boardRow ${data.settings.hiddenColors[c] ? "off" : ""}"><span class="bIcon"><i class="colorDot d-${c}"></i></span><input data-label="${c}" value="${esc(label(c, b))}" maxlength="24" aria-label="Priority name"><button class="switch ${data.settings.hiddenColors[c] ? "" : "on"}" data-act="toggleColor" data-color="${c}" role="switch" aria-checked="${!data.settings.hiddenColors[c]}" aria-label="Show ${esc(label(c))}"></button></div>`).join("")}</div>`}
       <div class="setLine" style="margin-top:14px;padding:0 14px"><div><h3>Use for Work, Life &amp; Art</h3><p>Colors show what a task is for instead of how urgent it is.</p></div><button class="switch ${data.settings.colorMode === "area" ? "on" : ""}" data-act="colorMode" role="switch" aria-checked="${data.settings.colorMode === "area"}" aria-label="Use colors for Work, Life and Art"></button></div>
     </div>`},
     habits: {title: "AI profile", icon: '<svg viewBox="0 0 28 28"><path d="M14 3Q16.8 11.2 25 14Q16.8 16.8 14 25Q11.2 16.8 3 14Q11.2 11.2 14 3z" fill="#7d8ff0"/></svg>', sub: aiOff() ? "Off" : facts.length ? `${facts.length}` : "",
@@ -2939,7 +2959,11 @@ document.addEventListener("click", e => {
       st.altColors = {labels: {...st.labels.home}, hidden: {...st.hiddenColors}};
       st.colorMode = st.colorMode === "area" ? "priority" : "area";
       BOARDS.forEach(x => st.labels[x] = {...alt.labels}); st.hiddenColors = {...alt.hidden};
+      if (st.colorMode === "area") setAreaColors(areaColors());
       save(); render(); openSettings(); break; }
+    case "areaColor": { const m = areaColors(), A = a.dataset.area, c = a.dataset.color, other = Object.keys(m).find(k => m[k] === c);
+      if (other && other !== A) m[other] = m[A]; // swap so each area keeps its own color
+      m[A] = c; setAreaColors(m); save(); render(); openSettings(); break; }
     case "toggleColor": { const c = a.dataset.color, h = data.settings.hiddenColors;
       if (!h[c] && shownColors().length === 1){ toast("Keep at least one color"); break; }
       if (h[c]) delete h[c]; else h[c] = true;
