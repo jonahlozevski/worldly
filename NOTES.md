@@ -53,7 +53,7 @@ Push "Weekly Schedule — Your week is ready." opens ./?inbox=1. Inbox icon (top
 Accept sets each task's `plan` (YYYY-MM-DD): shown as a day tag on the card and used by the calendar while open.
 Refine sends feedback to `plan` {mode:"refine"}; first schedule may ask one capacity question instead.
 Chat can request any span (1–31 days): assist returns `schedule:{days,start}`, app calls `plan` {mode:"span"} → inbox kind "plan".
-Inbox UI = panel with side arrows (desktop) and ‹ n of N › (all), ←/→ keys; label "Weekly Proposal" (purple) vs "Personal Request" (blue); inbox icon badge shows the count; only the newest chat schedule is kept (older → status replaced); accepting one clears any other schedule with overlapping dates (Undo); desktop shows a Mon–Sun week grid like the calendar (empty weeks collapse to one line), phones show a day list; dismiss has Undo; plans expire after their last day.
+Inbox UI = panel with side arrows (desktop) and ‹ n of N › (all), ←/→ keys; label "Weekly Proposal" (purple) vs "Personal Request" (blue); inbox icon badge shows the count; only the newest chat schedule is kept (older → status replaced); accepting one clears any other schedule with overlapping dates (Undo); desktop shows a Mon–Sun week grid like the calendar (empty weeks collapse to one line; plans of 7 days or fewer show just their own days in one centered row), phones show a day list; dismiss has Undo; plans expire after their last day.
 
 ## Assistant edits the board
 `assist` can return `actions` (delete/update/create/subtasks with task ids). The app shows them as a list
