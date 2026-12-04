@@ -91,3 +91,7 @@ App feels choppy. Suspects: modal backdrop-filter blur, full board re-render on 
   puts an Inbox item kind "repeat" (id `repeat-<task id>`) with a push "You have a new recurring task suggestion."
   Setting Notifications → Recurring suggestions: "due" (when it's due again, default) | "done" (right after finishing) | "off".
   Accept sets the repeat and puts the next one on the board. Skipped when the AI profile is turned off.
+- Archived repeating tasks keep repeating. While waiting they show as dotted "ghost" cards at the end of the board
+  (Settings → Appearance → Upcoming repeating tasks, per device `settings.ghosts`). Deleting a repeating task asks first
+  ("stops future … tasks"). Archive view: the clean-up button (bin icon, where Smart Sort sits) deletes archived tasks
+  except repeating ones, after a confirm, with Undo.

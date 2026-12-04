@@ -729,6 +729,11 @@ body.modalOpen{overflow:hidden}
 .rptCustom input{width:52px;border:0;border-radius:8px;background:var(--soft);padding:6px 8px;font:inherit;font-size:14px;outline:0}
 .rptCustom select{border:0;border-radius:8px;background:var(--soft);padding:6px 6px;font:inherit;font-size:14px}
 .pop .rptCustom button{width:auto;padding:6px 9px;background:var(--soft)}
+.confirmSheet{width:min(420px,100%)}.confirmSheet h2{margin:0 0 8px;font-size:21px}.confirmSheet p{margin:0;color:var(--ink2);line-height:1.45}
+.confirmSheet .edFoot{margin-top:20px;flex-direction:row-reverse;justify-content:flex-start}
+.card.ghost{background:transparent!important;box-shadow:none;border:2px dashed rgba(var(--inkRGB),.22);color:rgba(var(--inkRGB),.55)}
+.card.ghost .title{color:rgba(var(--inkRGB),.5)}
+.ghostWhen{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;letter-spacing:.04em;color:rgba(var(--inkRGB),.45)}.ghostWhen svg{width:12px;height:12px}
 .planTag{margin-left:8px;padding:2px 7px;border-radius:6px;background:rgba(var(--hiRGB),.6);font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--ink2);white-space:nowrap}
 }
 .notifMsg{margin:4px 0 8px!important;color:var(--ink2)!important;font-size:13px}
@@ -919,6 +924,9 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
       <button class="iconBtn" id="arrangeBtn" title="Tidy up the board" aria-label="Tidy up the board">
         <svg viewBox="0 0 28 28"><g transform="translate(1.6 .6)"><g transform="rotate(35 15 15)"><rect x="13.7" y="3" width="2.6" height="13" rx="1.3" fill="#b07a4a"/><path d="M10.5 15.5h9l2.5 9.5a1 1 0 01-1 1.2H9a1 1 0 01-1-1.2z" fill="#f5c842"/></g><path d="M7 1.5c.4 3.1 2.8 5.5 5.9 5.9-3.1.4-5.5 2.8-5.9 5.9-.4-3.1-2.8-5.5-5.9-5.9 3.1-.4 5.5-2.8 5.9-5.9z" fill="#9b8cf0"/></g></svg>
       </button>
+      <button class="iconBtn" id="cleanBtn" title="Clear out the archive" aria-label="Clear out the archive" hidden>
+        <svg viewBox="0 0 28 28"><path d="M7.5 9.5h13l-1.2 14.2a2 2 0 01-2 1.8h-6.6a2 2 0 01-2-1.8z" fill="#8fa3bf"/><rect x="5.5" y="6.5" width="17" height="3.2" rx="1.6" fill="#5f7698"/><rect x="11.5" y="4" width="5" height="3" rx="1.2" fill="#5f7698"/><path d="M11.3 13v8.5M14 13v8.5M16.7 13v8.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".8"/><path d="M23.5 1.5c.3 2 1.8 3.5 3.8 3.8-2 .3-3.5 1.8-3.8 3.8-.3-2-1.8-3.5-3.8-3.8 2-.3 3.5-1.8 3.8-3.8z" fill="#9b8cf0"/></svg>
+      </button>
       <button class="iconBtn" id="viewBtn" title="Switch to list" aria-label="Switch to list"></button>
       <button class="iconBtn" id="inboxBtn" title="Inbox" aria-label="Open inbox"><svg viewBox="0 0 28 28"><path d="M5 15.5l2.6-8.2A2 2 0 019.5 6h9a2 2 0 011.9 1.3L23 15.5V21a2 2 0 01-2 2H7a2 2 0 01-2-2z" fill="#e8eaf6"/><path d="M5 15.5h5.2l1.3 2.5h5l1.3-2.5H23V21a2 2 0 01-2 2H7a2 2 0 01-2-2z" fill="#9b8cf0"/></svg><i class="inboxDot" hidden></i></button>
       <button class="iconBtn" id="chatBtn" title="Assistant" aria-label="Open assistant"><svg viewBox="0 0 28 28"><defs><linearGradient id="aiG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5aa9e6"/><stop offset="1" stop-color="#9b8cf0"/></linearGradient></defs><path d="M14 3Q16.8 11.2 25 14Q16.8 16.8 14 25Q11.2 16.8 3 14Q11.2 11.2 14 3z" fill="url(#aiG)" stroke="url(#aiG)" stroke-width="2.2" stroke-linejoin="round"/><rect x="13.05" y="8.6" width="1.9" height="6.6" rx=".95" fill="#fff"/><circle cx="14" cy="18.2" r="1.15" fill="#fff"/></svg></button>
@@ -967,6 +975,7 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 <div class="toast" id="toast" role="status"></div>
 <div class="tourShade" id="tourShade" hidden></div>
 <div class="tourCard" id="tourCard" role="dialog" aria-label="Guided tour" hidden></div>
+<div class="modal" id="confirm" hidden><div class="sheet plain confirmSheet" id="confirmSheet" role="alertdialog" aria-modal="true"></div></div>
 <div class="modal calModal" id="calModal" hidden><div class="sheet plain calSheet" id="calSheet" role="dialog" aria-modal="true" aria-label="Pick a due date"></div></div>
 <aside class="chat" id="chat" aria-label="Assistant" hidden>
   <div class="chatHead"><b>Assistant</b><span class="statusDot" id="aiDot" data-state="offline"></span><span class="chatStatus" id="aiStatus">Not connected</span><button class="x" data-act="closeChat" aria-label="Close">×</button></div>
@@ -1137,6 +1146,7 @@ function normalizeData(x){
   out.settings.hidden = {}; BOARDS.forEach(b => { if (s.hidden && s.hidden[b]) out.settings.hidden[b] = true; });
   if (BOARDS.every(b => out.settings.hidden[b])) out.settings.hidden = {};
   out.settings.theme = ["dark", "black"].includes(s.theme) ? s.theme : "light";
+  out.settings.ghosts = s.ghosts !== false;
   out.settings.hiddenColors = {}; COLORS.forEach(c => { if (s.hiddenColors && s.hiddenColors[c]) out.settings.hiddenColors[c] = true; });
   if (COLORS.every(c => out.settings.hiddenColors[c])) out.settings.hiddenColors = {};
   out.settings.colorMode = s.colorMode === "area" ? "area" : "priority";
@@ -1480,6 +1490,12 @@ function toastExtra(text, fn){ // add a note, or a one-tap button, to the toast 
   el.classList.add("show"); clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.classList.remove("show"); undoFn = extraFn = null; }, 7000);
 }
+// a small yes/no sheet: ask("Title", "Text", "Delete", fn)
+function ask(title, text, yes, fn){
+  $("#confirmSheet").innerHTML = `<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="edFoot"><button class="btn danger" data-act="confirmYes">${esc(yes)}</button><button class="btn" data-act="confirmNo">Cancel</button></div>`;
+  askFn = fn; $("#confirm").hidden = false;
+}
+let askFn = null;
 /* ============ ordering ============ */
 function sortKey(t){
   const n = t.due ? dueN(t) : 1e6;
@@ -1501,7 +1517,7 @@ function render(){
   const nArch = data.tasks.filter(t => inCur(t) && t.status === "archived").length;
   $("#archLink").innerHTML = arch ? '← Back' : `Archive${nArch ? " (" + nArch + ")" : ""}`;
   $("#archLink").classList.toggle("on", arch);
-  if (arch){ $("#boardView").hidden = false; $("#listView").hidden = true; $("#calView").hidden = true; $("#viewBtn").innerHTML = BOARD_SVG; $("#arrangeBtn").style.visibility = "hidden"; renderArchive(); return; }
+  if (arch){ $("#boardView").hidden = false; $("#listView").hidden = true; $("#calView").hidden = true; $("#viewBtn").innerHTML = BOARD_SVG; $("#arrangeBtn").hidden = true; $("#cleanBtn").hidden = false; renderArchive(); return; }
   const calv = view === "calendar";
   $("#boardView").hidden = list || calv;
   $("#listView").hidden = !list;
@@ -1509,6 +1525,7 @@ function render(){
   $("#viewBtn").innerHTML = calv ? CAL_SVG : list ? LIST_SVG : BOARD_SVG;
   $("#viewBtn").title = calv ? "Calendar view (tap for board)" : list ? "List view (tap for calendar)" : "Board view (tap for list)";
   $("#viewBtn").setAttribute("aria-label", $("#viewBtn").title);
+  $("#arrangeBtn").hidden = false; $("#cleanBtn").hidden = true;
   $("#arrangeBtn").style.visibility = (list || calv) ? "hidden" : "visible";
   calv ? renderCalView() : list ? renderList() : renderBoard();
 }
@@ -1556,7 +1573,7 @@ function card(t){
           ${planTag(t)}
           ${t.repeat ? `<span class="rptTag" title="${esc(rptText(t.repeat))}">${RPT_SVG}</span>` : ""}
           <span class="spacer"></span>
-          ${isDone ? `<button class="archiveBtn icon" data-act="archive" title="Move to archive" aria-label="Move to archive"><svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M1.5 5.5A2 2 0 013.5 3.5h5.2l2 2.2h9.8a2 2 0 012 2V19a2 2 0 01-2 2h-17a2 2 0 01-2-2zM9.6 7.4h2.4v1.5h-2.4zM12.0 9.6h2.4v1.5h-2.4zM9.6 11.8h2.4v1.5h-2.4zM12.0 14.0h2.4v1.5h-2.4zM10 16.2h4v4.3h-4zM11.3 17.4h1.4v1.9h-1.4z"/></svg></button>` : ""}
+          ${isDone ? `<button class="archiveBtn" data-act="archive" title="Move to archive">Archive</button>` : ""}
           <button class="check" data-act="done" title="${isDone ? "Mark not done" : "Mark done"}" aria-label="${isDone ? "Mark not done" : "Mark done"}">${CHECK_SVG}</button>
         </div>
         <h3 class="title">${esc(t.title)}</h3>
@@ -1603,11 +1620,17 @@ function renderBoard(){
   board.classList.toggle("stack", m.stack);
   board.classList.toggle("grid", !m.stack);
   board.style.minHeight = "";
+  const ghosts = data.settings.ghosts === false ? [] : data.tasks.filter(t => inCur(t) && t.status === "archived" && t.repeat && t.repeat.next >= todayIso() && !find(`${t.id.split("~")[0]}~${t.repeat.next}`))
+    .sort((a, b) => a.repeat.next < b.repeat.next ? -1 : 1);
+  const ghostHtml = ghosts.map(t => `<div class="slot ghostSlot" data-id="${t.id}"><article class="card ghost" data-id="${t.id}"><div class="flip"><div class="face front">
+    <div class="cardTop"><span class="boardTag">${BOARD_ICONS[t.workspace]}</span><span class="ghostWhen">${RPT_SVG}Back ${fromIso(t.repeat.next).toLocaleDateString([], {month: "short", day: "numeric"})}</span></div>
+    <h3 class="title">${esc(t.title)}</h3>${t.cat ? `<span class="catMark" aria-hidden="true">${catSvg(t.cat)}</span>` : ""}</div></div></article></div>`).join("");
+  if (!tasks.length && ghostHtml){ board.innerHTML = ghostHtml; return; }
   if (!tasks.length){
     board.innerHTML = `<div class="boardEmpty"><b>${isAll() ? "All your boards are clear." : `Your ${esc(boardName(cur()))} board is clear.`}</b>Type above and press Enter to add a task.</div>`;
     return;
   }
-  board.innerHTML = tasks.map(t => `<div class="slot" data-id="${t.id}">${card(t)}</div>`).join("");
+  board.innerHTML = tasks.map(t => `<div class="slot" data-id="${t.id}">${card(t)}</div>`).join("") + ghostHtml;
 }
 
 function renderArchive(){
@@ -1618,6 +1641,13 @@ function renderArchive(){
   board.innerHTML = `<div class="archGrid">${ts.map(t => `<div class="slot" data-id="${t.id}"><article class="card" data-id="${t.id}"><div class="flip"><div class="face front">
     <div class="cardTop"><span class="archWhen">${t.archivedAt ? new Date(t.archivedAt).toLocaleDateString([], {month: "short", day: "numeric"}) : ""}</span><span class="spacer"></span><button class="archiveBtn" data-act="restore">Restore</button></div>
     <h3 class="title">${esc(t.title)}</h3>${t.cat ? `<span class="catMark">${catSvg(t.cat)}</span>` : ""}</div></div></article></div>`).join("")}</div>`;
+}
+// clear out the archive, but keep repeating tasks (they still come back)
+function cleanArchive(){
+  const all = data.tasks.filter(t => inCur(t) && t.status === "archived"), gone = all.filter(t => !t.repeat), kept = all.length - gone.length;
+  if (!gone.length) return toast(all.length ? "Only repeating tasks are left, and they stay." : "The archive is already empty");
+  ask("Clear your archive?", `${gone.length} archived task${gone.length > 1 ? "s" : ""} will be deleted.${kept ? ` ${kept} repeating task${kept > 1 ? "s stay" : " stays"} so ${kept > 1 ? "they" : "it"} can come back.` : ""}`, "Clear archive",
+    () => change(`Cleared ${gone.length} archived task${gone.length > 1 ? "s" : ""}`, () => { const ids = new Set(gone.map(t => t.id)); data.tasks = data.tasks.filter(t => !ids.has(t.id)); }));
 }
 function tidyUp(){
   const tasks = onBoard().sort(bySort);
@@ -2136,7 +2166,8 @@ function setSections(){
       html: aiProfileHtml()},
     look: {title: "Appearance", icon: '<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#2c3038"/><path d="M14 4a10 10 0 010 20z" fill="#e9eaee"/><circle cx="14" cy="14" r="10" fill="none" stroke="#9094a0" stroke-width="1.5"/></svg>', sub: {light: "Light", dark: "Dark", black: "Black"}[data.settings.theme],
       html: `<div class="setGroup"><h3>Appearance</h3><p>Dark is a soft slate grey that's easy on the eyes. Black is pure black, best for phone screens at night. This only changes this device.</p>
-      <div class="themePick">${[["light", "Light"], ["dark", "Dark"], ["black", "Black"]].map(([k, l]) => `<button class="themeOpt ${data.settings.theme === k ? "on" : ""}" data-act="setTheme" data-theme="${k}"><span class="themeSwatch t-${k}"><i></i><i></i><i></i></span>${l}</button>`).join("")}</div></div>`},
+      <div class="themePick">${[["light", "Light"], ["dark", "Dark"], ["black", "Black"]].map(([k, l]) => `<button class="themeOpt ${data.settings.theme === k ? "on" : ""}" data-act="setTheme" data-theme="${k}"><span class="themeSwatch t-${k}"><i></i><i></i><i></i></span>${l}</button>`).join("")}</div>
+      <div class="setLine"><div><h3>Upcoming repeating tasks</h3><p>Archived repeating tasks show as dotted outlines at the end of your board until they come back.</p></div><button class="switch ${data.settings.ghosts !== false ? "on" : ""}" data-act="toggleGhosts" role="switch" aria-checked="${data.settings.ghosts !== false}"></button></div></div>`},
     stats: {title: "Your stats", icon: NI.stats, html: statsHtml()},
     account: {title: "Account", icon: '<svg viewBox="0 0 28 28"><circle cx="14" cy="10" r="5" fill="#9aa3b2"/><path d="M4.5 24c1.2-5 5-7.5 9.5-7.5s8.3 2.5 9.5 7.5z" fill="#9aa3b2"/></svg>', sub: Sync.email() ? "" : "Not signed in",
       html: accountHtml()},
@@ -3016,6 +3047,7 @@ function addAndOpen(){
 $("#captureGo").addEventListener("click", addAndOpen);
 $("#captureInput").addEventListener("keydown", e => { if (e.key === "Enter" && e.shiftKey){ e.preventDefault(); addAndOpen(); } });
 $("#arrangeBtn").addEventListener("click", tidyUp);
+$("#cleanBtn").addEventListener("click", cleanArchive);
 $("#viewBtn").addEventListener("click", () => {
   const order = ["board", "list", "calendar"];
   data.settings.view = order[(order.indexOf(data.settings.view) + 1) % 3];
@@ -3102,6 +3134,7 @@ document.addEventListener("click", e => {
       change(`Added ${m.steps.length} subtasks`, () => { m.steps.forEach(text => t.subtasks.push({id: uid(), text, done: false})); m.added = true; }); renderChat(); break; }
     case "editMode": editMode = !editMode; deleteArmed = false; renderEditor(); $("#editorSheet").scrollTop = 0; break;
     case "delete":
+      if (find(id) && find(id).repeat){ const t = find(id); ask(`Delete ${t.title}?`, `This also stops future “${t.title}” tasks from coming back.`, "Delete", () => deleteTask(id)); break; }
       if (!deleteArmed){ deleteArmed = true; a.classList.add("armed"); a.textContent = "Tap again to delete"; setTimeout(() => { if (deleteArmed){ deleteArmed = false; if (a.isConnected){ a.classList.remove("armed"); a.textContent = "Delete"; } } }, 2500); }
       else { deleteArmed = false; deleteTask(id); }
       break;
@@ -3162,6 +3195,10 @@ document.addEventListener("click", e => {
     case "startTour": closeSettings(); startTour(); break;
     case "repeatPick": repeatPop(id, a); break;
     case "repeatSet": { const v = a.dataset.val; closePop(); setRepeat(id, v === "none" ? null : normRepeat({n: +v.split(" ")[0], unit: v.split(" ")[1]})); break; }
+    case "confirmYes": { const f = askFn; askFn = null; $("#confirm").hidden = true; if (f) f(); break; }
+    case "confirmNo": askFn = null; $("#confirm").hidden = true; break;
+    case "cleanArchive": cleanArchive(); break;
+    case "toggleGhosts": data.settings.ghosts = !data.settings.ghosts; save(); openSettings(setSection); break;
     case "closeToast": $("#toast").classList.remove("show"); undoFn = null; break;
     case "undo": if (undoFn){ const f = undoFn; undoFn = null; $("#toast").classList.remove("show"); f(); } break;
   }
@@ -3221,6 +3258,7 @@ document.addEventListener("keydown", e => {
 });
 $("#editor").addEventListener("pointerdown", e => { if (e.target.id === "editor") closeEditor(); });
 $("#settings").addEventListener("pointerdown", e => { if (e.target.id === "settings") closeSettings(); });
+$("#confirm").addEventListener("pointerdown", e => { if (e.target.id === "confirm"){ askFn = null; $("#confirm").hidden = true; } });
 
 /* drag on the board; a plain tap on the front of a card opens it */
 let drag = null;
@@ -3237,7 +3275,7 @@ window.addEventListener("pointermove", e => {
   const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
   if (!drag.moved){
     if (Math.hypot(dx, dy) < 7) return;
-    if (drag.stack){ drag = null; return; }
+    if (drag.stack || drag.slot.classList.contains("ghostSlot")){ drag = null; return; }
     drag.moved = true;
     const t = find(drag.id); t.z = nextZ(); drag.slot.style.zIndex = t.z;
     drag.slot.classList.add("dragging");
