@@ -127,6 +127,7 @@ body.modalOpen{overflow:hidden}
 @media (max-width:760px){ .calCell .calTask{pointer-events:none} }
 .cardTop.tight .archEnd{display:none}
 .tabs.compact .tab:not(.on){margin-right:14px}
+@media (max-width:760px){ .tab{margin-right:14px} .tabRow{gap:10px} }
 .archLink{font-size:14px;font-weight:600;color:var(--faint);white-space:nowrap}
 .archLink:hover{color:var(--ink2)}
 .row .check{flex:0 0 28px;width:28px;height:28px;align-self:center} /* looks and works like the sticky-note check */
@@ -1571,6 +1572,7 @@ function render(){
   const nArch = data.tasks.filter(t => t.status === "archived").length; // the archive covers all boards
   $("#archLink").innerHTML = arch ? '← Back' : `Archive${nArch ? " (" + nArch + ")" : ""}`;
   $("#archLink").classList.toggle("on", arch);
+  fitTabs(); // after the Archive label is drawn: its width decides how much room the tabs have
   if (arch){ $("#boardView").hidden = false; $("#listView").hidden = true; $("#calView").hidden = true; $("#viewBtn").innerHTML = BOARD_SVG; $("#arrangeBtn").hidden = true; $("#cleanBtn").hidden = false; renderArchive(); return; }
   const calv = view === "calendar";
   $("#boardView").hidden = list || calv;
@@ -1597,7 +1599,6 @@ function renderTabs(){
     return `<button class="tab ${b === cur() ? "on" : ""}" data-act="board" data-board="${b}" title="${esc(boardName(b))}" aria-label="${esc(boardName(b))}">
       ${BOARD_ICONS[b]}<span class="tabName">${esc(boardName(b))}</span>${late && b !== "all" ? '<span class="lateDot" title="Has overdue tasks"></span>' : ""}</button>`;
   }).join("");
-  fitTabs();
 }
 
 function renderProgress(){
