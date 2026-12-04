@@ -3320,8 +3320,17 @@ const Friends = (() => {
   async function upload(file){ // shrink to a small square photo (~10 KB) so it loads instantly for friends
     try {
       const url = URL.createObjectURL(file), img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
-      const n = 160, c = document.createElement("canvas"), side = Math.min(img.naturalWidth, img.naturalHeight); c.width = c.height = n;
-      c.getContext("2d").drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, n, n); URL.revokeObjectURL(url);
+      const n = 200, c = document.createElement("canvas"), g = c.getContext("2d", {willReadFrequently: true}), w = img.naturalWidth, h = img.naturalHeight; c.width = c.height = n;
+      // look at the picture: does it have see-through parts, and is everything that shows nearly white?
+      const k = Math.min(1, 120 / Math.max(w, h)), sw = Math.max(1, Math.round(w * k)), sh2 = Math.max(1, Math.round(h * k));
+      c.width = sw; c.height = sh2; g.drawImage(img, 0, 0, sw, sh2);
+      const px = g.getImageData(0, 0, sw, sh2).data; let clear = false, white = true;
+      for (let i = 0; i < px.length; i += 4){ if (px[i + 3] < 250) clear = true; if (px[i + 3] > 40 && (px[i] < 225 || px[i + 1] < 225 || px[i + 2] < 225)) white = false; }
+      c.width = c.height = n; g.fillStyle = clear && white ? "#000" : "#fff"; g.fillRect(0, 0, n, n);
+      if (clear || Math.max(w, h) / Math.min(w, h) > 1.25){ // logos and wide/tall pictures: the whole thing fits inside the circle
+        const f = n * .94 / Math.hypot(w, h), dw = w * f, dh = h * f; g.drawImage(img, (n - dw) / 2, (n - dh) / 2, dw, dh);
+      } else { const side = Math.min(w, h); g.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, n, n); } // photos: fill the circle
+      URL.revokeObjectURL(url);
       saveAvatar(c.toDataURL("image/jpeg", .82));
     } catch { msg = "Couldn't read that picture (HEIC photos may need to be shared as JPEG)."; openSettings(); }
   }
@@ -3887,6 +3896,7 @@ document.addEventListener("keydown", e => {
 });
 $("#editor").addEventListener("pointerdown", e => { if (e.target.id === "editor"){ swallowUntil = Date.now() + 500; closeEditor(); } });
 $("#settings").addEventListener("pointerdown", e => { if (e.target.id === "settings") closeSettings(); });
+$("#notifs").addEventListener("pointerdown", e => { if (e.target.id === "notifs"){ swallowUntil = Date.now() + 500; closeNotifs(); } });
 $("#confirm").addEventListener("pointerdown", e => { if (e.target.id === "confirm"){ askFn = null; $("#confirm").hidden = true; } });
 
 /* drag on the board; a plain tap on the front of a card opens it */
