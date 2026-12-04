@@ -2320,8 +2320,9 @@ function openSettings(section){
   const sh = $("#settingsSheet"), S = setSections(), phone = isPhone();
   let head, body;
   if (setSection && S[setSection]){
-    head = `<div class="edTop setNav"><button class="setBack" data-act="${setSection === "delete" ? "delBack" : "setBack"}"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg>Settings</button><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
-    body = S[setSection].html;
+    const name = setSection === "colors" && data.settings.colorMode === "area" ? "Color labels" : S[setSection].title || "Settings";
+    head = `<div class="edTop setNav"><button class="setBack" data-act="${setSection === "delete" ? "delBack" : "setBack"}" aria-label="Back to Settings"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg>${esc(name)}</button><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
+    body = setSection === "delete" ? S[setSection].html : S[setSection].html.replace(/^(\s*<div class="setGroup[^"]*"[^>]*>)\s*<h3>[^<]*<\/h3>/, "$1");
   } else {
     head = `<div class="edTop"><h2 style="margin:0;font-size:22px">Settings</h2><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
     const grp = keys => `<div class="setMenu">${keys.map(k => menuRow("setOpen", k, S[k].icon, S[k].title, S[k].sub)).join("")}</div>`;
@@ -2702,8 +2703,9 @@ async function openNotifs(msg = "", section){
   const note = msg ? `<p class="notifMsg">${esc(msg)}</p>` : "";
   let head, body;
   if (notifSection && lines[notifSection]){
-    head = backHead("notifBack", "Notifications", "closeNotifs");
-    body = `<div class="setGroup setLines" style="border-top:0;padding-top:0">${lines[notifSection]}${note}</div>`;
+    const NT = {device: "This device", digest: "Daily summary", weekly: "Weekly schedule", overdue: "Overdue nudges", checkins: "Check-ins", repeat: "Recurring suggestions", quiet: "Quiet hours", snooze: "Snooze", test: "Test notifications"};
+    head = backHead("notifBack", NT[notifSection] || "Notifications", "closeNotifs");
+    body = `<div class="setGroup setLines" style="border-top:0;padding-top:0">${lines[notifSection].replace(/^(\s*<div class="setLine[^"]*"><div>)<h3>[^<]*<\/h3>/, "$1")}${note}</div>`;
   } else {
     head = plainHead("Notifications", "closeNotifs");
     const onOff = v => v ? "On" : "Off";
