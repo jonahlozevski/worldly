@@ -75,6 +75,10 @@ body.modalOpen{overflow:hidden}
 .captureGo{display:none;place-items:center;width:44px;height:44px;flex:0 0 44px;color:var(--ink);animation:goIn .18s ease}
 .captureGo svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:butt;stroke-linejoin:miter}
 .captureGo:active{transform:scale(.9)}
+@media (min-width:761px){ /* desktop: the ↗ sits right after the typed text */
+  .capture{position:relative}
+  .captureGo{position:absolute;top:50%;left:min(var(--tw,0px) + 12px,calc(100% - 44px));margin-top:-22px}
+}
 @keyframes goIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
 .controls{display:flex;align-items:center;gap:14px;flex-shrink:0}
 .addToggle{display:none;place-items:center;width:48px;height:48px;margin-left:-8px;color:var(--ink);transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
@@ -2834,7 +2838,11 @@ function showTourStep(){
 
 /* ============ events ============ */
 // a ↗ button appears once there's something typed: it adds the task and opens it in the edit view (Enter just adds it)
-const syncGo = () => { $("#captureGo").hidden = !$("#captureInput").value.trim(); };
+const goCtx = document.createElement("canvas").getContext("2d");
+const syncGo = () => {
+  const i = $("#captureInput"); $("#captureGo").hidden = !i.value.trim();
+  if (innerWidth > 760){ const cs = getComputedStyle(i); goCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; $("#capture").style.setProperty("--tw", goCtx.measureText(i.value).width - i.scrollLeft + "px"); }
+};
 $("#captureInput").addEventListener("input", syncGo);
 $("#capture").addEventListener("submit", () => setTimeout(syncGo, 0));
 $("#addToggle").addEventListener("click", () => {
