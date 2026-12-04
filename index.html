@@ -440,7 +440,7 @@ body.modalOpen{overflow:hidden}
 .x.on{background:var(--ink);color:var(--onInk)}
 .sheet{position:relative}
 .sheet.viewing{padding-bottom:50px;min-height:300px;overflow:hidden}
-.viewMeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:600;color:rgba(var(--inkRGB),.5)}
+.viewMeta{flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:600;color:rgba(var(--inkRGB),.5)}
 .viewMeta svg{width:16px;height:16px;vertical-align:-3px;margin-right:5px}
 .viewMeta i{font-style:normal;opacity:.5}
 .viewMeta .lateTxt{color:var(--late)}
@@ -889,7 +889,7 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 .tdWeek{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding-top:30px}
 .tdWeek .calCell{min-height:96px;--pillH:24px;padding-top:24px}
 .tdWeek .calTask{font-size:11px}
-.tdDragging{position:absolute;top:0;left:62%;width:auto!important;max-width:36%;transform:rotate(-4deg);box-shadow:0 10px 24px rgba(0,0,0,.18);font-size:12px!important}
+.tdDragging{position:absolute;top:0;left:62%;width:auto!important;max-width:36%;transform:rotate(-4deg);box-shadow:0 3px 10px rgba(0,0,0,.08);font-size:12px!important}
 .tdArch{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .tdArchCard{background:var(--grey);border-radius:16px;padding:16px;min-height:120px;display:flex;flex-direction:column;gap:10px}
 .tdArchCard .cardTop{margin:0}
@@ -1997,7 +1997,7 @@ function renderEditor(){
     sh.innerHTML = `
       <div class="edTop"><div class="viewMeta">${meta.join('<i>·</i>')}</div>
         ${t.status === "archived" ? "" : `<button class="x ${t.status === "done" ? "on" : ""}" data-act="done" aria-label="${t.status === "done" ? "Mark not done" : "Mark done"}" title="${t.status === "done" ? "Mark not done" : "Mark done"}">${CHECK_SVG}</button>`}
-        <button class="x" data-act="editMode" aria-label="Edit" title="Edit" style="margin-left:0">${PENCIL}</button>
+        ${t.status === "archived" ? "" : `<button class="x" data-act="editMode" aria-label="Edit" title="Edit" style="margin-left:0">${PENCIL}</button>`}
         <button class="x" data-act="close" aria-label="Close" style="margin-left:0">×</button></div>
       <h2 class="viewTitle">${esc(t.title)}</h2>
       ${t.subtasks.length ? `<ul class="viewSubs">${t.subtasks.map(s => `<li class="${s.done ? "done" : ""}"><button class="subCheck" data-act="sub" data-sub="${s.id}" aria-label="Toggle subtask"></button><span>${esc(s.text)}</span></li>`).join("")}</ul>` : ""}
