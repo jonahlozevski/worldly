@@ -3502,9 +3502,10 @@ const Friends = (() => {
   }
   function fitFbChat(){ // phones: keep the window centered in the part of the screen above the keyboard; the dimmed backdrop still covers everything
     const m = $("#fbChat"), vv = window.visualViewport; if (!m) return;
-    if (!vv || m.hidden || innerWidth > 760){ m.style.paddingTop = m.style.paddingBottom = ""; return; }
+    if (!vv || m.hidden || innerWidth > 760){ m.style.top = m.style.height = m.style.bottom = ""; return; }
     const l = $(".fbNoteList", m), atEnd = l && l.scrollHeight - l.scrollTop - l.clientHeight < 40;
-    m.style.paddingTop = (vv.offsetTop + 12) + "px"; m.style.paddingBottom = Math.max(12, innerHeight - vv.offsetTop - vv.height + 12) + "px";
+    // follow exactly the part of the screen you can see (like the assistant chat), so the box and its cursor move together
+    m.style.top = vv.offsetTop + "px"; m.style.height = vv.height + "px"; m.style.bottom = "auto";
     if (atEnd) l.scrollTop = l.scrollHeight;
   }
   if (window.visualViewport){ visualViewport.addEventListener("resize", fitFbChat); visualViewport.addEventListener("scroll", fitFbChat); }
