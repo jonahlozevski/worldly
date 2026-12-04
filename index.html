@@ -504,6 +504,8 @@ body.modalOpen{overflow:hidden}
 .sheet.plain input{background:var(--soft)}
 .sheet textarea.box{resize:vertical;min-height:90px;line-height:1.45}
 .swatches{display:flex;gap:5px;flex-wrap:wrap}
+@media (max-width:560px){ .swatches{gap:4px} .swatches .sw{padding:7px 8px;gap:5px;font-size:12.5px} } /* the four default colors fit on one line on phones */
+@media (max-width:380px){ .swatches{gap:3px} .swatches .sw{padding:7px 6px;gap:4px} }
 
 .sw{display:flex;align-items:center;gap:6px;padding:7px 10px;white-space:nowrap;border-radius:10px;background:rgba(var(--hiRGB),.5);font-size:13px;font-weight:600;min-width:0;max-width:150px;flex:0 0 auto}
 .sw i{flex:0 0 12px}
