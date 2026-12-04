@@ -1433,6 +1433,7 @@ const Sync = (() => {
     let touched = false;
     rows.forEach(r => {
       const m = r.data, i = data.log.findIndex(x => x.id === r.id);
+      if (m && m.deleted){ if (i >= 0){ data.log.splice(i, 1); touched = true; } meta.chatBase[r.id] = js(m); return; } // cleared on the server: remove it here too
       if (i >= 0){ if (js(data.log[i]) !== js(m)){ data.log[i] = m; touched = true; } } else { data.log.push(m); touched = true; }
       meta.chatBase[r.id] = js(m);
     });
