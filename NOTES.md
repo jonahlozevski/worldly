@@ -72,3 +72,19 @@ against the current board when applied.
 Settings → Appearance: light / dark (soft slate) / black. Per device (localStorage "worldly-theme"), not synced; applied as
 `<html data-theme>`; theme overrides are the `:root[data-theme=...]` variable blocks at the top of the CSS.
 Stylesheet colors use variables (--panel, --inkRGB, --hiRGB, --onInk), so new CSS should too.
+
+## Planned: "tap and type" (agreed with Jonah 2026-12-03, not built yet)
+Replaces the card flip AND the editor's edit mode. One universal behaviour, no settings toggle.
+- Creating stays: type a title, press Enter, no menu ever. The new card then opens in place with the cursor on "+ step";
+  typing the next title or tapping away closes it.
+- Board view (desktop): tapping a card lifts and grows it in place, on top of its neighbours (no reflow). Directly
+  editable: title, "+ step" (Enter adds the next), notes, small attach / date / color buttons. Tap outside or Esc shrinks
+  it. Saves as you type.
+- Phone: the same content as a bottom sheet, editable right away (no edit mode).
+- ONLY tasks opened from the board are editable this way. Opened from the Inbox, schedule, chat, calendar etc., a task is
+  a read-only preview (Jonah's explicit rule).
+- Show Jonah desktop + phone screenshots before removing the flip.
+Why: friends want to add steps, notes and attachments while creating; Jonah hates extra menus and agrees the flip is bad UX.
+
+## Also planned: "performance pass"
+App feels choppy. Suspects: modal backdrop-filter blur, full board re-render on every change, stacked animations.
