@@ -124,6 +124,7 @@ body.modalOpen{overflow:hidden}
 .tabRow{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px}
 .tabRow .tabs{margin-bottom:0}
 .tabs.compact .tab:not(.on) .tabName{display:none}
+@media (max-width:760px){ .calCell .calTask{pointer-events:none} }
 .cardTop.tight .archEnd{display:none}
 .tabs.compact .tab:not(.on){margin-right:14px}
 .archLink{font-size:14px;font-weight:600;color:var(--faint);white-space:nowrap}
@@ -735,7 +736,7 @@ body.modalOpen{overflow:hidden}
 .wkBusy{font-size:14px;color:var(--muted);animation:pulse 1.4s infinite}
 .wkErr{color:var(--late);font-size:13px;margin:10px 0 0}
 @media (max-width:760px){ .wkGrid{display:none} .wkDays{display:flex} }
-.rptPreview{display:flex;align-items:center;gap:22px;margin-top:20px;padding:22px 0 6px;justify-content:center;flex-wrap:wrap}
+.rptPreview{display:flex;align-items:center;gap:22px;margin-top:20px;padding:22px 24px 34px;justify-content:center;flex-wrap:wrap}
 .rptNote{position:relative;width:210px;height:150px;border-radius:16px;padding:16px 16px;box-shadow:0 8px 24px rgba(0,0,0,.08);transform:rotate(-1.5deg)}
 .rptNote.c-red{background:var(--red)}.rptNote.c-yellow{background:var(--yellow)}.rptNote.c-green{background:var(--green)}.rptNote.c-blue{background:var(--blue)}
 .rptNote .cardTop{display:flex;align-items:center;gap:8px}.rptNote .boardTag svg{width:14px;height:14px}
@@ -769,6 +770,7 @@ body.modalOpen{overflow:hidden}
 .demoBar b{color:#6a5bd0}.demoBar .btn{padding:7px 12px;font-size:13px}
 @media (max-width:560px){ .demoBar{top:auto;bottom:calc(16px + env(safe-area-inset-bottom))} .demoBar span{overflow:hidden;text-overflow:ellipsis} }
 .tdRepeat{display:grid;grid-template-columns:1fr 1fr;gap:14px}.tdRepeat .slot{position:relative;height:190px}
+.tdDemo{display:flex;align-items:center;gap:12px;margin-top:16px}.tdDemo span{font-size:13px;color:var(--muted);line-height:1.35}.tdDemo .btn{flex:0 0 auto}
 .tdNotifs{display:flex;flex-direction:column;background:var(--soft);border-radius:14px;padding:4px 12px}
 .tdNRow{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:14px;font-weight:600;border-bottom:1px solid var(--line)}.tdNRow:last-child{border:0}
 .tdNRow .menuIcon svg{width:24px;height:24px}.tdNRow em{margin-left:auto;font-style:normal;font-size:13px;color:var(--muted);font-weight:500}
@@ -1949,7 +1951,10 @@ function renderCal(){
   $("#calModal").hidden = false;
 }
 function closeCal(){ $("#calModal").hidden = true; }
-$("#calModal").addEventListener("pointerdown", e => { if (e.target.id === "calModal") closeCal(); });
+// tapping outside a day (or a task opened from it) only closes it; the click that follows doesn't reach the calendar
+let swallowUntil = 0;
+document.addEventListener("click", e => { if (Date.now() < swallowUntil){ e.preventDefault(); e.stopPropagation(); } }, true);
+$("#calModal").addEventListener("pointerdown", e => { if (e.target.id === "calModal"){ swallowUntil = Date.now() + 500; closeCal(); } });
 
 /* ============ editor ============ */
 let editingId = null, deleteArmed = false, editMode = false;
@@ -3137,6 +3142,7 @@ const TOUR_DEMOS = {
   notifs: () => `<div class="tdNotifs">${[["digest", "Daily summary", "9:00 AM"], ["weekly", "Weekly schedule", "Sun 3:00 PM"], ["overdue", "Overdue nudges", "On"], ["checkins", "Check-ins", "On"], ["repeat", "Recurring suggestions", "When due"], ["quiet", "Quiet hours", "10 PM – 8 AM"]]
     .map(([k, l, v]) => `<div class="tdNRow"><span class="menuIcon">${NI[k]}</span><span>${l}</span><em>${v}</em></div>`).join("")}</div>`,
   done: () => `<div class="tdDone">${["red", "yellow", "green", "blue"].map((c, i) => `<span class="tdMini c-${c}" style="--r:${[-4, 3, -2, 4][i]}deg"><i></i></span>`).join("")}</div>`
+    + `<div class="tdDemo"><button class="btn" data-act="tourDemo">Try the demo</button><span>See the app full of sample tasks. Your own stay safe.</span></div>`
 };
 let tourStep = -1, tourTimer = null;
 function startTour(){ if (editingId) closeEditor(); tourStep = 0; showTourStep(); }
@@ -3357,6 +3363,7 @@ document.addEventListener("click", e => {
     case "cleanArchive": cleanArchive(); break;
     case "toggleGhosts": data.settings.ghosts = !data.settings.ghosts; save(); openSettings(setSection); break;
     case "startDemo": startDemo(); break;
+    case "tourDemo": endTour(); startDemo(); break;
     case "endDemo": endDemo(); break;
     case "closeToast": $("#toast").classList.remove("show"); undoFn = null; break;
     case "undo": if (undoFn){ const f = undoFn; undoFn = null; $("#toast").classList.remove("show"); f(); } break;
@@ -3415,7 +3422,7 @@ document.addEventListener("keydown", e => {
     e.preventDefault(); $("#captureInput").focus();
   }
 });
-$("#editor").addEventListener("pointerdown", e => { if (e.target.id === "editor") closeEditor(); });
+$("#editor").addEventListener("pointerdown", e => { if (e.target.id === "editor"){ swallowUntil = Date.now() + 500; closeEditor(); } });
 $("#settings").addEventListener("pointerdown", e => { if (e.target.id === "settings") closeSettings(); });
 $("#confirm").addEventListener("pointerdown", e => { if (e.target.id === "confirm"){ askFn = null; $("#confirm").hidden = true; } });
 
