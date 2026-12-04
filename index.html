@@ -810,7 +810,8 @@ body.modalOpen{overflow:hidden}
 .frPending{background:var(--soft);border-radius:999px;padding:4px 10px}.frBig>.fbAv{width:44px;height:44px;font-size:19px}
 .frMeBtns{display:flex;gap:8px;flex-wrap:wrap}
 .frPresets{display:grid;grid-template-columns:repeat(9,44px);gap:8px}
-.frBig{position:relative;flex:0 0 auto}.frRm{position:absolute;top:-2px;right:-2px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--onInk);font-size:15px;line-height:1;display:grid;place-items:center;box-shadow:0 0 0 2px var(--panel,#fff)}
+.frBig{position:relative;flex:0 0 auto;padding:0;border-radius:50%;display:grid}
+.frPhoto{display:flex;flex-direction:column;align-items:center;gap:22px;padding-top:24px}.frPhoto>.fbAv{width:180px;height:180px;font-size:72px}.frRm{position:absolute;top:-2px;right:-2px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--onInk);font-size:15px;line-height:1;display:grid;place-items:center;box-shadow:0 0 0 2px var(--panel,#fff)}
 .frUp{background:var(--soft)!important}.frUp svg{width:16px;height:16px;stroke:var(--ink2);stroke-width:2.4;fill:none;stroke-linecap:round;margin:auto}
 .frPresets button{aspect-ratio:1;border-radius:50%;padding:0;display:grid}.frPresets button .fbAv{width:100%;height:100%;font-size:21px}
 .frPresets button.on{box-shadow:0 0 0 2.5px var(--ink)}
@@ -3264,18 +3265,19 @@ const Friends = (() => {
     const inc = requests.filter(f => f.requested_by !== me), out = requests.filter(f => f.requested_by === me), other = f => f.a === me ? f.b : f.a;
     const row = (u, btns) => `<div class="frRow">${avatar(u)}<span class="frName">${esc(nameOf(u))}</span><span class="spacer"></span>${btns}</div>`;
     const FI = {
-      add: '<svg viewBox="0 0 28 28"><circle cx="12" cy="10" r="5" fill="#7fb6f0"/><path d="M3 23a9 7 0 0118 0z" fill="#7fb6f0"/><rect x="20" y="9" width="2.6" height="10" rx="1.3" fill="#4f8fe0"/><rect x="16.3" y="12.7" width="10" height="2.6" rx="1.3" fill="#4f8fe0"/></svg>',
+      add: '<svg viewBox="0 0 28 28"><circle cx="10" cy="10" r="5" fill="#7fb6f0"/><path d="M1.5 23a8.5 7 0 0117 0z" fill="#7fb6f0"/><rect x="21.2" y="9.5" width="2.6" height="9" rx="1.3" fill="#4f8fe0"/><rect x="18" y="12.7" width="9" height="2.6" rx="1.3" fill="#4f8fe0"/></svg>',
       requests: '<svg viewBox="0 0 28 28"><rect x="3" y="6" width="22" height="16" rx="4" fill="#f5b342"/><path d="M4.5 8.5l9.5 7 9.5-7" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-      list: '<svg viewBox="0 0 28 28"><circle cx="10" cy="10" r="4.5" fill="#7fcf8a"/><path d="M2 23a8 6.5 0 0116 0z" fill="#7fcf8a"/><circle cx="19" cy="10" r="4.5" fill="#4fb36a"/><path d="M11 23a8 6.5 0 0116 0z" fill="#4fb36a"/></svg>'};
+      list: '<svg viewBox="0 0 28 28"><circle cx="8.5" cy="10" r="3.9" fill="#7fcf8a"/><path d="M1.5 23a7 6.5 0 0114 0z" fill="#7fcf8a"/><circle cx="19.5" cy="10" r="3.9" fill="#4fb36a"/><path d="M12.5 23a7 6.5 0 0114 0z" fill="#4fb36a"/></svg>'};
     const note = msg ? `<p class="notifMsg">${esc(msg)}</p>` : "";
-    const T = {profile: "Profile", add: "Add a friend", requests: "Requests", list: "Friends"};
+    const T = {photo: "Profile picture", profile: "Profile", add: "Add a friend", requests: "Requests", list: "Friends"};
     if (sec === "add" && !myName) sec = "profile";
     let head, body;
     if (sec && T[sec]){
-      head = backHead("frBack", T[sec], "frClose");
+      head = backHead(sec === "photo" ? "frBackProfile" : "frBack", T[sec], "frClose");
       body = {
+        photo: `<div class="frPhoto">${avatar(me)}<div class="frMeBtns"><button class="btn" data-act="fr" data-fr="photo">${myAv ? "Upload new" : "Upload photo"}</button>${myAv ? `<button class="btn danger" data-act="fr" data-fr="avatar" data-v="" data-back="1">Remove</button>` : ""}</div>${note}</div>`,
         profile: `<div class="setGroup" style="border-top:0;padding-top:0"><p>Friends see your picture and username.</p>
-          <div class="frMe"><div class="frBig">${avatar(me)}${myAv ? `<button class="frRm" data-act="fr" data-fr="avatar" data-v="" aria-label="Remove picture">×</button>` : ""}</div>
+          <div class="frMe"><button class="frBig" data-act="frOpen" data-sec="photo" aria-label="Your picture">${avatar(me)}</button>
           <div class="frPresets"><button class="frUp" data-act="fr" data-fr="photo" aria-label="Upload photo" title="Upload photo"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>${PRESETS.map((p, i) => `<button class="${myAv === "p:" + i ? "on" : ""}" data-act="fr" data-fr="avatar" data-v="p:${i}" aria-label="Avatar ${i + 1}"><span class="fbAv" style="background:${p[1]}">${p[0]}</span></button>`).join("")}</div></div>
           <h3 style="margin-top:22px">Username</h3><p>How friends find you. Letters, numbers, dots and underscores.</p>
           <form class="frForm" data-form="name"><input id="frName" value="${esc(myName)}" placeholder="pick a username" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary" type="submit">${myName ? "Save" : "Set"}</button></form>${note}</div>`,
@@ -3439,7 +3441,7 @@ const Friends = (() => {
     const k = a.dataset.fr, id = a.dataset.id, t = id && tasks.find(x => x.id === id);
     if (k === "invite") return invite();
     if (k === "photo"){ if (!myName){ msg = "Pick a username first."; return openSettings(); } const f = document.createElement("input"); f.type = "file"; f.accept = "image/*"; f.onchange = () => f.files[0] && upload(f.files[0]); return f.click(); }
-    if (k === "avatar") return saveAvatar(a.dataset.v);
+    if (k === "avatar"){ if (a.dataset.back){ setAnim = "slideBack"; sec = "profile"; } return saveAvatar(a.dataset.v); }
     if (k === "accept"){ await sb().from("friendships").update({status: "accepted"}).match(pair(a.dataset.u)); await load(); return openSettings(); }
     if (k === "unfriend"){ await sb().from("friendships").delete().match(pair(a.dataset.u)); await load(); return openSettings(); }
     if (k === "pick"){ boardId = id; notesOpen = false; tasks = notes = reacts = members = []; draw(); return loadBoard(); }
@@ -3850,6 +3852,7 @@ document.addEventListener("click", e => {
     case "fr": Friends.act(a); break;
     case "frOpen": setAnim = "slideIn"; Friends.openSettings(a.dataset.sec); break;
     case "frBack": setAnim = "slideBack"; Friends.openSettings(null); break;
+    case "frBackProfile": setAnim = "slideBack"; Friends.openSettings("profile"); break;
     case "tdTab": a.parentElement.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === a)); break;
     case "tourDemo": endTour(); startDemo(); break;
     case "endDemo": endDemo(); break;
