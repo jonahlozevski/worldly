@@ -801,7 +801,10 @@ body.modalOpen{overflow:hidden}
   .fbHead{flex-wrap:wrap;row-gap:10px;margin-bottom:8px}
   .fbHead{flex-wrap:wrap;column-gap:8px}.fbHead .fbChatBtn{padding:9px 12px}
   .fbHead>.spacer{min-width:0}
-  html.dimRoot{background:color-mix(in srgb, var(--bg) 72%, rgb(var(--inkRGB)))} /* what shows through the keyboard's toolbar: the same dim as the backdrop */
+  html.dimRoot,html.dimRoot body{background:color-mix(in srgb, var(--bg) 72%, rgb(var(--inkRGB)))}
+  /* one oversized dim layer that can't be outrun when iPhone shifts the screen for the keyboard */
+  html.dimRoot #fbChat{background:transparent}
+  html.dimRoot #fbChat::before{content:"";position:fixed;left:0;right:0;top:-100vh;height:300vh;background:rgba(var(--inkRGB),.28);z-index:-1;pointer-events:none}
   .fbHead .fbName{flex:1 1 100%;max-width:100%;width:auto!important;text-overflow:ellipsis;font-size:24px}
 }
 .fbReacts{position:absolute;left:20px;bottom:14px;display:flex;gap:4px;z-index:2}
