@@ -744,6 +744,8 @@ body.modalOpen{overflow:hidden}
 .wkBusy{font-size:14px;color:var(--muted);animation:pulse 1.4s infinite}
 .wkErr{color:var(--late);font-size:13px;margin:10px 0 0}
 @media (max-width:760px){ .wkGrid{display:none} .wkDays{display:flex} }
+.invFrom{display:flex;align-items:center;gap:10px}.invFrom>.fbAv{width:30px;height:30px;font-size:13px;overflow:hidden}
+.tdFriends{padding:16px 18px 18px;border-radius:16px;background:var(--soft);text-align:left}
 .invPreview{margin-top:18px;padding:16px 18px 18px;border-radius:16px;background:var(--soft)}
 .invHead{display:flex;align-items:center;gap:10px;min-width:0}.invName{font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .invMembers{display:flex;flex:0 0 auto}.invMembers .fbAv{width:24px;height:24px;margin-left:-6px;box-shadow:0 0 0 2px var(--soft);overflow:hidden}.invMembers .fbAv:first-child{margin-left:0}.invMembers .fbAv svg,.invMembers .fbAv img{width:100%;height:100%;border-radius:50%}
@@ -2718,7 +2720,7 @@ const Inbox = (() => {
     const people = (d.memberCount || ms.length) === 1 ? "Just them so far" : `${d.memberCount || ms.length} people`;
     return `<article class="wk mailCard" data-id="${esc(it.id)}">
       <header class="wkHead"><div><h3>Board invite</h3><div class="wkMeta"><span>From ${esc(d.from || "a friend")}</span></div></div><span class="srcTag mine">From a Friend</span></header>
-      <p class="wkNote"><b>${esc(d.from || "A friend")}</b> invited you to join <b>${esc(d.board || "their board")}</b>. Everyone on it can add and check off tasks.</p>
+      <p class="wkNote invFrom">${Friends.face(d.fromId || "x", d.fromAv, d.from)}<span><b>${esc(d.from || "A friend")}</b> invited you to join <b>${esc(d.board || "their board")}</b>. Everyone on it can add and check off tasks.</span></p>
       <div class="invPreview"><div class="invHead"><b class="invName">${esc(d.board || "Board")}</b>
           <span class="invMembers">${ms.map(m => Friends.face(m.id, m.av, m.name)).join("")}${more > 0 ? `<span class="fbAv more">+${more}</span>` : ""}</span><span class="invCount">${people}</span></div>
         ${ts.length ? `<div class="invNotes">${ts.map((t, i) => `<div class="invNote c-${COLORS.includes(t.color) ? t.color : "green"}" style="--r:${[-2, 1.5, -1][i]}deg"><span>${esc(t.title || "Untitled")}</span></div>`).join("")}</div>
@@ -3291,7 +3293,9 @@ const RI = e => REACT_SVG[e] ? `<svg class="rIcon" viewBox="0 0 28 28" aria-labe
 const Friends = (() => {
   let me = null, myName = "", names = {}, friends = [], requests = [], boards = [], loaded = false;
   let boardId = null, tasks = [], notes = [], reacts = [], members = [], invited = [], notesOpen = false, chan = null, reloadT = null, openTask = null, msg = "";
-  const sb = () => Sync.client();
+  // in the demo nothing reaches the server: every call quietly does nothing, and changes stay on screen only
+  const fake = new Proxy(function(){}, {get: (_, k) => k === "then" ? (f => f({data: null, error: null})) : fake, apply: () => fake});
+  const sb = () => DEMO ? fake : Sync.client();
   const nameOf = u => u === me ? "You" : names[u] || "Someone";
   const initial = u => (u === me ? (myName || "Y") : names[u] || "?").slice(0, 1).toUpperCase();
   const hue = u => [...String(u)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
@@ -3405,8 +3409,31 @@ const Friends = (() => {
     const {data} = await sb().from("usernames").select("user_id,username,avatar").in("user_id", ids);
     (data || []).forEach(r => { names[r.user_id] = r.username; avs[r.user_id] = r.avatar || ""; }); ids.forEach(i => { if (!(i in names)) names[i] = "Someone"; });
   }
+  // a filled-out board for the demo
+  function demo(){
+    const P = ["maya.r", "sam_k", "nora.w", "eli_m"], ids = P.map((_, i) => "demo-f" + i), ago = m => new Date(Date.now() - m * 6e4).toISOString();
+    me = "demo-me"; myName = "you"; myAv = "p:2"; names = Object.fromEntries(P.map((n, i) => [ids[i], n])); avs = Object.fromEntries(ids.map((u, i) => [u, "p:" + [6, 4, 7, 1][i]]));
+    friends = ids; requests = []; invited = [];
+    boards = [{id: "demo-b1", name: "Friendsgiving Potluck", created_by: ids[0]}, {id: "demo-b2", name: "Bio 201 Study Group", created_by: me}];
+    members = [ids[0], me, ids[1], ids[2], ids[3]]; boardId = "demo-b1";
+    const T = (id, by, title, color, extra = {}) => ({id, board_id: "demo-b1", created_by: by, updated_by: by, created_at: ago(3000 - id.length), data: {title, color, subtasks: [], notes: "", done: false, ...extra}});
+    tasks = [T("dt1", ids[0], "Book the big table at Maya's", "red", {subtasks: [{text: "Ask about chairs", done: true}, {text: "Borrow folding table", done: false}]}),
+      T("dt2", me, "Bring mashed potatoes", "yellow", {subtasks: [{text: "Buy 5 lb potatoes", done: false}, {text: "Butter + cream", done: false}]}),
+      T("dt3", ids[1], "Pumpkin pie (x2)", "yellow"), T("dt4", ids[2], "Make a playlist", "green", {notes: "Cozy stuff, nothing too loud"}),
+      T("dt5", ids[3], "Who's bringing drinks?", "blue"), T("dt6", ids[0], "Send the address to everyone", "green", {done: true})];
+    notes = [[ids[0], "Ok so Thursday at 5 at my place 🦃", 300], [ids[1], "I'll do two pies, one pumpkin one apple", 240], [me, "Potatoes are on me", 200],
+      [ids[0], "[done] Send the address to everyone", 120], [ids[2], "Making a playlist, send me songs", 45]].map(([u, text, m], i) => ({id: "dn" + i, board_id: "demo-b1", user_id: u, text, created_at: ago(m)}));
+    reacts = [["dt2", ids[0], "❤️"], ["dt2", ids[1], "😍"], ["dt3", me, "👍"], ["dt3", ids[2], "😍"], ["dt5", ids[3], "❓"], ["dn0", me, "👍"], ["dn2", ids[0], "❤️"]]
+      .map(([target_id, user_id, emoji]) => ({board_id: "demo-b1", target_id, user_id, emoji}));
+    demoSets = {"demo-b1": {tasks, notes, reacts, members}, "demo-b2": {members: [me, ids[1], ids[3]], reacts: [], notes: [[ids[3], "Quiz is on chapter 6 and 7", 90]].map(([u, text, m]) => ({id: "dn9", board_id: "demo-b2", user_id: u, text, created_at: ago(m)})),
+      tasks: [["Make flashcards for ch. 6", "yellow", me], ["Finish lab report", "red", ids[1]], ["Review practice quiz", "green", ids[3]]].map(([title, color, by], i) => ({...T("ds" + i, by, title, color), board_id: "demo-b2"}))}};
+    loaded = true;
+  }
+  let demoSets = null;
   async function load(){
-    if (!Sync.signedIn() || DEMO){ loaded = false; return; }
+    if (DEMO){ if (me !== "demo-me") demo(); return; }
+    if (me === "demo-me"){ me = null; names = {}; avs = {}; boardId = null; tasks = notes = reacts = members = invited = []; demoSets = null; }
+    if (!Sync.signedIn()){ loaded = false; return; }
     me = Sync.uid();
     const [{data: un}, {data: fr}, {data: bs}] = await Promise.all([
       sb().from("usernames").select("username,avatar").eq("user_id", me).maybeSingle(),
@@ -3560,6 +3587,7 @@ const Friends = (() => {
   const has = () => loaded && (friends.length > 0 || boards.length > 0);
   async function loadBoard(){
     if (!boardId) return;
+    if (DEMO){ const d = demoSets && demoSets[boardId]; if (d && d.tasks !== tasks){ ({tasks, notes, reacts, members} = d); invited = []; } if (data.settings.view === "friends") draw(); if (openTask && !$("#fbModal").hidden){ const t2 = tasks.find(x => x.id === openTask); t2 && drawTask(t2); } return; }
     const [t, n, r, m, i] = await Promise.all([
       sb().from("ftasks").select("*").eq("board_id", boardId).order("created_at"),
       sb().from("fnotes").select("*").eq("board_id", boardId).order("created_at"),
@@ -3645,6 +3673,8 @@ const Friends = (() => {
   function closeChat(){ notesOpen = false; const m = $("#fbChat"); if (m){ m.hidden = true; const y = +m.dataset.y || 0; delete m.dataset.y; if (document.body.style.position === "fixed"){ Object.assign(document.body.style, {position: "", top: "", left: "", right: ""}); scrollTo(0, y); } document.documentElement.classList.remove("dimRoot"); } if (!editingId) document.body.classList.remove("modalOpen"); draw(); }
   async function addTask(title, openIt){
     title = title.trim(); if (!title || !boardId) return;
+    if (DEMO){ const row = {id: "dx" + uid(), board_id: boardId, created_by: me, updated_by: me, created_at: new Date().toISOString(), data: {title, color: "green", subtasks: [], notes: "", done: false}};
+      tasks.push(row); draw(); if (openIt){ openTaskSheet(row.id); setTimeout(() => $("#fbSubAdd")?.focus(), 60); } return; }
     const {data: row, error} = await sb().from("ftasks").insert({board_id: boardId, data: {title, color: "green", subtasks: [], notes: "", done: false}}).select().single();
     if (error) return toast("Couldn't add it. Try again.");
     await loadBoard(); if (openIt && row){ openTaskSheet(row.id); setTimeout(() => $("#fbSubAdd")?.focus(), 60); }
@@ -3697,6 +3727,7 @@ const Friends = (() => {
 
   async function act(a){
     const k = a.dataset.fr, id = a.dataset.id, t = id && tasks.find(x => x.id === id);
+    if (DEMO && ["invite", "photo", "avatar", "accept", "unfriend", "new", "newGo", "addMember", "uninvite", "kick", "leave", "chatAttach", "picAdd", "picDel", "delete", "rename"].includes(k)){ $("#confirm").hidden = true; return toast("Not available in the demo"); }
     if (k === "invite") return invite();
     if (k === "avView") return avView();
     if (k === "avViewClose"){ const m = $("#avView"); if (m) m.remove(); return; }
@@ -3750,6 +3781,7 @@ const Friends = (() => {
       if (k === "noteReact"){ if (!notes.some(x => x.id === id) && !t) return; const cur = (reacts.find(x => x.target_id === id && x.user_id === me) || {}).emoji;
         return ask2("React", `<div class="fbReactPick">${REACTS.map(e => `<button class="${cur === e ? "on" : ""}" data-act="fr" data-fr="react" data-id="${id}" data-e="${e}">${RI(e)}</button>`).join("")}</div>`, true); }
       const e = a.dataset.e, cur2 = reacts.find(x => x.target_id === id && x.user_id === me);
+      if (DEMO){ reacts.splice(0, reacts.length, ...reacts.filter(x => x !== cur2)); if (!cur2 || cur2.emoji !== e) reacts.push({board_id: boardId, target_id: id, user_id: me, emoji: e}); if (!$("#confirm").hidden) $("#confirm").hidden = true; return loadBoard(); }
       if (cur2 && cur2.emoji === e) await sb().from("freactions").delete().match({target_id: id, user_id: me});
       else await sb().from("freactions").upsert({board_id: boardId, target_id: id, user_id: me, emoji: e}, {onConflict: "target_id,user_id"});
       if (!$("#confirm").hidden) $("#confirm").hidden = true;
@@ -3777,6 +3809,7 @@ const Friends = (() => {
     if (f.dataset.form === "newBoard") return act({dataset: {fr: "newGo"}});
     if (f.dataset.form === "add") return addFriend($("#frAdd").value);
     if (f.dataset.form === "note"){ const i = $("#fbNoteIn"), v = i.value.trim(); if (!v) return; i.value = "";
+      if (DEMO){ notes.push({id: "dx" + uid(), board_id: boardId, user_id: me, text: v.slice(0, 500), created_at: new Date().toISOString()}); stickEnd = true; return drawChat(); }
       stickEnd = true; const {error} = await sb().from("fnotes").insert({board_id: boardId, text: v.slice(0, 500)}); stickEnd = true; if (error) toast("Couldn't send the note."); else loadBoard(); }
   });
   $("#friendsModal").addEventListener("pointerdown", e => { if (e.target.id === "friendsModal"){ swallowUntil = Date.now() + 500; closeSettings(); } });
@@ -3787,13 +3820,14 @@ const Friends = (() => {
   document.addEventListener("change", async e => {
     if (e.target.id !== "fbName") return;
     const b = boards.find(x => x.id === boardId), v = e.target.value.trim().slice(0, 40); if (!b) return;
-    if (!v || v === b.name){ e.target.value = b.name; return; }
+    if (!v || v === b.name || DEMO){ e.target.value = b.name; if (DEMO && v !== b.name) toast("Not available in the demo"); return; }
     const {error} = await sb().from("fboards").update({name: v}).eq("id", b.id); if (error) return toast("Couldn't rename the board.");
     b.name = v; await sb().from("fnotes").insert({board_id: b.id, text: "[rename] " + v}); await load(); loadBoard();
   });
   $("#fbModal").addEventListener("pointerdown", e => { if (e.target.id === "fbModal"){ swallowUntil = Date.now() + 500; closeTask(); } });
   // join or decline a board invite from the Inbox; joining opens the board
   async function answer(bid, yes){
+    if (DEMO) return toast(yes ? "Joining isn't available in the demo" : "Invite declined");
     const {data: ok, error} = await sb().rpc("answer_board_invite", {bid, yes});
     if (!yes) return toast("Invite declined");
     if (error || !ok) return toast("That invite isn't valid any more");
@@ -3854,6 +3888,9 @@ function demoInbox(){
       days: {[days3[0]]: [{id: "d-oil"}, {id: "d-sam"}], [days3[1]]: [{id: "d-groc"}], [days3[2]]: [{id: "d-q4"}]}}},
     {id: "demo-week", kind: "week", status: "new", data: {dates: wk, note: "Work first while you're fresh, art at the end of the week, and Sunday off.", priority: {}, question: null,
       days: {[wk[0]]: [{id: "d-q4"}], [wk[1]]: [{id: "d-slides"}, {id: "d-mom"}], [wk[2]]: [{id: "d-sketch"}], [wk[3]]: [{id: "d-shop"}], [wk[4]]: [{suggest: "Plan next week's meals"}], [wk[5]]: [], [wk[6]]: []}}},
+    {id: "demo-invite", kind: "boardinvite", status: "new", data: {boardId: "demo-ski", board: "Ski Weekend", from: "maya.r", fromId: "demo-f0", fromAv: "p:6", memberCount: 3,
+      members: [{id: "demo-f0", name: "maya.r", av: "p:6"}, {id: "demo-f1", name: "sam_k", av: "p:4"}, {id: "demo-f2", name: "nora.w", av: "p:7"}], taskCount: 4,
+      tasks: [{title: "Book the cabin", color: "red"}, {title: "Rent skis & boots", color: "yellow"}, {title: "Grocery run for the weekend", color: "green"}]}},
     {id: "demo-repeat", kind: "repeat", status: "new", data: {taskId: "", title: "Haircut", workspace: "home", color: "green", cat: "", n: 6, unit: "week", last: dIso(-40), due: dIso(2), mode: "due"}}
   ];
 }
@@ -3870,7 +3907,7 @@ function startDemo(){
   realSettings = JSON.parse(JSON.stringify(data.settings));
   DEMO = true;
   data = normalizeData({...data, tasks: demoTasks(), log: demoLog(), settings: {...data.settings, board: "all", view: "board"}});
-  Memory.reset(); Memory.load(); Inbox.load();
+  Memory.reset(); Memory.load(); Inbox.load(); Friends.load();
   $("#demoBar").hidden = false; document.body.classList.add("demoOn");
   render(); toast("Demo loaded. Nothing here is saved.");
 }
@@ -3879,7 +3916,8 @@ function endDemo(){
   if (editingId) closeEditor(); if (Inbox.isOpen()) Inbox.close(); closeChat();
   DEMO = false;
   load(); // your own data, as saved on this device
-  Memory.reset(); Memory.load(); Inbox.load();
+  Memory.reset(); Memory.load(); Inbox.load(); Friends.load();
+  if (data.settings.view === "friends" && !Friends.has()) data.settings.view = "board";
   $("#demoBar").hidden = true; document.body.classList.remove("demoOn");
   render(); save(); toast("Back to your own tasks");
 }
@@ -3898,6 +3936,7 @@ const TOUR = [
   {t: "Weekly schedule", ai: true, b: "Every Sunday afternoon your week is planned for you and waits in the Inbox. Accept it, refine it, or ask the assistant to plan any number of days.", demo: "week"},
   {t: "Repeating tasks", ai: true, b: "Give a task a Repeat (under its due date) and it comes back on your board a week before it's due again. Archived ones wait as dotted cards at the end of your board. The assistant also spots things you do regularly, like an oil change, and suggests them in your Inbox.", demo: "repeat"},
   {t: "Notifications", b: "Pick what reaches you: a daily summary, your weekly schedule, overdue nudges, check-ins when something keeps slipping, and recurring task suggestions. Quiet hours and Snooze keep it calm.", demo: "notifs"},
+  {t: "Friend boards", b: "Plan things with friends, like a trip or a class. Invite friends to a board and it lands in their Inbox. Everyone on it can add tasks, check them off, react and chat. Friend boards are online only, so they need an internet connection.", demo: "friends"},
   {t: "You're all set", b: "Turn on Notifications for your weekly schedule and reminders. Replay this tour anytime in Settings.", demo: "done"}
 ];
 const tourIso = n => { const d = new Date(); d.setDate(d.getDate() + n); return isoDate(d); };
@@ -3928,6 +3967,8 @@ const TOUR_DEMOS = {
     <div class="slot ghostSlot"><article class="card ghost"><div class="flip"><div class="face front"><div class="cardTop"><span class="boardTag">${BOARD_ICONS.home}</span><span class="ghostWhen">${RPT_SVG}Back in 6 weeks</span></div><h3 class="title">Dentist checkup</h3></div></div></article></div></div>`,
   notifs: () => `<div class="tdNotifs">${[["digest", "Daily summary", "9:00 AM"], ["weekly", "Weekly schedule", "Sun 3:00 PM"], ["overdue", "Overdue nudges", "On"], ["checkins", "Check-ins", "On"], ["repeat", "Recurring suggestions", "When due"], ["quiet", "Quiet hours", "10 PM – 8 AM"]]
     .map(([k, l, v]) => `<div class="tdNRow"><span class="menuIcon">${NI[k]}</span><span>${l}</span><em>${v}</em></div>`).join("")}</div>`,
+  friends: () => `<div class="tdFriends"><div class="invHead"><b class="invName">Friendsgiving Potluck</b><span class="invMembers">${["demo-f0", "demo-f1", "demo-f2"].map((u, i) => Friends.face(u, "p:" + [6, 4, 7][i], ["maya.r", "sam_k", "nora.w"][i])).join("")}</span><span class="invCount">Online only</span></div>
+    <div class="invNotes">${[["red", "Book the big table", -2], ["yellow", "Bring mashed potatoes", 1.5], ["blue", "Who's bringing drinks?", -1]].map(([c, t, r]) => `<div class="invNote c-${c}" style="--r:${r}deg"><span>${t}</span></div>`).join("")}</div></div>`,
   done: () => `<div class="tdDone">${["red", "yellow", "green", "blue"].map((c, i) => `<span class="tdMini c-${c}" style="--r:${[-4, 3, -2, 4][i]}deg"><i></i></span>`).join("")}</div>`
 };
 let tourStep = -1, tourTimer = null;

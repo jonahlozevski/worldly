@@ -100,7 +100,10 @@ App feels choppy. Suspects: modal backdrop-filter blur, full board re-render on 
 Settings → Guided tour (own page): replay the tour, or "Try the demo". Demo (`DEMO` flag) swaps in sample tasks, chat,
 Inbox items (demoInbox) and an AI profile (demoProfile). While on, nothing is saved to localStorage or synced, the AI
 and schedule requests are blocked, and Inbox writes go nowhere. "Back to my stuff" reloads the real data from this device.
-Tour steps include Repeating tasks and Notifications.
+Tour steps include Repeating tasks, Notifications and Friend boards (online only).
+Demo friend boards: Friends.demo() fills two boards (Friendsgiving Potluck, Bio 201 Study Group) with members, tasks, reactions
+and chat; nothing reaches the server (sb() is a no-op in DEMO), notes/reactions/new tasks stay on screen; membership changes say
+"Not available in the demo". demoInbox also has a board invite.
 
 ## Board check-ins
 `notify` → boardCheckins: a board with 3+ open tasks older than 3 weeks and nothing finished on it in 4 weeks gets a chat
