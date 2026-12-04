@@ -856,7 +856,7 @@ body.modalOpen{overflow:hidden}
 #fbChatSheet .frForm{flex:0 0 auto;padding-top:12px;border-top:1px solid var(--line);margin:0 -28px;padding:12px 28px 0}
 #fbChatSheet .frForm input{background:var(--soft)}
 .fbChatSub{margin:2px 0 0;font-size:13px;color:var(--muted)}
-@media (max-width:760px){ #fbChat{padding:12px;bottom:auto;height:100dvh;place-items:end center;overscroll-behavior:contain;touch-action:none}
+@media (max-width:760px){ #fbChat{padding:12px;place-items:center;overscroll-behavior:contain;touch-action:none}
   #fbChatSheet{height:min(560px, 100%);max-height:100%;touch-action:auto} }.fbNoteBar .fbChatIcon svg{stroke:none}
 .fbAddMem{width:26px;height:26px;border-radius:50%;background:var(--soft);display:grid;place-items:center;margin-left:-4px}.fbAddMem svg{width:14px;height:14px;stroke:var(--ink2);stroke-width:2.4;fill:none;stroke-linecap:round}.fbAddMem:hover{background:var(--soft2)}
 .fbFind{width:100%;border:0;outline:0;background:var(--soft);border-radius:11px;padding:10px 12px;font:inherit;font-size:15px;margin:4px 0 8px}
@@ -3495,11 +3495,11 @@ const Friends = (() => {
     if (atEnd){ const end = () => l.scrollTop = l.scrollHeight; end(); requestAnimationFrame(end); l.querySelectorAll("img").forEach(im => im.addEventListener("load", end, {once: true})); } else l.scrollTop = prev;
     Pics.fill(sh); m.hidden = false; document.body.classList.add("modalOpen"); markSeen(); fitFbChat();
   }
-  function fitFbChat(){
+  function fitFbChat(){ // phones: keep the window centered in the part of the screen above the keyboard; the dimmed backdrop still covers everything
     const m = $("#fbChat"), vv = window.visualViewport; if (!m) return;
-    if (!vv || m.hidden || innerWidth > 760){ m.style.top = m.style.height = ""; m.style.bottom = ""; return; }
+    if (!vv || m.hidden || innerWidth > 760){ m.style.paddingTop = m.style.paddingBottom = ""; return; }
     const l = $(".fbNoteList", m), atEnd = l && l.scrollHeight - l.scrollTop - l.clientHeight < 40;
-    m.style.top = vv.offsetTop + "px"; m.style.height = vv.height + "px"; m.style.bottom = "auto";
+    m.style.paddingTop = (vv.offsetTop + 12) + "px"; m.style.paddingBottom = Math.max(12, innerHeight - vv.offsetTop - vv.height + 12) + "px";
     if (atEnd) l.scrollTop = l.scrollHeight;
   }
   if (window.visualViewport){ visualViewport.addEventListener("resize", fitFbChat); visualViewport.addEventListener("scroll", fitFbChat); }
@@ -3569,7 +3569,7 @@ const Friends = (() => {
     if (k === "unfriend"){ await sb().from("friendships").delete().match(pair(a.dataset.u)); await load(); return openSettings(); }
     if (k === "pick"){ boardId = id; notesOpen = false; tasks = notes = reacts = members = []; draw(); return loadBoard(); }
     if (k === "new"){ $("#confirmSheet").classList.remove("small");
-      $("#confirmSheet").innerHTML = `<h2>New board</h2><p>Plan something with friends, like a class, a trip or a project.</p><form class="frForm" data-form="newBoard" style="margin-top:14px"><input id="fbNewName" placeholder="e.g. MEJO 101, Gatlinburg Trip" maxlength="40" autocomplete="off"></form><div class="edFoot"><button class="btn" data-act="confirmNo">Cancel</button><button class="btn primary" data-act="fr" data-fr="newGo">Create</button></div>`;
+      $("#confirmSheet").innerHTML = `<h2><span class="confirmIcon">${FRIENDS_SVG}</span>New board</h2><p>Plan something with friends, like a class, a trip or a project.</p><form class="frForm" data-form="newBoard" style="margin-top:14px"><input id="fbNewName" placeholder="e.g. Gatlinburg Trip, Friendsgiving Potluck" maxlength="40" autocomplete="off"></form><div class="edFoot"><button class="btn" data-act="confirmNo">Cancel</button><button class="btn primary" data-act="fr" data-fr="newGo">Create</button></div>`;
       askFn = null; $("#confirm").hidden = false; setTimeout(() => $("#fbNewName").focus(), 40); return; }
     if (k === "newGo"){ const name = ($("#fbNewName") || {}).value || ""; if (!name.trim()) return $("#fbNewName").focus(); $("#confirm").hidden = true;
       const {data: b, error} = await sb().from("fboards").insert({name: name.trim().slice(0, 40)}).select().single(); if (error) return toast("Couldn't make the board.");
