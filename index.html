@@ -807,14 +807,15 @@ body.modalOpen{overflow:hidden}
 .frMe{display:flex;align-items:center;gap:12px;margin:6px 0 4px}.frMeSide{display:flex;flex-direction:column;gap:10px;min-width:0}
 #friendsSheet .btn:not(.primary){background:var(--soft)} /* same filled buttons as the other settings pages */
 #friendsSheet .frForm + .notifMsg{margin-top:10px!important}
-.frPending{background:var(--soft);border-radius:999px;padding:4px 10px}.frBig>.fbAv{width:64px;height:64px;font-size:26px}
+.frPending{background:var(--soft);border-radius:999px;padding:4px 10px}.frBig>.fbAv{width:44px;height:44px;font-size:19px}
 .frMeBtns{display:flex;gap:8px;flex-wrap:wrap}
-.frPresets{display:grid;grid-template-columns:repeat(9,32px);gap:7px}
+.frPresets{display:grid;grid-template-columns:repeat(9,44px);gap:8px}
 .frBig{position:relative;flex:0 0 auto}.frRm{position:absolute;top:-2px;right:-2px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--onInk);font-size:15px;line-height:1;display:grid;place-items:center;box-shadow:0 0 0 2px var(--panel,#fff)}
 .frUp{background:var(--soft)!important}.frUp svg{width:16px;height:16px;stroke:var(--ink2);stroke-width:2.4;fill:none;stroke-linecap:round;margin:auto}
-.frPresets button{aspect-ratio:1;border-radius:50%;padding:0;display:grid}.frPresets button .fbAv{width:100%;height:100%;font-size:16px}
+.frPresets button{aspect-ratio:1;border-radius:50%;padding:0;display:grid}.frPresets button .fbAv{width:100%;height:100%;font-size:21px}
 .frPresets button.on{box-shadow:0 0 0 2.5px var(--ink)}
-@media (max-width:560px){ .frPresets{grid-template-columns:repeat(5,32px)} }
+@media (max-width:640px){ .frPresets{grid-template-columns:repeat(5,44px)} .frMe{align-items:flex-start} }
+.frRow .fbAv{width:44px;height:44px;font-size:19px}.frRow{gap:12px}.frUp svg{width:20px;height:20px}
 .fbAv img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}.frForm input{flex:1;min-width:0;border:0;outline:0;background:var(--soft);border-radius:11px;padding:10px 12px;font:inherit;font-size:15px}
 .fbNotes .frForm input{background:var(--panel)}
 .frRow{display:flex;align-items:center;gap:10px;padding:8px 0}.frRow .frName{font-size:15px;font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
