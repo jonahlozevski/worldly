@@ -635,6 +635,8 @@ body.modalOpen{overflow:hidden}
 .setLine.stack{flex-direction:column;align-items:stretch;gap:8px}
 .optRow{background:var(--soft);border-radius:12px;padding:4px}
 .tRow{display:grid;gap:4px}
+.optRow.fitRow{grid-template-columns:auto auto auto!important}.fitRow .tChip{white-space:nowrap;padding-left:16px;padding-right:16px}
+@media (max-width:560px){ .optRow.fitRow{grid-template-columns:1fr!important} }
 .tHours{grid-template-columns:repeat(6,1fr)}.tMins{grid-template-columns:repeat(4,1fr)}.tAmpm{grid-template-columns:1fr 1fr}
 .tChip{height:36px;border-radius:10px;font-size:14px;font-weight:600;color:var(--ink2);transition:background-color .15s,color .15s}
 .tChip:hover{background:var(--panel)}
@@ -1603,7 +1605,7 @@ function card(t){
           ${planTag(t)}
           ${t.repeat ? `<span class="rptTag" title="${esc(rptText(t.repeat))}">${RPT_SVG}</span>` : ""}
           <span class="spacer"></span>
-          ${isDone ? `<button class="archiveBtn" data-act="archive" title="Move to archive">Arch<span class="archEnd">ive</span></button>` : ""}
+          ${isDone ? `<button class="archiveBtn" data-act="archive" title="Move to archive" aria-label="Move to archive">Arch<span class="archEnd">ive</span></button>` : ""}
           <button class="check" data-act="done" title="${isDone ? "Mark not done" : "Mark done"}" aria-label="${isDone ? "Mark not done" : "Mark done"}">${CHECK_SVG}</button>
         </div>
         <h3 class="title">${esc(t.title)}</h3>
@@ -2713,7 +2715,7 @@ async function openNotifs(msg = "", section){
       ${timeRow("From", "quiet.start", !n.quiet.on)}${timeRow("Until", "quiet.end", !n.quiet.on)}`,
     snooze: `<div class="setLine stack"><div><h3>Snooze everything</h3><p>${n.snoozeUntil > Date.now() ? `Snoozed until ${new Date(n.snoozeUntil).toLocaleDateString([], {weekday: "long", month: "short", day: "numeric"})}, ${new Date(n.snoozeUntil).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})}.` : "Pause all notifications for a while, like on vacation."}</p></div>
       <div class="tRow optRow" style="grid-template-columns:repeat(4,1fr)">${[[0, "Off"], [1, "1 day"], [3, "3 days"], [7, "1 week"]].map(([d, l]) => `<button class="tChip ${(n.snoozeUntil > Date.now() ? d === n.snoozeDays : !d) ? "on" : ""}" data-act="snooze" data-days="${d}">${l}</button>`).join("")}</div></div>`,
-    repeat: `<div class="setLine stack"><div><h3>Recurring task suggestions</h3><p>The assistant notices things you do regularly, like an oil change, and asks in your Inbox whether to put the next one on your board.</p></div>${pickRow("repeatSuggest", [["due", "When due"], ["done", "After I finish"], ["off", "Off"]])}</div>`,
+    repeat: `<div class="setLine stack"><div><h3>Recurring task suggestions</h3><p>The assistant notices things you do regularly, like an oil change, and asks in your Inbox whether to put the next one on your board.</p></div>${pickRow("repeatSuggest", [["due", "When it's due again"], ["done", "Right after I finish it"], ["off", "Off"]]).replace('class="tRow optRow"', 'class="tRow optRow fitRow"')}</div>`,
     checkins: `<div class="setLine"><div><h3>Check-ins</h3><p>A nudge from the assistant when a kind of task keeps slipping.</p></div>${sw("checkins", n.checkins)}</div>`,
     test: (sub ? '<div class="setLine"><div><h3>Test</h3><p>Send a notification to your devices now.</p></div><button class="btn" data-act="pushTest">Send</button></div>' : "")
       + (sub && Sync.email() === "jonah.lozevski@gmail.com" ? `<div class="setLine stack"><div><h3>Try each kind</h3><p>Temporary, only on your account.</p></div><div class="setBtns" style="flex-wrap:wrap;justify-content:flex-start"><button class="btn" data-act="pushKind" data-kind="digest">Summary</button><button class="btn" data-act="pushKind" data-kind="weekly">Weekly</button><button class="btn" data-act="pushKind" data-kind="checkin">Check-in</button><button class="btn" data-act="pushKind" data-kind="overdue">Overdue</button><button class="btn" data-act="pushKind" data-kind="repeat">Recurring</button></div></div>` : "")
