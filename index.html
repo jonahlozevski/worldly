@@ -415,6 +415,7 @@ body.modalOpen{overflow:hidden}
 .seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .x{margin-left:auto;width:36px;height:36px;border-radius:50%;font-size:22px;line-height:1;color:var(--ink2);background:rgba(var(--hiRGB),.5)}
 .x:hover{background:var(--panel)}
+.edTop .x{flex-shrink:0}
 .x svg{width:16px;height:16px}
 .x.on{background:var(--ink);color:var(--onInk)}
 .sheet{position:relative}
@@ -2695,10 +2696,10 @@ async function openNotifs(msg = "", section){
       ${timeRow("From", "quiet.start", !n.quiet.on)}${timeRow("Until", "quiet.end", !n.quiet.on)}`,
     snooze: `<div class="setLine stack"><div><h3>Snooze everything</h3><p>${n.snoozeUntil > Date.now() ? `Snoozed until ${new Date(n.snoozeUntil).toLocaleDateString([], {weekday: "long", month: "short", day: "numeric"})}, ${new Date(n.snoozeUntil).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})}.` : "Pause all notifications for a while, like on vacation."}</p></div>
       <div class="tRow optRow" style="grid-template-columns:repeat(4,1fr)">${[[0, "Off"], [1, "1 day"], [3, "3 days"], [7, "1 week"]].map(([d, l]) => `<button class="tChip ${(n.snoozeUntil > Date.now() ? d === n.snoozeDays : !d) ? "on" : ""}" data-act="snooze" data-days="${d}">${l}</button>`).join("")}</div></div>`,
-    repeat: `<div class="setLine stack"><div><h3>Recurring task suggestions</h3><p>The assistant notices things you do regularly, like an oil change, and asks in your Inbox whether to put the next one on your board.</p></div>${pickRow("repeatSuggest", [["due", "When it's due again"], ["done", "Right after I finish it"], ["off", "Off"]])}</div>`,
+    repeat: `<div class="setLine stack"><div><h3>Recurring task suggestions</h3><p>The assistant notices things you do regularly, like an oil change, and asks in your Inbox whether to put the next one on your board.</p></div>${pickRow("repeatSuggest", [["due", "When due"], ["done", "After I finish"], ["off", "Off"]])}</div>`,
     checkins: `<div class="setLine"><div><h3>Check-ins</h3><p>A nudge from the assistant when a kind of task keeps slipping.</p></div>${sw("checkins", n.checkins)}</div>`,
     test: (sub ? '<div class="setLine"><div><h3>Test</h3><p>Send a notification to your devices now.</p></div><button class="btn" data-act="pushTest">Send</button></div>' : "")
-      + (sub && Sync.email() === "jonah.lozevski@gmail.com" ? `<div class="setLine"><div><h3>Try each kind</h3><p>Temporary, only on your account.</p></div><div class="setBtns"><button class="btn" data-act="pushKind" data-kind="digest">Summary</button><button class="btn" data-act="pushKind" data-kind="weekly">Weekly</button><button class="btn" data-act="pushKind" data-kind="checkin">Check-in</button><button class="btn" data-act="pushKind" data-kind="overdue">Overdue</button><button class="btn" data-act="pushKind" data-kind="repeat">Recurring</button></div></div>` : "")
+      + (sub && Sync.email() === "jonah.lozevski@gmail.com" ? `<div class="setLine stack"><div><h3>Try each kind</h3><p>Temporary, only on your account.</p></div><div class="setBtns" style="flex-wrap:wrap;justify-content:flex-start"><button class="btn" data-act="pushKind" data-kind="digest">Summary</button><button class="btn" data-act="pushKind" data-kind="weekly">Weekly</button><button class="btn" data-act="pushKind" data-kind="checkin">Check-in</button><button class="btn" data-act="pushKind" data-kind="overdue">Overdue</button><button class="btn" data-act="pushKind" data-kind="repeat">Recurring</button></div></div>` : "")
   };
   const note = msg ? `<p class="notifMsg">${esc(msg)}</p>` : "";
   let head, body;
