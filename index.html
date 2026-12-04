@@ -3170,6 +3170,20 @@ function cleanActions(list){
   return (Array.isArray(list) ? list : []).filter(a => a && typeof a === "object").map(a => {
     const op = String(a.op || "");
     const rp = a.repeat === null ? null : normRepeat(a.repeat && {...a.repeat, lead: a.repeat.lead ?? a.lead});
+    if (op === "create" && a.fboard){ const b = Friends.aiBoard(String(a.fboard)); return b && a.title ? {op, fb: true, fboard: b.id, boardName: b.name, title: String(a.title).slice(0, 200), color: COLOR_OK.includes(a.color) ? a.color : "green"} : null; }
+    const ftk = !find(String(a.id || "")) && Friends.aiTask(String(a.id || ""));
+    if (ftk){ // a task on a friend board: only what you're allowed to do there
+      const d = ftk.data, who = {fb: true, id: ftk.id, boardName: ftk.boardName, name: d.title, was: d.done ? "grey" : (COLOR_OK.includes(d.color) ? d.color : "green")};
+      if (op === "delete") return ftk.canDelete ? {op, ...who} : null;
+      if (op === "subtasks"){ const add = (Array.isArray(a.add) ? a.add : []).map(String).filter(Boolean).slice(0, 12); return add.length ? {op, add, ...who} : null; }
+      if (op === "update"){ const f = {};
+        if (typeof a.title === "string" && a.title.trim() && a.title.trim() !== d.title) f.title = a.title.trim().slice(0, 200);
+        if (COLOR_OK.includes(a.color) && a.color !== d.color) f.color = a.color;
+        if (typeof a.notes === "string" && a.notes !== (d.notes || "")) f.notes = a.notes.slice(0, 4000);
+        if (["open", "done"].includes(a.status) && (a.status === "done") !== !!d.done) f.status = a.status;
+        return Object.keys(f).length ? {op, ...f, ...who} : null; }
+      return null;
+    }
     if (op === "create") return a.title ? {op, title: String(a.title).slice(0, 200), color: COLOR_OK.includes(a.color) ? a.color : "green", board: BOARDS.includes(a.board) ? a.board : (cur() === "all" ? shownBoards()[0] : cur()), due: /^(\d{4}-\d{2}-\d{2}|asap)$/.test(a.due || "") ? a.due : "", cat: CATS[a.cat] ? a.cat : "", ...(rp ? {repeat: rp} : {})} : null;
     const t = find(String(a.id || "")); if (!t) return null;
     const who = {name: t.title, was: t.status === "open" ? t.color : "grey"};
@@ -3196,6 +3210,10 @@ function describeAction(a){
   const name = nm ? `<b class="tref c-${nc}">${esc(nm)}</b>` : "";
   const due = d => d === "asap" ? "ASAP" : d ? fromIso(d).toLocaleDateString([], {month: "short", day: "numeric"}) : "no date";
   if (a.op === "delete") return `<span class="actOp del">Delete</span>${name}`;
+  const on = a.fb ? ` <span class="actMeta">on ${esc(a.boardName)}</span>` : "";
+  if (a.fb && a.op === "create") return `<span class="actOp add">Add</span><b class="tref c-${a.color}">${esc(a.title)}</b> <span class="actMeta">to ${esc(a.boardName)}</span>`;
+  if (a.fb && a.op === "delete") return `<span class="actOp del">Delete</span>${name}${on}`;
+  if (a.fb && a.op === "subtasks") return `<span class="actOp">Steps</span>${name} <span class="actMeta">+${a.add.length} on ${esc(a.boardName)}</span>`;
   if (a.op === "create") return `<span class="actOp add">Add</span><b class="tref c-${a.color}">${esc(a.title)}</b> <span class="actMeta">to ${esc(data.settings.names[a.board])}${a.due ? ", due " + due(a.due) : ""}${a.repeat ? ", " + rptText(a.repeat).toLowerCase() : ""}</span>`;
   if (a.op === "subtasks") return `<span class="actOp">Steps</span>${name} <span class="actMeta">+${a.add.length}</span>`;
   const bits = [];
@@ -3207,11 +3225,14 @@ function describeAction(a){
   if (a.status) bits.push(a.status === "done" ? "mark done" : a.status === "archived" ? "archive" : "reopen");
   if (a.cat) bits.push(`category → ${CATS[a.cat][0]}`);
   if (a.repeat !== undefined) bits.push(a.repeat ? `repeat ${rptText(a.repeat).toLowerCase()}` : "stop repeating");
-  return `<span class="actOp">Edit</span>${name} <span class="actMeta">${bits.join(", ")}</span>`;
+  return `<span class="actOp">Edit</span>${name} <span class="actMeta">${bits.join(", ")}${a.fb ? ` on ${esc(a.boardName)}` : ""}</span>`;
 }
 function applyActions(m){
-  const acts = cleanActions(m.actions); // re-check against the board as it is now
-  if (!acts.length){ m.applied = "none"; save(); renderChat(); return toast("Nothing left to change"); }
+  const all = cleanActions(m.actions); // re-check against the board as it is now
+  if (!all.length){ m.applied = "none"; save(); renderChat(); return toast("Nothing left to change"); }
+  const fbActs = all.filter(a => a.fb), acts = all.filter(a => !a.fb);
+  if (fbActs.length) Friends.applyAi(fbActs);
+  if (!acts.length){ m.applied = "yes"; save(); return renderChat(); }
   change(`Applied ${acts.length} change${acts.length > 1 ? "s" : ""}`, () => {
     acts.forEach(a => {
       if (a.op === "delete"){ data.tasks = data.tasks.filter(x => x.id !== a.id); return; }
@@ -3267,7 +3288,8 @@ async function sendChat(q){
   if (sched){ logEntry("user", q); const m = aiPending(); return buildSchedule(m, {schedule: sched, reply: "Putting your schedule together…"}); }
   logEntry("user", q);
   const ft = focusTask(), m = aiPending();
-  aiResult(m, await askAI({mode: "chat", task: ft ? taskInfo(ft) : null, ...chatContext()}), ft && ft.id);
+  const fboards = await Friends.aiContext(); // friend board tasks, only for chat requests (never group chat messages)
+  aiResult(m, await askAI({mode: "chat", task: ft ? taskInfo(ft) : null, ...chatContext(), fboards}), ft && ft.id);
 }
 $("#chatForm").addEventListener("submit", e => {
   e.preventDefault();
@@ -3826,6 +3848,40 @@ const Friends = (() => {
     b.name = v; await sb().from("fnotes").insert({board_id: b.id, text: "[rename] " + v}); await load(); loadBoard();
   });
   $("#fbModal").addEventListener("pointerdown", e => { if (e.target.id === "fbModal"){ swallowUntil = Date.now() + 500; closeTask(); } });
+  /* ---- the assistant and friend boards: it sees each board's tasks (never the group chat) and may only do what you can ---- */
+  let aiCache = {boards: {}, tasks: {}};
+  async function aiContext(){
+    aiCache = {boards: {}, tasks: {}};
+    if (DEMO || !loaded || !boards.length) return [];
+    const ids = boards.map(b => b.id);
+    const [{data: ts}, {data: ms}] = await Promise.all([
+      sb().from("ftasks").select("id,board_id,data,created_by").in("board_id", ids).order("created_at"),
+      sb().from("fboard_members").select("board_id,user_id").in("board_id", ids)]);
+    const mem = {}; (ms || []).forEach(x => (mem[x.board_id] = mem[x.board_id] || []).push(x.user_id));
+    return boards.map(b => { aiCache.boards[b.id] = b;
+      const list = (ts || []).filter(t => t.board_id === b.id).slice(0, 80).map(t => {
+        const canDelete = t.created_by === me || !(mem[b.id] || []).includes(t.created_by);
+        aiCache.tasks[t.id] = {...t, boardName: b.name, canDelete};
+        return {id: t.id, title: t.data.title, done: !!t.data.done, color: t.data.color, mine: t.created_by === me, canDelete, notes: (t.data.notes || "").slice(0, 300), subtasks: (t.data.subtasks || []).map(x => x.text).slice(0, 20)};
+      });
+      return {id: b.id, name: b.name, tasks: list}; });
+  }
+  async function applyAi(acts){
+    let failed = 0;
+    for (const a of acts){
+      if (a.op === "create"){ const {error} = await sb().from("ftasks").insert({board_id: a.fboard, data: {title: a.title, color: a.color, subtasks: [], notes: "", done: false}}); if (error) failed++; continue; }
+      const {data: row} = await sb().from("ftasks").select("id,board_id,data").eq("id", a.id).maybeSingle(); if (!row){ failed++; continue; }
+      if (a.op === "delete"){ const {data: gone} = await sb().from("ftasks").delete().eq("id", a.id).select("id"); if (!gone || !gone.length) failed++; continue; }
+      const d = {...row.data};
+      if (a.op === "subtasks") d.subtasks = [...(d.subtasks || []), ...a.add.map(text => ({text, done: false}))];
+      if (a.title) d.title = a.title; if (a.color) d.color = a.color; if (a.notes !== undefined) d.notes = a.notes;
+      const nowDone = a.status ? a.status === "done" : null; if (nowDone !== null) d.done = nowDone;
+      const {error} = await sb().from("ftasks").update({data: d, updated_by: me}).eq("id", a.id); if (error){ failed++; continue; }
+      if (nowDone) sb().from("fnotes").insert({board_id: row.board_id, text: ("[done] " + d.title).slice(0, 500)}).then(() => {});
+    }
+    if (failed) toast(`${failed} friend board change${failed > 1 ? "s" : ""} couldn't be made`);
+    if (boardId) loadBoard();
+  }
   // join or decline a board invite from the Inbox; joining opens the board
   async function answer(bid, yes){
     if (DEMO) return toast(yes ? "Joining isn't available in the demo" : "Invite declined");
@@ -3837,7 +3893,7 @@ const Friends = (() => {
     const b = boards.find(x => x.id === bid); toast(`You joined ${b ? b.name : "the board"}`);
   }
   const faceOf = (u, av, name) => { if (name && !(u in names)) names[u] = name; return `<span class="fbAv" style="${avBg(av, u)}" title="${esc(name || nameOf(u))}">${face(av, u)}</span>`; };
-  return {load, has, render: () => render(), addTask, share, openSettings, closeSettings, act, answer, face: faceOf};
+  return {load, has, render: () => render(), addTask, share, openSettings, closeSettings, act, answer, face: faceOf, aiContext, applyAi, aiBoard: id => aiCache.boards[id], aiTask: id => aiCache.tasks[id]};
 })();
 
 /* ============ demo ============

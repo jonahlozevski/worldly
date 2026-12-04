@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION whenever the app shell changes.
-const VERSION = "v209";
+const VERSION = "v210";
 const SHELL = ["./", "index.html", "manifest.json", "icons/globe-app-192.png", "icons/globe-app-512.png", "icons/globe-app-mask2-512.png", "icons/wl-touch-180.png", "icons/globe-48.png", "icons/globe-64.png", "icons/globe-192.png",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

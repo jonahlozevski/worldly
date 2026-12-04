@@ -120,7 +120,10 @@ overall, 60 days quiet after "Not now" (profiles.data.help["board:<key>"]). Test
 - Friend boards: `fboards`, `fboard_members` (any member adds friends or removes anyone, like a group chat), `ftasks`
   (members edit any task; delete only your own, or ones whose creator left), `fnotes` (light notes strip),
   `freactions` (👍 ❤️ ❓ 😂, one per person per task/note). Online only (no offline copy), live via realtime.
-  The 4th view in the board/list/calendar cycle once you have a friend or a board. AI and schedules don't touch them.
+  The 4th view in the board/list/calendar cycle once you have a friend or a board. Schedules, check-ins and notify never touch them.
+- Assistant + friend boards: chat requests only (not Get Started) send `fboards` = each board's TASKS (Friends.aiContext; never
+  fnotes/group chat). assist only uses them when asked; actions: create {fboard}, update (title/color/notes/open|done), subtasks,
+  delete only if canDelete. Shown in the usual Apply list ("on <board>"); Friends.applyAi writes them (RLS still enforces). Not undoable.
 - Board invites (migration 20261204180000_board_invites.sql): members can't add people directly any more. "Invite" calls
   `invite_to_board` → row in `fboard_invites` + Inbox item kind "boardinvite" (id `fbinv-<board id>`, snapshot of name,
   members, 3 tasks). Join/Decline call `answer_board_invite`; inviter can `cancel_board_invite`. Invited people show as "Invited".
