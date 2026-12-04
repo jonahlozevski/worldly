@@ -731,7 +731,7 @@ body.modalOpen{overflow:hidden}
 .rptCustom select{border:0;border-radius:8px;background:var(--soft);padding:6px 6px;font:inherit;font-size:14px}
 .pop .rptCustom button{width:auto;padding:6px 9px;background:var(--soft)}
 .confirmSheet{width:min(420px,100%)}.confirmSheet h2{margin:0 0 8px;font-size:21px}.confirmSheet p{margin:0;color:var(--ink2);line-height:1.45}
-.confirmSheet h2{display:flex;align-items:center;gap:10px}.confirmIcon{display:grid;flex:0 0 auto}.confirmIcon svg{width:30px;height:30px}
+.confirmSheet h2{display:flex;align-items:center;gap:10px}.confirmIcon{display:grid;flex:0 0 auto}.confirmSheet p b{color:var(--ink)}.confirmIcon svg{width:30px;height:30px}
 .confirmSheet .edFoot{margin-top:20px;flex-direction:row-reverse;justify-content:flex-start}
 /* ghost (upcoming repeat): big round beads in a faint assistant purple, no shadow */
 .card.ghost{background:rgba(155,140,240,.06)!important;box-shadow:none!important;border:5px dotted rgba(155,140,240,.55);color:rgba(var(--inkRGB),.55)}
@@ -1512,7 +1512,7 @@ function toastExtra(text, fn){ // add a note, or a one-tap button, to the toast 
 }
 // a small yes/no sheet: ask("Title", "Text", "Delete", fn)
 function ask(title, text, yes, fn, icon = ""){
-  $("#confirmSheet").innerHTML = `<h2>${icon ? `<span class="confirmIcon">${icon}</span>` : ""}${esc(title)}</h2><p>${esc(text)}</p><div class="edFoot"><button class="btn danger" data-act="confirmYes">${esc(yes)}</button><button class="btn" data-act="confirmNo">Cancel</button></div>`;
+  $("#confirmSheet").innerHTML = `<h2>${icon ? `<span class="confirmIcon">${icon}</span>` : ""}${esc(title)}</h2><p>${text}</p><div class="edFoot"><button class="btn danger" data-act="confirmYes">${esc(yes)}</button><button class="btn" data-act="confirmNo">Cancel</button></div>`;
   askFn = fn; $("#confirm").hidden = false;
 }
 let askFn = null;
@@ -1666,7 +1666,7 @@ function renderArchive(){
 function cleanArchive(){
   const all = data.tasks.filter(t => inCur(t) && t.status === "archived"), gone = all.filter(t => !t.repeat), kept = all.length - gone.length;
   if (!gone.length) return toast(all.length ? "Only repeating tasks are left, and they stay." : "The archive is already empty");
-  ask("Clear your archive?", `${gone.length} archived task${gone.length > 1 ? "s" : ""} will be deleted.${kept ? ` ${kept} repeating task${kept > 1 ? "s stay" : " stays"} so ${kept > 1 ? "they" : "it"} can come back.` : ""}`, "Clear archive",
+  ask("Clear your archive?", `<b>${gone.length}</b> archived task${gone.length > 1 ? "s" : ""} will be deleted.${kept ? ` <b>${kept}</b> repeating task${kept > 1 ? "s stay" : " stays"} so ${kept > 1 ? "they" : "it"} can come back.` : ""}`, "Clear archive",
     () => change(`Cleared ${gone.length} archived task${gone.length > 1 ? "s" : ""}`, () => { const ids = new Set(gone.map(t => t.id)); data.tasks = data.tasks.filter(t => !ids.has(t.id)); }), CLEAN_SVG);
 }
 function tidyUp(){
@@ -3247,7 +3247,7 @@ document.addEventListener("click", e => {
       change(`Added ${m.steps.length} subtasks`, () => { m.steps.forEach(text => t.subtasks.push({id: uid(), text, done: false})); m.added = true; }); renderChat(); break; }
     case "editMode": editMode = !editMode; deleteArmed = false; renderEditor(); $("#editorSheet").scrollTop = 0; break;
     case "delete":
-      if (find(id) && find(id).repeat){ const t = find(id); ask(`Delete ${t.title}?`, `This also stops future “${t.title}” tasks from coming back.`, "Delete", () => deleteTask(id)); break; }
+      if (find(id) && find(id).repeat){ const t = find(id); ask(`Delete ${t.title}?`, `This also stops future “${esc(t.title)}” tasks from coming back.`, "Delete", () => deleteTask(id)); break; }
       if (!deleteArmed){ deleteArmed = true; a.classList.add("armed"); a.textContent = "Tap again to delete"; setTimeout(() => { if (deleteArmed){ deleteArmed = false; if (a.isConnected){ a.classList.remove("armed"); a.textContent = "Delete"; } } }, 2500); }
       else { deleteArmed = false; deleteTask(id); }
       break;
