@@ -829,7 +829,7 @@ body.modalOpen{overflow:hidden}
 .fbReactPick button{display:grid;place-items:center}.fbReactPick button .rIcon{width:26.5px;height:26.5px}.fbEmoji .rIcon{width:22px;height:22px}
 #confirmSheet.small{width:min(300px, calc(100vw - 32px))}
 .fbEmoji{font-size:18px;display:grid;place-items:center}
-.fbReacts{pointer-events:auto}.fbReacts i{position:relative;cursor:default}
+.fbReacts{pointer-events:auto}.fbReacts i{position:relative;cursor:pointer}
 .fbReacts i[data-who]:hover::after{content:attr(data-who);position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);white-space:nowrap;background:var(--ink);color:var(--onInk);font-size:12px;font-weight:600;padding:5px 9px;border-radius:8px;z-index:20;pointer-events:none}
 .fbSys time{margin-left:6px}.x.fbEmoji.on{background:rgba(var(--hiRGB),.5)}.fbEmoji svg{width:20px;height:20px}
 .fbNoteBar>span.fbChatIcon{flex:0 0 auto;overflow:visible}.fbNoteBar>span.fbChatText{flex:1;white-space:normal}
@@ -3430,7 +3430,7 @@ const Friends = (() => {
   }
   const reactBar = id => { const rs = reacts.filter(x => x.target_id === id); if (!rs.length) return "";
     const c = {}; rs.forEach(x => c[x.emoji] = (c[x.emoji] || 0) + 1);
-    return `<span class="fbReacts">${REACTS.filter(e => c[e]).map(e => `<i class="${rs.some(x => x.emoji === e && x.user_id === me) ? "mine" : ""}" data-who="${esc(rs.filter(x => x.emoji === e).map(x => nameOf(x.user_id)).join(", "))}">${RI(e)}${c[e] > 1 ? c[e] : ""}</i>`).join("")}</span>`; };
+    return `<span class="fbReacts">${REACTS.filter(e => c[e]).map(e => `<i class="${rs.some(x => x.emoji === e && x.user_id === me) ? "mine" : ""}" data-act="fr" data-fr="react" data-id="${id}" data-e="${e}" data-who="${esc(rs.filter(x => x.emoji === e).map(x => nameOf(x.user_id)).join(", "))}">${RI(e)}${c[e] > 1 ? c[e] : ""}</i>`).join("")}</span>`; };
   const sysDone = n => n.text.startsWith("[done] ") ? n.text.slice(7) : "";
   const sysText = n => n.text.startsWith("[done] ") ? `completed “${esc(n.text.slice(7))}”` : n.text.startsWith("[rename] ") ? `renamed the board to “${esc(n.text.slice(9))}”` : "";
   const noteImg = n => { if (!n.text.startsWith("[img] ")) return null; try { return JSON.parse(n.text.slice(6)); } catch { return null; } };
