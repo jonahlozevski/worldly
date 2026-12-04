@@ -748,13 +748,14 @@ body.modalOpen{overflow:hidden}
 .tdFriends{padding:16px 18px 18px;border-radius:16px;background:var(--soft);text-align:left}
 .invPreview{margin-top:18px;padding:16px 18px 18px;border-radius:16px;background:var(--soft)}
 .invHead{display:flex;align-items:center;gap:10px;min-width:0}.invName{font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.invMembers{display:flex;flex:0 0 auto}.invMembers .fbAv{width:24px;height:24px;margin-left:-6px;box-shadow:0 0 0 2px var(--soft);overflow:hidden}.invMembers .fbAv:first-child{margin-left:0}.invMembers .fbAv svg,.invMembers .fbAv img{width:100%;height:100%;border-radius:50%}
+.invMembers{display:flex;gap:2px;flex:0 0 auto}.invMembers .fbAv{width:22px;height:22px}
 .invMembers .fbAv.more{background:var(--soft2);color:var(--ink2);font-size:10px}
 .invCount{margin-left:auto;flex:0 0 auto;font-size:12px;font-weight:600;color:var(--muted)}
 .invNotes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
-.invNote{height:74px;border-radius:12px;padding:10px 11px;font-size:13px;font-weight:600;line-height:1.25;box-shadow:0 4px 12px rgba(0,0,0,.06);transform:rotate(var(--r,0deg));overflow:hidden}
+.invNote{position:relative;height:74px;border-radius:12px;padding:10px 11px;font-size:13px;font-weight:600;line-height:1.25;box-shadow:0 4px 12px rgba(0,0,0,.06);transform:rotate(var(--r,0deg));overflow:hidden}
 .invNote span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .invNote.c-red{background:var(--red)}.invNote.c-yellow{background:var(--yellow)}.invNote.c-green{background:var(--green)}.invNote.c-blue{background:var(--blue)}
+.tdFriends .invNote{height:92px}.invReacts{left:9px;bottom:8px}
 .invMore{margin:12px 0 0;font-size:12.5px;font-weight:600;color:var(--muted)}
 .rptPreview{display:flex;align-items:center;gap:22px;margin-top:20px;padding:22px 24px 34px;justify-content:center;flex-wrap:wrap}
 .rptNote{position:relative;width:210px;height:150px;border-radius:16px;padding:16px 16px;box-shadow:0 8px 24px rgba(0,0,0,.08);transform:rotate(-1.5deg)}
@@ -3968,7 +3969,7 @@ const TOUR_DEMOS = {
   notifs: () => `<div class="tdNotifs">${[["digest", "Daily summary", "9:00 AM"], ["weekly", "Weekly schedule", "Sun 3:00 PM"], ["overdue", "Overdue nudges", "On"], ["checkins", "Check-ins", "On"], ["repeat", "Recurring suggestions", "When due"], ["quiet", "Quiet hours", "10 PM – 8 AM"]]
     .map(([k, l, v]) => `<div class="tdNRow"><span class="menuIcon">${NI[k]}</span><span>${l}</span><em>${v}</em></div>`).join("")}</div>`,
   friends: () => `<div class="tdFriends"><div class="invHead"><b class="invName">Friendsgiving Potluck</b><span class="invMembers">${["demo-f0", "demo-f1", "demo-f2"].map((u, i) => Friends.face(u, "p:" + [6, 4, 7][i], ["maya.r", "sam_k", "nora.w"][i])).join("")}</span><span class="invCount">Online only</span></div>
-    <div class="invNotes">${[["red", "Book the big table", -2], ["yellow", "Bring mashed potatoes", 1.5], ["blue", "Who's bringing drinks?", -1]].map(([c, t, r]) => `<div class="invNote c-${c}" style="--r:${r}deg"><span>${t}</span></div>`).join("")}</div></div>`,
+    <div class="invNotes">${[["red", "Book the big table", -2, [["👍", 2]]], ["yellow", "Bring mashed potatoes", 1.5, [["❤️", 1], ["😍", 1]]], ["blue", "Who's bringing drinks?", -1, [["❓", 1], ["😂", 1]]]].map(([c, t, r, rs]) => `<div class="invNote c-${c}" style="--r:${r}deg"><span>${t}</span><span class="fbReacts invReacts">${rs.map(([e, n]) => `<i>${RI(e)}${n > 1 ? n : ""}</i>`).join("")}</span></div>`).join("")}</div></div>`,
   done: () => `<div class="tdDone">${["red", "yellow", "green", "blue"].map((c, i) => `<span class="tdMini c-${c}" style="--r:${[-4, 3, -2, 4][i]}deg"><i></i></span>`).join("")}</div>`
 };
 let tourStep = -1, tourTimer = null;
