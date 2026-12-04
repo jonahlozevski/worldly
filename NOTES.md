@@ -80,3 +80,14 @@ it adds the task and opens it straight in the edit view (cursor in subtasks). Sh
 
 ## Also planned: "performance pass"
 App feels choppy. Suspects: modal backdrop-filter blur, full board re-render on every change, stacked animations.
+
+## Recurring tasks
+- Task field `repeat: {n, unit: day|week|month|year, next}`; set in the edit view (Repeat line under Due date) or from chat
+  (assist actions accept `repeat`). Finishing a repeating task sets `repeat.next` (from the day it was finished).
+- `notify` (every 15 min, everyone with tasks) puts a fresh open copy on the board a week before `next` (half the gap
+  for short repeats). Copy id = `<original id>~<next date>` so it's made once and a deleted copy stays deleted; it then
+  sends one push "Back on your board".
+- Assistant suggestions: `notify` asks Gemini which finished tasks normally recur (cached in profiles.data.recurs) and
+  puts an Inbox item kind "repeat" (id `repeat-<task id>`) with a push "You have a new recurring task suggestion."
+  Setting Notifications → Recurring suggestions: "due" (when it's due again, default) | "done" (right after finishing) | "off".
+  Accept sets the repeat and puts the next one on the board. Skipped when the AI profile is turned off.

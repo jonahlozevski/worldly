@@ -188,6 +188,7 @@ body.modalOpen{overflow:hidden}
 .isDone .check{background:var(--ink);border-color:var(--ink);color:var(--onInk)}
 .archiveBtn{display:inline-flex;align-items:center;justify-content:center;line-height:1;height:28px;padding:0 10px;border-radius:14px;background:rgba(var(--hiRGB),.7);font-size:11px;font-weight:700;color:var(--ink2)}
 .archiveBtn:hover{background:var(--panel)}
+.archiveBtn.icon{width:28px;padding:0}.archiveBtn.icon svg{width:15px;height:15px}
 
 .title{margin:0;font-size:19px;line-height:1.3;font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:2px}
 .isDone .title{text-decoration:line-through;text-decoration-thickness:2px;color:rgba(var(--inkRGB),.45)}
@@ -708,6 +709,25 @@ body.modalOpen{overflow:hidden}
 .wkBusy{font-size:14px;color:var(--muted);animation:pulse 1.4s infinite}
 .wkErr{color:var(--late);font-size:13px;margin:10px 0 0}
 @media (max-width:760px){ .wkGrid{display:none} .wkDays{display:flex} }
+.rptPreview{display:flex;align-items:center;gap:22px;margin-top:20px;padding:22px 0 6px;justify-content:center;flex-wrap:wrap}
+.rptNote{position:relative;width:210px;height:150px;border-radius:16px;padding:16px 16px;box-shadow:0 8px 24px rgba(0,0,0,.08);transform:rotate(-1.5deg)}
+.rptNote.c-red{background:var(--red)}.rptNote.c-yellow{background:var(--yellow)}.rptNote.c-green{background:var(--green)}.rptNote.c-blue{background:var(--blue)}
+.rptNote .cardTop{display:flex;align-items:center;gap:8px}.rptNote .boardTag svg{width:14px;height:14px}
+.rptNote .dueChip{font-size:10.5px;letter-spacing:.06em;color:rgba(var(--inkRGB),.55)}
+.rptNote .title{margin:14px 0 0;font-size:18px;line-height:1.2;overflow-wrap:anywhere}
+.rptNext{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--muted)}
+.rptGhost{padding:5px 9px;border-radius:8px;border:1.5px dashed var(--soft2);color:var(--ink2)}
+.rptTag{display:inline-flex;margin-left:6px;color:rgba(var(--inkRGB),.45)}.rptTag svg{width:13px;height:13px}
+.rptMeta svg{width:14px;height:14px;margin-right:5px;vertical-align:-2px}
+.rptLink{display:flex;align-items:center;gap:6px;margin-top:2px;padding:2px 2px;font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap;min-width:0}
+.rptLink span{overflow:hidden;text-overflow:ellipsis}
+.rptLink svg{width:13px;height:13px;flex:0 0 auto}
+.rptLink.on{color:var(--ink2)}.rptLink:hover{color:var(--ink)}
+.popLbl{padding:6px 10px 2px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.rptCustom{display:flex;align-items:center;gap:6px;padding:6px 10px;font-size:14px;font-weight:600}
+.rptCustom input{width:52px;border:0;border-radius:8px;background:var(--soft);padding:6px 8px;font:inherit;font-size:14px;outline:0}
+.rptCustom select{border:0;border-radius:8px;background:var(--soft);padding:6px 6px;font:inherit;font-size:14px}
+.pop .rptCustom button{width:auto;padding:6px 9px;background:var(--soft)}
 .planTag{margin-left:8px;padding:2px 7px;border-radius:6px;background:rgba(var(--hiRGB),.6);font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--ink2);white-space:nowrap}
 }
 .notifMsg{margin:4px 0 8px!important;color:var(--ink2)!important;font-size:13px}
@@ -1043,6 +1063,8 @@ function normTask(t){
     cat: CATS[t.cat] ? t.cat : "",
     order: Number.isFinite(t.order) ? t.order : null,
     nextStep: String(t.nextStep || ""),
+    repeat: normRepeat(t.repeat), // {n, unit, lead (days early, null = the default in Notifications), next (due date of the next one, set when finished)}
+    repeatOf: t.repeatOf ? String(t.repeatOf) : "",
     notes: String(t.notes || ""),
     subtasks: (Array.isArray(t.subtasks) ? t.subtasks : []).map(s => ({id: String(s.id || uid()), text: String(s.text || ""), done: !!s.done})),
     x: Number.isFinite(t.x) ? t.x : null,
@@ -1052,6 +1074,37 @@ function normTask(t){
       kind: x.kind === "pdf" ? "pdf" : "image", thumb: x.thumb ? String(x.thumb) : "", bg: ["#fff", "#000"].includes(x.bg) ? x.bg : "", name: String(x.name || "").slice(0, 120)}))
   };
 }
+/* ---- recurring tasks: finishing one sets when it's next due; the server's 15-minute job puts a fresh copy
+   on the board (and sends a push) "lead" days before that date. ---- */
+const RPT_UNITS = ["day", "week", "month", "year"];
+function normRepeat(x){
+  if (!x || typeof x !== "object") return null;
+  const n = Math.round(+(x.n ?? x.every)), unit = RPT_UNITS.includes(x.unit) ? x.unit : "";
+  if (!unit || !(n >= 1 && n <= 400)) return null;
+  return {n, unit, lead: x.lead == null || x.lead === "" || !Number.isFinite(+x.lead) ? null : Math.max(0, Math.min(60, Math.round(+x.lead))),
+    next: /^\d{4}-\d{2}-\d{2}$/.test(x.next || "") ? x.next : ""};
+}
+function addInterval(iso, rp){
+  const d = fromIso(iso), n = rp.n;
+  if (rp.unit === "day") d.setDate(d.getDate() + n);
+  if (rp.unit === "week") d.setDate(d.getDate() + 7 * n);
+  if (rp.unit === "month"){ const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); }
+  if (rp.unit === "year") d.setFullYear(d.getFullYear() + n);
+  return isoDate(d);
+}
+const rptText = rp => rp.n === 1 ? `Every ${rp.unit}` : `Every ${rp.n} ${rp.unit}s`;
+// a repeating task shows up on the board a week before it's due (half the gap for short repeats)
+const rptLead = rp => Math.min(7, Math.floor(rp.n * {day: 1, week: 7, month: 30, year: 365}[rp.unit] / 2));
+// put the next copy on the board now if it's already within its window (same id the server would use, so never twice)
+function spawnNow(t){
+  const rp = t.repeat; if (!rp || !rp.next || t.status === "open") return;
+  const start = fromIso(rp.next); start.setDate(start.getDate() - rptLead(rp));
+  const id = `${t.id.split("~")[0]}~${rp.next}`;
+  if (isoDate(start) > todayIso() || find(id)) return;
+  data.tasks.push(normTask({id, title: t.title, workspace: t.workspace, color: t.color, cat: t.cat, notes: t.notes, due: rp.next,
+    subtasks: t.subtasks.map(x => ({text: x.text, done: false})), repeat: {n: rp.n, unit: rp.unit}, repeatOf: t.id}));
+}
+const RPT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-1a5 5 0 015-5h11"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v1a5 5 0 01-5 5H4"/></svg>';
 /* Old DayDeck format: kind = lightning/medium/long, due = "MM/DD", completed = bool */
 function migrateV1(x){
   const out = freshData();
@@ -1094,7 +1147,8 @@ function normalizeData(x){
   out.settings.notify = {digest: nf.digest !== false, checkins: nf.checkins !== false, weekly: nf.weekly !== false, time: tm(nf.time, "09:00"),
     weeklyDay: Number.isInteger(nf.weeklyDay) && nf.weeklyDay >= 0 && nf.weeklyDay < 7 ? nf.weeklyDay : 0, weeklyTime: tm(nf.weeklyTime, "15:00"),
     quiet: {on: !!q.on, start: tm(q.start, "22:00"), end: tm(q.end, "08:00")}, snoozeUntil: +nf.snoozeUntil || 0, snoozeDays: [1, 3, 7].includes(+nf.snoozeDays) ? +nf.snoozeDays : 0,
-    overdue: {on: od.on !== false, repeat: od.repeat === "daily" ? "daily" : "once", scope: od.scope === "asap" ? "asap" : "all", time: tm(od.time, "17:00")}};
+    overdue: {on: od.on !== false, repeat: od.repeat === "daily" ? "daily" : "once", scope: od.scope === "asap" ? "asap" : "all", time: tm(od.time, "17:00")},
+    repeatSuggest: ["due", "done", "off"].includes(nf.repeatSuggest) ? nf.repeatSuggest : "due"};
   BOARDS.forEach(b => { if (s.names && typeof s.names[b] === "string" && s.names[b].trim()) out.settings.names[b] = s.names[b].trim().slice(0, 16); });
   BOARDS.forEach(b => {
     COLORS.forEach(c => { if (s.labels && s.labels[b] && s.labels[b][c] != null) out.settings.labels[b][c] = String(s.labels[b][c]); });
@@ -1409,15 +1463,22 @@ function change(msg, fn, {undo = true} = {}){
   if (editingId) renderEditor();
   if (msg) toast(msg, undo ? () => { data = normalizeData(JSON.parse(snap)); save(); render(); if (editingId) { find(editingId) ? renderEditor() : closeEditor(); } } : null);
 }
+let toastMsg = "", extraFn = null;
 function toast(msg, onUndo){
   const el = $("#toast");
-  undoFn = onUndo || null;
+  undoFn = onUndo || null; extraFn = null; toastMsg = msg;
   el.innerHTML = `<span>${esc(msg)}</span>${onUndo ? '<button data-act="undo">Undo</button>' : ""}<button class="toastX" data-act="closeToast" aria-label="Dismiss">×</button>`;
   el.classList.add("show");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.classList.remove("show"); undoFn = null; }, onUndo ? 5000 : 2200);
 }
 
+function toastExtra(text, fn){ // add a note, or a one-tap button, to the toast that's showing
+  const el = $("#toast"); extraFn = fn || null;
+  el.innerHTML = `<span>${esc(toastMsg)}${fn ? "" : ` · ${esc(text)}`}</span>${fn ? `<button data-act="toastExtra">${esc(text)}</button>` : ""}${undoFn ? '<button data-act="undo">Undo</button>' : ""}<button class="toastX" data-act="closeToast" aria-label="Dismiss">×</button>`;
+  el.classList.add("show"); clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.classList.remove("show"); undoFn = extraFn = null; }, 7000);
+}
 /* ============ ordering ============ */
 function sortKey(t){
   const n = t.due ? dueN(t) : 1e6;
@@ -1492,8 +1553,9 @@ function card(t){
           <span class="boardTag" title="${esc(data.settings.names[t.workspace])}">${BOARD_ICONS[t.workspace]}</span>
           <button class="dueChip ${d ? d.cls : "empty"}" data-act="due" title="Set due date">DUE: <b>${d ? esc(d.text) : "MM/DD"}</b></button>
           ${planTag(t)}
+          ${t.repeat ? `<span class="rptTag" title="${esc(rptText(t.repeat))}">${RPT_SVG}</span>` : ""}
           <span class="spacer"></span>
-          ${isDone ? `<button class="archiveBtn" data-act="archive" title="Move to archive">Archive</button>` : ""}
+          ${isDone ? `<button class="archiveBtn icon" data-act="archive" title="Move to archive" aria-label="Move to archive"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="2.5" y="3.5" width="19" height="5" rx="1.3"/><path d="M4 10h16v9a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 19zm5.5 3a1 1 0 000 2h5a1 1 0 000-2z" fill-rule="evenodd"/></svg></button>` : ""}
           <button class="check" data-act="done" title="${isDone ? "Mark not done" : "Mark done"}" aria-label="${isDone ? "Mark not done" : "Mark done"}">${CHECK_SVG}</button>
         </div>
         <h3 class="title">${esc(t.title)}</h3>
@@ -1690,8 +1752,15 @@ function toggleDone(id){
   const t = find(id); if (!t) return;
   const nowDone = t.status !== "done";
   change(nowDone ? `Done: ${t.title}` : `Reopened: ${t.title}`, () => {
-    if (nowDone){ t.status = "done"; t.doneAt = Date.now(); }
-    else { t.status = "open"; t.doneAt = null; }
+    if (nowDone){ t.status = "done"; t.doneAt = Date.now(); if (t.repeat) t.repeat.next = addInterval(todayIso(), t.repeat); }
+    else { t.status = "open"; t.doneAt = null; if (t.repeat) t.repeat.next = ""; }
+  });
+  if (nowDone && t.repeat){ const nx = fromIso(t.repeat.next); toastExtra(`due again ${nx.toLocaleDateString([], {month: "short", day: "numeric", ...(nx.getFullYear() !== new Date().getFullYear() ? {year: "numeric"} : {})})}`); }
+}
+function setRepeat(id, rp){
+  const t = find(id); if (!t) return;
+  change(rp ? `${t.title}: repeats ${rptText(rp).toLowerCase()}` : `${t.title} won't repeat`, () => {
+    t.repeat = rp ? {...rp, lead: null, next: t.status === "done" ? addInterval(isoDate(new Date(t.doneAt || Date.now())), rp) : ""} : null;
   });
 }
 function archiveTask(id){
@@ -1747,6 +1816,22 @@ function colorPop(id, anchor){
     + `<hr><button data-act="settings" class="sub">Edit what colors mean…</button>`;
   placePop(pop, anchor);
 }
+function repeatPop(id, anchor){
+  const t = find(id); if (!t) return;
+  const rp = t.repeat, key = rp ? `${rp.n} ${rp.unit}` : "none", pop = $("#pop");
+  const opts = [["none", "Never"], ["1 week", "Every week"], ["1 month", "Every month"], ["6 month", "Every 6 months"], ["1 year", "Every year"]];
+  if (rp && !opts.some(o => o[0] === key)) opts.push([key, rptText(rp)]);
+  pop.innerHTML = opts.map(([v, l]) => `<button data-act="repeatSet" data-val="${v}" data-id="${id}" class="${v === key ? "on" : ""}">${l}</button>`).join("")
+    + `<form class="rptCustom" data-id="${id}"><span>Every</span><input type="number" min="1" max="400" inputmode="numeric" placeholder="10" aria-label="How many"><select aria-label="Unit">${RPT_UNITS.map(u => `<option value="${u}" ${u === "week" ? "selected" : ""}>${u}s</option>`).join("")}</select><button type="submit" aria-label="Set">✓</button></form>`
+    ;
+  placePop(pop, anchor);
+}
+document.addEventListener("submit", e => {
+  const f = e.target.closest(".rptCustom"); if (!f) return;
+  e.preventDefault();
+  const rp = normRepeat({n: +f.querySelector("input").value, unit: f.querySelector("select").value});
+  if (rp){ closePop(); setRepeat(f.dataset.id, rp); }
+});
 let cal = null; // {id, y, m, anchor}
 function duePick(id, anchor){
   const t = find(id); if (!t) return;
@@ -1808,6 +1893,7 @@ function renderEditor(){
     const d = dueInfo(t);
     const meta = [`${BOARD_ICONS[b]}${esc(data.settings.names[b])}`, esc(label(t.color, b))];
     if (d) meta.push(`<span class="${d.cls === "late" ? "lateTxt" : ""}">Due ${esc(d.text)}</span>`);
+    if (t.repeat) meta.push(`<span class="rptMeta">${RPT_SVG}${esc(rptText(t.repeat))}</span>`);
     if (t.status === "done") meta.push("Done"); if (t.status === "archived") meta.push("Archived");
     sh.innerHTML = `
       <div class="edTop"><div class="viewMeta">${meta.join('<i>·</i>')}</div>
@@ -1836,6 +1922,7 @@ function renderEditor(){
       </div>
       <div class="field"><span class="lbl">Due date</span>
         <button class="dueField ${t.due === "asap" ? "asap" : ""}" data-act="due">${t.due === "asap" ? "ASAP" : t.due ? fromIso(t.due).toLocaleDateString([], {weekday: "short", month: "short", day: "numeric", year: "numeric"}) : '<span>Pick a date</span>'}</button>
+        <button class="rptLink ${t.repeat ? "on" : ""}" data-act="repeatPick">${RPT_SVG}<span>${t.repeat ? esc(rptText(t.repeat)) : "Repeat: Never"}</span></button>
       </div>
       <div class="field wide"><span class="lbl">Category${t.cat ? `<em>${CATS[t.cat][0]}</em>` : ""}</span>
         <div class="cats">${Object.keys(CATS).map(k => `<button class="catBtn ${t.cat === k ? "on" : ""}" data-act="setCat" data-cat="${k}" title="${CATS[k][0]}" aria-label="${CATS[k][0]}">${catSvg(k)}</button>`).join("")}</div>
@@ -2215,9 +2302,9 @@ const Inbox = (() => {
   const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
   async function load(){
     if (!Sync.signedIn()) { items = []; return dot(); }
-    const {data: rows} = await Sync.client().from("inbox").select("id,kind,status,data,updated_at").eq("status", "new").order("created_at", {ascending: false}).limit(5);
+    const {data: rows} = await Sync.client().from("inbox").select("id,kind,status,data,updated_at").eq("status", "new").order("created_at", {ascending: false}).limit(10);
     // a schedule for a week that's already over isn't useful any more
-    items = (rows || []).filter(r => { const ds = r.data.dates || []; return ds[ds.length - 1] >= todayIso(); });
+    items = (rows || []).filter(r => { if (r.kind === "repeat") return true; const ds = r.data.dates || []; return ds[ds.length - 1] >= todayIso(); });
     dot(); if (!$("#inbox").hidden) render();
   }
   function dot(){ const b = $(".inboxDot"); b.hidden = !items.length; b.textContent = items.length > 9 ? "9+" : items.length; }
@@ -2278,13 +2365,31 @@ const Inbox = (() => {
   }
   // buttons live in the panel's footer so they never scroll away
   function weekFoot(it){
+    if (it.kind === "repeat") return `<footer class="wkActs" data-id="${esc(it.id)}"><button class="btn primary" data-act="wkAccept">✓ Accept</button><span class="spacer"></span><button class="wkDismiss" data-act="wkDismiss">Dismiss</button></footer>`;
     const d = it.data, anyTasks = d.dates.some((_, i) => dayList(d, i).length);
     return `<footer class="wkActs" data-id="${esc(it.id)}">${busy ? '<span class="wkBusy">Updating your week…</span>' : `
         ${anyTasks ? '<button class="btn primary" data-act="wkAccept">✓ Accept</button>' : ""}
         ${d.question && !anyTasks ? "" : `<button class="btn" data-act="wkRefine">${refining === it.id ? "Cancel" : "Refine"}</button>`}
         <span class="spacer"></span><button class="wkDismiss" data-act="wkDismiss">Dismiss</button>`}</footer>`;
   }
+  // the assistant's "this usually comes back" suggestion
+  const ago = iso => { const m = Math.round(-dayDiff(iso) / 30.4); return m >= 12 && m % 12 === 0 ? (m === 12 ? "a year ago" : `${m / 12} years ago`) : m >= 1 ? (m === 1 ? "a month ago" : `${m} months ago`) : fromIso(iso).toLocaleDateString([], {month: "short", day: "numeric"}); };
+  function repeatCard(it){
+    const d = it.data, rp = {n: d.n, unit: d.unit}, every = rptText(rp).toLowerCase(), t = find(d.taskId), c = t ? t.color : d.color || "green";
+    const name = `<b class="tref c-${c}">${esc(d.title)}</b>`;
+    const text = d.mode === "done"
+      ? `You just finished ${name}. That usually comes around ${every}. Want me to make it repeat? I'll put the next one on your board a week before it's due.`
+      : `Want me to add ${name} to your board? Your last one was ${ago(d.last)}, and it usually comes around ${every}.`;
+    return `<article class="wk mailCard" data-id="${esc(it.id)}">
+      <header class="wkHead"><div><h3>Recurring task</h3><div class="wkMeta"><span>${esc(rptText(rp))}</span></div></div><span class="srcTag auto">Assistant Suggestion</span></header>
+      <p class="wkNote">${text}</p>
+      <div class="rptPreview"><div class="rptNote c-${c}"><span class="pin"></span>
+        <div class="cardTop"><span class="boardTag">${BOARD_ICONS[d.workspace] || BOARD_ICONS.home}</span><span class="dueChip ${dayDiff(d.due) < 0 ? "late" : ""}">DUE: <b>${mmdd(d.due < todayIso() ? todayIso() : d.due)}</b></span><span class="rptTag">${RPT_SVG}</span></div>
+        <h3 class="title">${esc(d.title)}</h3></div>
+        <div class="rptNext"><span>Then</span>${[1, 2].map(k => { let x = d.due < todayIso() ? todayIso() : d.due; for (let i = 0; i < k; i++) x = addInterval(x, rp); return `<span class="rptGhost">${fromIso(x).toLocaleDateString([], {month: "short", day: "numeric", year: fromIso(x).getFullYear() !== new Date().getFullYear() ? "numeric" : undefined})}</span>`; }).join("")}<span>…</span></div></div></article>`;
+  }
   function weekCard(it){
+    if (it.kind === "repeat") return repeatCard(it);
     const d = it.data, dates = d.dates || [];
     const first = fromIso(dates[0]), last = fromIso(dates[dates.length - 1]);
     const range = `${first.toLocaleDateString([], {month: "short", day: "numeric"})} – ${last.toLocaleDateString([], first.getMonth() === last.getMonth() ? {day: "numeric"} : {month: "short", day: "numeric"})}`;
@@ -2328,7 +2433,10 @@ const Inbox = (() => {
     const f = $(".wkRefine", sh); if (f){ f.addEventListener("submit", e => { e.preventDefault(); const v = $("#wkFeedback").value.trim(); if (v) refine(f.dataset.id, v); });
       if (glide){ glide = false; setTimeout(() => glideToBottom(body, () => $("#wkFeedback") && $("#wkFeedback").focus({preventScroll: true})), 260); } }
   }
-  function open(){ closePop(); pos = 0; render(); $("#inbox").hidden = false; document.body.classList.add("modalOpen"); if (Sync.signedIn()) load(); }
+  function open(itemId){ // itemId: jump straight to that card
+    closePop(); pos = Math.max(0, items.findIndex(x => x.id === itemId)); render(); $("#inbox").hidden = false; document.body.classList.add("modalOpen");
+    if (Sync.signedIn()) load().then(() => { const i = items.findIndex(x => x.id === itemId); if (itemId && i >= 0 && i !== pos){ pos = i; render(); } });
+  }
   function close(){ refining = null; err = ""; $("#inboxSheet").style.height = ""; $("#inbox").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); }
   const cur = id => items.find(x => x.id === id);
   async function refine(id, feedback){
@@ -2345,8 +2453,24 @@ const Inbox = (() => {
     flip(1, () => { items = items.filter(x => x.id !== id); dot(); });
     await Sync.client().from("inbox").update({status}).eq("id", id);
   }
+  function acceptRepeat(it){
+    const d = it.data, rp = {n: d.n, unit: d.unit};
+    change(`${d.title}: repeats ${rptText(rp).toLowerCase()}`, () => {
+      let t = find(d.taskId);
+      if (!t){ t = normTask({title: d.title, workspace: d.workspace, color: d.color, status: "done", doneAt: Date.parse(d.last + "T12:00:00")}); data.tasks.push(t); }
+      if (t.status === "open"){ t.repeat = {...rp, lead: null, next: ""}; return; } // it's on the board already: it repeats from when it's done
+      // next one: due again from the last time it was done, but never in the past
+      const next = addInterval(d.last, rp);
+      t.repeat = {...rp, lead: null, next: next < todayIso() ? todayIso() : next};
+      spawnNow(t);
+    }, {undo: false});
+    items = items.filter(x => x.id !== it.id); pos = 0; dot();
+    Sync.client().from("inbox").update({status: "accepted"}).eq("id", it.id).then(() => {});
+    if (!items.length) close(); else render();
+  }
   function accept(id){
     const it = cur(id); if (!it) return;
+    if (it.kind === "repeat") return acceptRepeat(it);
     const d = it.data, shown = shownBoards()[0] || "home";
     change("Week planned", () => {
       Object.entries(d.priority || {}).forEach(([id, c]) => { const t = find(id); if (t) t.color = c; }); // priority changes asked for while refining
@@ -2371,7 +2495,7 @@ const Inbox = (() => {
       const holder = a.closest && (a.closest(".wk") || a.closest(".wkActs")), id = holder && holder.dataset.id;
       if (name === "wkAccept") accept(id);
       if (name === "wkDismiss"){ const it = cur(id); setStatus(id, "dismissed");
-        toast("Schedule dismissed", async () => { await Sync.client().from("inbox").update({status: "new"}).eq("id", id); if (it){ items.splice(pos, 0, it); dot(); } open(); }); }
+        toast(it && it.kind === "repeat" ? "Suggestion dismissed" : "Schedule dismissed", async () => { await Sync.client().from("inbox").update({status: "new"}).eq("id", id); if (it){ items.splice(pos, 0, it); dot(); } open(); }); }
       if (name === "wkRefine"){
         // the panel grows smoothly to fit, up to the tallest it can be; only then does the middle scroll
         const sh = $("#inboxSheet"), body = $(".inboxBody"), top = body ? body.scrollTop : 0, h0 = sh.offsetHeight;
@@ -2483,6 +2607,7 @@ const NI = { // small icons for the notification menu
   checkins: '<svg viewBox="0 0 28 28"><path d="M14 3Q16.8 11.2 25 14Q16.8 16.8 14 25Q11.2 16.8 3 14Q11.2 11.2 14 3z" fill="#7d8ff0"/></svg>',
   test: '<svg viewBox="0 0 28 28"><path d="M14 4a7 7 0 017 7v5l2.5 4h-19L7 16v-5a7 7 0 017-7z" fill="#e6534b"/><circle cx="14" cy="23" r="2.5" fill="#e6534b"/></svg>',
   overdue: '<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#e6534b"/><rect x="12.8" y="8" width="2.4" height="8" rx="1.2" fill="#fff"/><circle cx="14" cy="19.5" r="1.4" fill="#fff"/></svg>',
+  repeat: '<svg viewBox="0 0 28 28"><rect x="3" y="3" width="22" height="22" rx="6" fill="#4fae5f"/><g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 7.5l2.5 2.5-2.5 2.5"/><path d="M8 13.5v-.5a3 3 0 013-3h9"/><path d="M10.5 20.5L8 18l2.5-2.5"/><path d="M20 14.5v.5a3 3 0 01-3 3H8"/></g></svg>',
   quiet: '<svg viewBox="0 0 28 28"><path d="M17 4.5a10 10 0 1 0 6.5 15.5A8.5 8.5 0 0 1 17 4.5z" fill="#5a6acf"/></svg>',
   snooze: '<svg viewBox="0 0 28 28"><path d="M4.5 8.5l4-4M23.5 8.5l-4-4" stroke="#e08a3c" stroke-width="2.4" stroke-linecap="round"/><circle cx="14" cy="15.5" r="9" fill="#f0a35e"/><path d="M14 10.5v5.5l3.5 2" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 24.5l1.8-2.2M20 24.5l-1.8-2.2" stroke="#e08a3c" stroke-width="2.2" stroke-linecap="round"/></svg>',
   stats: '<svg viewBox="0 0 28 28"><rect x="4.5" y="14" width="5" height="10" rx="1.6" fill="#4b8fe0"/><rect x="11.5" y="8.5" width="5" height="15.5" rx="1.6" fill="#4fae5f"/><rect x="18.5" y="4" width="5" height="20" rx="1.6" fill="#9b6bd8"/></svg>',
@@ -2510,9 +2635,10 @@ async function openNotifs(msg = "", section){
       ${timeRow("From", "quiet.start", !n.quiet.on)}${timeRow("Until", "quiet.end", !n.quiet.on)}`,
     snooze: `<div class="setLine stack"><div><h3>Snooze everything</h3><p>${n.snoozeUntil > Date.now() ? `Snoozed until ${new Date(n.snoozeUntil).toLocaleDateString([], {weekday: "long", month: "short", day: "numeric"})}, ${new Date(n.snoozeUntil).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})}.` : "Pause all notifications for a while, like on vacation."}</p></div>
       <div class="tRow optRow" style="grid-template-columns:repeat(4,1fr)">${[[0, "Off"], [1, "1 day"], [3, "3 days"], [7, "1 week"]].map(([d, l]) => `<button class="tChip ${(n.snoozeUntil > Date.now() ? d === n.snoozeDays : !d) ? "on" : ""}" data-act="snooze" data-days="${d}">${l}</button>`).join("")}</div></div>`,
+    repeat: `<div class="setLine stack"><div><h3>Recurring task suggestions</h3><p>The assistant notices things you do regularly, like an oil change, and asks in your Inbox whether to put the next one on your board.</p></div>${pickRow("repeatSuggest", [["due", "When it's due again"], ["done", "Right after I finish it"], ["off", "Off"]])}</div>`,
     checkins: `<div class="setLine"><div><h3>Check-ins</h3><p>A nudge from the assistant when a kind of task keeps slipping.</p></div>${sw("checkins", n.checkins)}</div>`,
     test: (sub ? '<div class="setLine"><div><h3>Test</h3><p>Send a notification to your devices now.</p></div><button class="btn" data-act="pushTest">Send</button></div>' : "")
-      + (sub && Sync.email() === "jonah.lozevski@gmail.com" ? `<div class="setLine"><div><h3>Try each kind</h3><p>Temporary, only on your account.</p></div><div class="setBtns"><button class="btn" data-act="pushKind" data-kind="digest">Summary</button><button class="btn" data-act="pushKind" data-kind="weekly">Weekly</button><button class="btn" data-act="pushKind" data-kind="checkin">Check-in</button><button class="btn" data-act="pushKind" data-kind="overdue">Overdue</button></div></div>` : "")
+      + (sub && Sync.email() === "jonah.lozevski@gmail.com" ? `<div class="setLine"><div><h3>Try each kind</h3><p>Temporary, only on your account.</p></div><div class="setBtns"><button class="btn" data-act="pushKind" data-kind="digest">Summary</button><button class="btn" data-act="pushKind" data-kind="weekly">Weekly</button><button class="btn" data-act="pushKind" data-kind="checkin">Check-in</button><button class="btn" data-act="pushKind" data-kind="overdue">Overdue</button><button class="btn" data-act="pushKind" data-kind="repeat">Recurring</button></div></div>` : "")
   };
   const note = msg ? `<p class="notifMsg">${esc(msg)}</p>` : "";
   let head, body;
@@ -2523,7 +2649,7 @@ async function openNotifs(msg = "", section){
     head = plainHead("Notifications", "closeNotifs");
     const onOff = v => v ? "On" : "Off";
     body = `<div class="setMenu">${menuRow("notifOpen", "device", NI.device, "This device", sub ? "On" : "Off")}</div>${note}
-      <div class="setMenu">${menuRow("notifOpen", "digest", NI.digest, "Daily summary", n.digest ? fmtTime(n.time) : "Off")}${menuRow("notifOpen", "weekly", NI.weekly, "Weekly schedule", n.weekly ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][n.weeklyDay] + " " + fmtTime(n.weeklyTime) : "Off")}${menuRow("notifOpen", "overdue", NI.overdue, "Overdue nudges", onOff(n.overdue.on))}${menuRow("notifOpen", "checkins", NI.checkins, "Check-ins", onOff(n.checkins))}</div>
+      <div class="setMenu">${menuRow("notifOpen", "digest", NI.digest, "Daily summary", n.digest ? fmtTime(n.time) : "Off")}${menuRow("notifOpen", "weekly", NI.weekly, "Weekly schedule", n.weekly ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][n.weeklyDay] + " " + fmtTime(n.weeklyTime) : "Off")}${menuRow("notifOpen", "overdue", NI.overdue, "Overdue nudges", onOff(n.overdue.on))}${menuRow("notifOpen", "checkins", NI.checkins, "Check-ins", onOff(n.checkins))}${menuRow("notifOpen", "repeat", NI.repeat, "Recurring suggestions", {due: "When due", done: "After finishing", off: "Off"}[n.repeatSuggest])}</div>
       <div class="setMenu">${menuRow("notifOpen", "quiet", NI.quiet, "Quiet hours", n.quiet.on ? fmtTime(n.quiet.start).replace(":00", "") + " – " + fmtTime(n.quiet.end).replace(":00", "") : "Off")}${menuRow("notifOpen", "snooze", NI.snooze, "Snooze", n.snoozeUntil > Date.now() ? "Until " + new Date(n.snoozeUntil).toLocaleDateString([], {weekday: "short"}) : "Off")}</div>
       ${sub ? `<div class="setMenu">${menuRow("notifOpen", "test", NI.test, "Test notifications", "")}</div>` : ""}`;
   }
@@ -2592,7 +2718,8 @@ function setAiStatus(state, text){
 // AI writes task names as [[Title]]: show them bold, in that task's priority color
 function taskRefs(text){
   return esc(text).replace(/\[\[(.+?)\]\]/g, (_, name) => {
-    const n = name.trim().toLowerCase(), t = data.tasks.find(x => x.title.trim().toLowerCase() === n) || data.tasks.find(x => x.title.toLowerCase().includes(n));
+    const n = name.trim().toLowerCase(), t = find(name.trim()) || data.tasks.find(x => x.title.trim().toLowerCase() === n) || data.tasks.find(x => x.title.toLowerCase().includes(n));
+    if (t && t.id === name.trim()) name = esc(t.title); // the AI sometimes writes a task's id instead of its name
     const c = !t ? "" : t.status === "open" ? t.color : "grey";
     return `<b class="tref${c ? " c-" + c : ""}">${name}</b>`;
   });
@@ -2611,7 +2738,7 @@ function renderChat(){
     const steps = m.steps && m.steps.length ? `<ol class="aiSteps">${m.steps.map(x => `<li>${taskRefs(x)}</li>`).join("")}</ol>`
       + (m.added ? `<div class="aiAdded">Added to the task</div>` : find(m.taskId) ? `<button class="btn aiAdd" data-act="addSteps" data-msg="${m.id}">Add as subtasks</button>` : "") : "";
     const acts = m.actions && m.actions.length ? `<ul class="actList">${m.actions.map(a => `<li>${describeAction(a)}</li>`).join("")}</ul>${m.applied === "yes" ? '<div class="aiAdded">Done</div>' : m.applied === "no" ? '<div class="aiAdded">Cancelled</div>' : m.applied === "none" ? "" : `<div class="actBtns"><button class="btn primary" data-act="actApply" data-msg="${m.id}">Apply</button><button class="btn" data-act="actCancel" data-msg="${m.id}">Cancel</button></div>`}` : "";
-    const inboxBtn = m.inbox ? `<button class="btn aiAdd" data-act="openInbox">Open Inbox</button>` : "";
+    const inboxBtn = m.inbox ? `<button class="btn aiAdd" data-act="openInbox" data-item="${esc(m.inbox)}">Open in Inbox</button>` : "";
     return stamp + `<div class="msg ${m.role}${m.pending ? " pending" : ""}">${m.role === "ai" ? taskRefs(m.text) : esc(m.text)}${draft}${acts}${steps}${opts}${inboxBtn}</div>`;
   }).join("");
   el.scrollTop = el.scrollHeight;
@@ -2655,7 +2782,7 @@ function focusTask(){ const m = data.log.slice(-20).reverse().find(x => x.taskId
 function chatContext(){
   const history = data.log.filter(x => x.role !== "event" && !x.pending).slice(-12).map(x => ({role: x.role, text: x.text + (x.draft ? "\n[draft given]" : "")}));
   const tasks = data.tasks.filter(t => t.status === "open").sort(bySort).map(t => ({title: t.title, board: data.settings.names[t.workspace], color: label(t.color), due: t.due}));
-  const board = data.tasks.map(t => ({id: t.id, title: t.title, status: t.status, color: t.color, board: t.workspace, cat: t.cat, due: t.due}));
+  const board = data.tasks.map(t => ({id: t.id, title: t.title, status: t.status, color: t.color, board: t.workspace, cat: t.cat, due: t.due, repeat: t.repeat ? {n: t.repeat.n, unit: t.repeat.unit, lead: t.repeat.lead} : undefined}));
   return {today: todayIso(), tasks, board, labels: data.settings.labels.home, colorMode: data.settings.colorMode, names: data.settings.names, messages: history};
 }
 function aiResult(m, r, taskId){
@@ -2670,7 +2797,8 @@ const COLOR_OK = ["red", "yellow", "green", "blue"];
 function cleanActions(list){
   return (Array.isArray(list) ? list : []).filter(a => a && typeof a === "object").map(a => {
     const op = String(a.op || "");
-    if (op === "create") return a.title ? {op, title: String(a.title).slice(0, 200), color: COLOR_OK.includes(a.color) ? a.color : "green", board: BOARDS.includes(a.board) ? a.board : (cur() === "all" ? shownBoards()[0] : cur()), due: /^(\d{4}-\d{2}-\d{2}|asap)$/.test(a.due || "") ? a.due : ""} : null;
+    const rp = a.repeat === null ? null : normRepeat(a.repeat && {...a.repeat, lead: a.repeat.lead ?? a.lead});
+    if (op === "create") return a.title ? {op, title: String(a.title).slice(0, 200), color: COLOR_OK.includes(a.color) ? a.color : "green", board: BOARDS.includes(a.board) ? a.board : (cur() === "all" ? shownBoards()[0] : cur()), due: /^(\d{4}-\d{2}-\d{2}|asap)$/.test(a.due || "") ? a.due : "", ...(rp ? {repeat: rp} : {})} : null;
     const t = find(String(a.id || "")); if (!t) return null;
     const who = {name: t.title, was: t.status === "open" ? t.color : "grey"};
     if (op === "delete") return {op, id: t.id, ...who};
@@ -2683,6 +2811,8 @@ function cleanActions(list){
       if (BOARDS.includes(a.board) && a.board !== t.workspace) f.board = a.board;
       if (typeof a.notes === "string" && a.notes !== t.notes) f.notes = a.notes.slice(0, 4000);
       if (["open", "done", "archived"].includes(a.status) && a.status !== t.status) f.status = a.status;
+      if (a.repeat === null && t.repeat) f.repeat = null;
+      else if (rp && JSON.stringify([rp.n, rp.unit, rp.lead]) !== JSON.stringify(t.repeat ? [t.repeat.n, t.repeat.unit, t.repeat.lead] : null)) f.repeat = rp;
       return Object.keys(f).length ? {op, id: t.id, ...f, ...who} : null;
     }
     return null;
@@ -2693,7 +2823,7 @@ function describeAction(a){
   const name = nm ? `<b class="tref c-${nc}">${esc(nm)}</b>` : "";
   const due = d => d === "asap" ? "ASAP" : d ? fromIso(d).toLocaleDateString([], {month: "short", day: "numeric"}) : "no date";
   if (a.op === "delete") return `<span class="actOp del">Delete</span>${name}`;
-  if (a.op === "create") return `<span class="actOp add">Add</span><b class="tref c-${a.color}">${esc(a.title)}</b> <span class="actMeta">to ${esc(data.settings.names[a.board])}${a.due ? ", due " + due(a.due) : ""}</span>`;
+  if (a.op === "create") return `<span class="actOp add">Add</span><b class="tref c-${a.color}">${esc(a.title)}</b> <span class="actMeta">to ${esc(data.settings.names[a.board])}${a.due ? ", due " + due(a.due) : ""}${a.repeat ? ", " + rptText(a.repeat).toLowerCase() : ""}</span>`;
   if (a.op === "subtasks") return `<span class="actOp">Steps</span>${name} <span class="actMeta">+${a.add.length}</span>`;
   const bits = [];
   if (a.title) bits.push(`rename to “${esc(a.title)}”`);
@@ -2702,6 +2832,7 @@ function describeAction(a){
   if (a.board) bits.push(`move to ${esc(data.settings.names[a.board])}`);
   if (a.notes !== undefined) bits.push("update details");
   if (a.status) bits.push(a.status === "done" ? "mark done" : a.status === "archived" ? "archive" : "reopen");
+  if (a.repeat !== undefined) bits.push(a.repeat ? `repeat ${rptText(a.repeat).toLowerCase()}` : "stop repeating");
   return `<span class="actOp">Edit</span>${name} <span class="actMeta">${bits.join(", ")}</span>`;
 }
 function applyActions(m){
@@ -2710,7 +2841,7 @@ function applyActions(m){
   change(`Applied ${acts.length} change${acts.length > 1 ? "s" : ""}`, () => {
     acts.forEach(a => {
       if (a.op === "delete"){ data.tasks = data.tasks.filter(x => x.id !== a.id); return; }
-      if (a.op === "create"){ data.tasks.push(normTask({title: a.title, color: a.color, workspace: a.board, due: a.due})); return; }
+      if (a.op === "create"){ data.tasks.push(normTask({title: a.title, color: a.color, workspace: a.board, due: a.due, repeat: a.repeat})); return; }
       const t = find(a.id); if (!t) return;
       if (a.op === "subtasks"){ a.add.forEach(text => t.subtasks.push({id: uid(), text, done: false})); return; }
       if (a.title) t.title = a.title;
@@ -2718,7 +2849,8 @@ function applyActions(m){
       if (a.due !== undefined) t.due = a.due;
       if (a.board){ t.workspace = a.board; t.x = t.y = null; }
       if (a.notes !== undefined) t.notes = a.notes;
-      if (a.status){ t.status = a.status; if (a.status === "done") t.doneAt = Date.now(); if (a.status === "archived") t.archivedAt = Date.now(); if (a.status === "open") t.doneAt = null; }
+      if (a.repeat !== undefined) t.repeat = a.repeat ? {...a.repeat, lead: null, next: t.status === "done" ? addInterval(todayIso(), a.repeat) : ""} : null;
+      if (a.status){ t.status = a.status; if (t.repeat) t.repeat.next = a.status === "done" ? addInterval(todayIso(), t.repeat) : a.status === "open" ? "" : t.repeat.next; if (a.status === "done") t.doneAt = Date.now(); if (a.status === "archived") t.archivedAt = Date.now(); if (a.status === "open") t.doneAt = null; }
     });
     m.applied = "yes";
   });
@@ -2739,7 +2871,7 @@ async function getStarted(t, force){
   aiResult(m, await askAI({mode: "start", force, task: taskInfo(t), ...chatContext()}), t.id);
 }
 function scheduleAsk(q){ // "make me a 3 day schedule", "plan my week", "plan the next 2 weeks"
-  if (!/\b(schedule|plan|calendar)\b/i.test(q)) return null;
+  if (!/\b(s?c?he?d[a-z]*|plan[a-z]*|calendar)\b/i.test(q)) return null; // typos too: "scheduel", "shedule"
   const words = {a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, couple: 2, few: 3};
   const m = q.match(/\b(\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|couple|few)(?:\s+of)?[\s-]+(day|week|month)s?\b/i);
   let n = null;
@@ -2969,7 +3101,7 @@ document.addEventListener("click", e => {
     case "notifOpen": setAnim = "slideIn"; openNotifs("", a.dataset.sec); break;
     case "notifBack": setAnim = "slideBack"; timeOpen = false; openNotifs("", null); break;
     case "closeInbox": Inbox.close(); break;
-    case "openInbox": closeChat(); Inbox.open(); break;
+    case "openInbox": closeChat(); Inbox.open(a.dataset.item); break;
     case "wkAccept": case "wkDismiss": case "wkRefine": case "wkHint": case "wkAnswer": case "mailNext": case "mailPrev": Inbox.act(a.dataset.act, a); break;
     case "closeNotifs": closeNotifs(); break;
     case "timeToggle": timeOpen = timeOpen === a.dataset.key ? false : a.dataset.key; openNotifs(); break;
@@ -3018,6 +3150,8 @@ document.addEventListener("click", e => {
     case "tourBack": tourStep--; showTourStep(); break;
     case "tourEnd": endTour(); break;
     case "startTour": closeSettings(); startTour(); break;
+    case "repeatPick": repeatPop(id, a); break;
+    case "repeatSet": { const v = a.dataset.val; closePop(); setRepeat(id, v === "none" ? null : normRepeat({n: +v.split(" ")[0], unit: v.split(" ")[1]})); break; }
     case "closeToast": $("#toast").classList.remove("show"); undoFn = null; break;
     case "undo": if (undoFn){ const f = undoFn; undoFn = null; $("#toast").classList.remove("show"); f(); } break;
   }

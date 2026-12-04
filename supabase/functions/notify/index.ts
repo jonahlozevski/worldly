@@ -12,7 +12,7 @@ webpush.setVapidDetails("https://jonahlozevski.github.io/worldly/", Deno.env.get
 
 type Sub = {user_id: string; endpoint: string; sub: any; tz: string};
 const DEFAULTS: any = {digest: true, time: "09:00", checkins: true, weekly: true, weeklyDay: 0, weeklyTime: "15:00",
-  quiet: {on: false, start: "22:00", end: "08:00"}, snoozeUntil: 0, overdue: {on: true, repeat: "once", scope: "all", time: "17:00"}};
+  quiet: {on: false, start: "22:00", end: "08:00"}, snoozeUntil: 0, overdue: {on: true, repeat: "once", scope: "all", time: "17:00"}, repeatSuggest: "due"};
 const mins = (t: string) => { const [h, m] = String(t || "0:0").split(":").map(Number); return h * 60 + m; };
 function quietNow(prefs: any, minutes: number) { // inside the person's quiet hours?
   const q = prefs.quiet || {}; if (!q.on) return false;
@@ -75,6 +75,97 @@ async function overdue(user: string, subs: Sub[], prefs: any, force = false) {
   if (!late.length) { if (force) await sendTo(subs, {title: "Nothing overdue", body: "You're all caught up.", url: "./"}); return; }
   const names = late.slice(0, 3).map((t: any) => t.title).join(", ") + (late.length > 3 ? ` +${late.length - 3} more` : "");
   await sendTo(subs, {title: late.length === 1 ? "1 task is overdue" : `${late.length} tasks are overdue`, body: names, url: "./", tag: "overdue"});
+}
+
+// Repeating tasks: a finished task with repeat.next gets a fresh open copy on the board a week before
+// that date (half the gap for short repeats). The copy's id is fixed (<id>~<date>), so it's made only once,
+// and if they delete it, it stays deleted.
+function addInterval(iso: string, rp: any) {
+  const d = new Date(iso + "T12:00:00Z"), n = +rp.n;
+  if (rp.unit === "day") d.setUTCDate(d.getUTCDate() + n);
+  if (rp.unit === "week") d.setUTCDate(d.getUTCDate() + 7 * n);
+  if (rp.unit === "month") { const day = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + n); d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate())); }
+  if (rp.unit === "year") d.setUTCFullYear(d.getUTCFullYear() + n);
+  return d.toISOString().slice(0, 10);
+}
+const leadDays = (rp: any) => Math.min(7, Math.floor(+rp.n * ({day: 1, week: 7, month: 30, year: 365} as any)[rp.unit] / 2));
+const minusDays = (iso: string, n: number) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
+async function spawnRepeats(user: string, tz: string, prefs: any) {
+  const today = localNow(tz).date;
+  const {data: rows} = await db.from("tasks").select("id,data").eq("user_id", user).eq("deleted", false);
+  const due = (rows || []).map(r => r.data).filter((t: any) => t.repeat?.next && t.status !== "open"
+    && minusDays(t.repeat.next, leadDays(t.repeat)) <= today);
+  for (const t of due) {
+    const id = `${String(t.id).split("~")[0]}~${t.repeat.next}`;
+    const copy = {id, title: t.title, workspace: t.workspace, color: t.color, status: "open", created: Date.now(), due: t.repeat.next, cat: t.cat || "",
+      notes: t.notes || "", subtasks: (t.subtasks || []).map((s: any) => ({id: crypto.randomUUID(), text: s.text, done: false})), images: [],
+      repeat: {n: t.repeat.n, unit: t.repeat.unit, lead: null, next: ""}, repeatOf: t.id};
+    // ignoreDuplicates: a copy that exists (even one they deleted) is left alone
+    await db.from("tasks").upsert({user_id: user, id, data: copy, deleted: false, modified: Date.now()}, {onConflict: "user_id,id", ignoreDuplicates: true});
+  }
+}
+async function repeatPush(user: string, subs: Sub[]) {
+  // one notification per repeating task that came back (it's on the board by now)
+  const {data: rows} = await db.from("tasks").select("data").eq("user_id", user).eq("deleted", false);
+  const back = (rows || []).map(r => r.data).filter((t: any) => t.repeatOf && t.status === "open");
+  for (const t of back) {
+    if (!(await once(user, "repeat", t.id))) continue;
+    const day = new Date(t.due + "T12:00:00Z").toLocaleDateString("en-US", {month: "short", day: "numeric", timeZone: "UTC"});
+    await sendTo(subs, {title: t.title, body: `Back on your board, due ${day}.`, url: "./", tag: "repeat-" + t.id});
+  }
+  // one notification per new suggestion in the Inbox
+  const {data: sug} = await db.from("inbox").select("id").eq("user_id", user).eq("kind", "repeat").eq("status", "new");
+  for (const s of sug || []) {
+    if (!(await once(user, "repeat-suggest", s.id))) continue;
+    await sendTo(subs, {title: "Worldly", body: "You have a new recurring task suggestion.", url: "./?inbox=1", tag: "repeat-suggest"});
+  }
+}
+
+// The assistant spots finished tasks that normally recur (oil change, dentist, haircut…) and asks in the Inbox
+// whether to put the next one on the board: "due" = when it's due again (default), "done" = right after finishing.
+const DAY = 864e5;
+async function suggestRepeats(user: string, tz: string, prefs: any) {
+  const mode = prefs.repeatSuggest || "due"; if (mode === "off") return;
+  const {data: prof} = await db.from("profiles").select("data").eq("user_id", user).maybeSingle();
+  if (prof?.data?.optOut) return; // AI turned off
+  const profile = prof?.data || {}, recurs: Record<string, any> = profile.recurs || {};
+  const {data: rows} = await db.from("tasks").select("data").eq("user_id", user).eq("deleted", false);
+  const all = (rows || []).map(r => r.data), key = (s: string) => String(s || "").trim().toLowerCase();
+  const openTitles = new Set(all.filter((t: any) => t.status === "open").map((t: any) => key(t.title)));
+  const repeating = new Set(all.filter((t: any) => t.repeat).map((t: any) => key(t.title)));
+  // the latest finished copy of each title that isn't already repeating or back on the board
+  const latest = new Map<string, any>();
+  for (const t of all) {
+    if (!t.doneAt || t.status === "open" || t.repeat || Date.now() - t.doneAt > 400 * DAY) continue;
+    const k = key(t.title); if (openTitles.has(k) || repeating.has(k)) continue;
+    if (!latest.has(k) || latest.get(k).doneAt < t.doneAt) latest.set(k, t);
+  }
+  let cands = [...latest.values()];
+  if (mode === "done") cands = cands.filter(t => Date.now() - t.doneAt < 3 * DAY);
+  if (!cands.length) return;
+  const unknown = cands.filter(t => !(t.id in recurs)).slice(0, 40);
+  if (unknown.length) {
+    const got = await gemini(`For each finished to-do item, say whether people normally have to do it again on a regular schedule
+(oil change, dentist checkup, haircut, replacing a filter, renewing a license, a yearly bill). One-off things (returning a
+package, replying to an email, buying a gift, a project) are no. Items:
+${unknown.map((t: any) => `${t.id}: ${t.title}`).join("\n")}
+Reply with JSON only: {"<id>": {"n": <number>, "unit": "day|week|month|year"} or null, ...} using the usual interval.`);
+    for (const t of unknown) {
+      const v = got && !Array.isArray(got) ? got[t.id] : undefined;
+      recurs[t.id] = v && ["day", "week", "month", "year"].includes(v.unit) && +v.n >= 1 && +v.n <= 400 ? {n: Math.round(+v.n), unit: v.unit} : 0;
+    }
+    const keep = Object.fromEntries(Object.entries(recurs).slice(-500));
+    await db.from("profiles").upsert({user_id: user, data: {...profile, recurs: keep}});
+  }
+  const today = localNow(tz).date, fmt = (ms: number) => new Intl.DateTimeFormat("en-CA", {timeZone: tz}).format(new Date(ms));
+  for (const t of cands) {
+    const rp = recurs[t.id]; if (!rp) continue;
+    const last = fmt(t.doneAt), due = addInterval(last, rp);
+    if (mode === "due" && (minusDays(due, leadDays(rp)) > today || due < minusDays(today, 30))) continue; // not yet, or long gone
+    // a fixed id: one suggestion per finished task, and a dismissed one stays dismissed
+    await db.from("inbox").upsert({user_id: user, id: `repeat-${t.id}`, kind: "repeat", status: "new",
+      data: {taskId: t.id, title: t.title, workspace: t.workspace, color: t.color, n: rp.n, unit: rp.unit, last, due, mode}}, {onConflict: "user_id,id", ignoreDuplicates: true});
+  }
 }
 
 // put a message from the assistant into the person's chat (it syncs to their devices)
@@ -243,6 +334,12 @@ Deno.serve(async (req) => {
       if (kind === "weekly") await weekly(user, subs, true);
       if (kind === "checkin") await checkins(user, subs, true);
       if (kind === "overdue") await overdue(user, subs, {}, true);
+      if (kind === "repeat") { // a sample recurring-task suggestion in the Inbox, plus its push
+        const last = new Date(Date.now() - 180 * 864e5).toISOString().slice(0, 10), due = new Date().toISOString().slice(0, 10);
+        await db.from("inbox").insert({user_id: user, id: `repeat-test-${Date.now()}`, kind: "repeat", status: "new",
+          data: {taskId: "", title: "Oil change", workspace: "home", color: "yellow", n: 6, unit: "month", last, due, mode: "due"}});
+        await sendTo(subs, {title: "Worldly", body: "You have a new recurring task suggestion.", url: "./?inbox=1", tag: "repeat-suggest"});
+      }
       return json({sent: subs.length - lastErrors.length, errors: lastErrors});
     }
     const sent = await sendTo(subs, {title: "Worldly", body: "Notifications are working.", url: "./"});
@@ -260,13 +357,15 @@ Deno.serve(async (req) => {
   if (subErr) return json({error: subErr.message, keyKind: (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "none").slice(0, 8)}, 500);
   const byUser = new Map<string, Sub[]>();
   (all || []).forEach((s: Sub) => byUser.set(s.user_id, [...(byUser.get(s.user_id) || []), s]));
-  const {data: settings} = await db.from("user_settings").select("user_id,data").in("user_id", [...byUser.keys()]);
-  const prefsOf = (u: string): any => { const d = (settings || []).find((x: any) => x.user_id === u)?.data || {}; return {...DEFAULTS, ...(d.notify || {}), colorMode: d.colorMode}; };
-  // learning and pattern tracking happen for everyone who has tasks
   const {data: owners} = await db.rpc("task_owners");
+  const {data: settings} = await db.from("user_settings").select("user_id,data").in("user_id", [...new Set([...byUser.keys(), ...(owners || []).map((o: any) => o.user_id)])]);
+  const prefsOf = (u: string): any => { const d = (settings || []).find((x: any) => x.user_id === u)?.data || {}; return {...DEFAULTS, ...(d.notify || {}), colorMode: d.colorMode}; };
+  // learning, pattern tracking and repeating tasks happen for everyone who has tasks
   const tzOf = (u: string) => (byUser.get(u) || [])[0]?.tz || "America/New_York";
   for (const o of owners || []) {
     const u = o.user_id;
+    try { await spawnRepeats(u, tzOf(u), prefsOf(u)); } catch (e) { console.error("repeat", u, e); }
+    try { await suggestRepeats(u, tzOf(u), prefsOf(u)); } catch (e) { console.error("repeat suggest", u, e); }
     try { await learnFromWork(u, tzOf(u)); } catch (e) { console.error("learn", u, e); }
     try { if (await once(u, "refine", localNow(tzOf(u)).date)) await refineProfile(u); } catch (e) { console.error("refine", u, e); }
     if (!byUser.has(u)) { try { if (await once(u, "struggles", localNow(tzOf(u)).date)) await struggles(u, tzOf(u)); } catch (e) { console.error("struggles", u, e); } }
@@ -279,6 +378,7 @@ Deno.serve(async (req) => {
     try { if (prefs.weekly) await weekly(user, subs, false, prefs); } catch (e) { console.error("weekly", user, e); }
     try { if (prefs.checkins) await checkins(user, subs); } catch (e) { console.error("checkins", user, e); }
     try { if ((prefs.overdue || DEFAULTS.overdue).on !== false) await overdue(user, subs, prefs); } catch (e) { console.error("overdue", user, e); }
+    try { await repeatPush(user, subs); } catch (e) { console.error("repeat push", user, e); }
   }
   return json({users: byUser.size});
 });

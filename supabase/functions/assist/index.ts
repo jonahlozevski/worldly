@@ -19,7 +19,7 @@ How you talk:
 - Never condescending. Plain words, short sentences. No markdown headings, no bold, no emojis.
 - Assume they are starting from zero on the subject: name the very first physical step and explain any jargon in a few words,
   unless they have shown in this conversation that they already know it. Then skip the basics.
-- When you mention one of their tasks by name, write its exact title in double square brackets, like [[Return package]].`;
+- When you mention one of their tasks by name, write its exact title in double square brackets, like [[Return package]]. Always the title, never its id.`;
 
 const SCHEMA = `Reply with JSON only, no other text. Shape:
 {"type": "question" | "plan",
@@ -29,15 +29,16 @@ const SCHEMA = `Reply with JSON only, no other text. Shape:
  "draft": "optional: a finished piece of writing you produced for them (an email, message, list, post) ready to copy, else empty",
  "actions": [] or a list of changes to make to their board, ONLY when they ask you to change tasks (delete, edit, rename, move, re-prioritize, set/clear due dates, complete, archive, create, add steps). Each item is one of:
    {"op": "delete", "id": "..."}
-   {"op": "update", "id": "...", "title"?: "...", "color"?: "red|yellow|green|blue", "due"?: "YYYY-MM-DD" | "asap" | "", "board"?: "home|work|business", "notes"?: "...", "status"?: "open|done|archived"}
-   {"op": "create", "title": "...", "color"?: "...", "board"?: "...", "due"?: "..."}
+   {"op": "update", "id": "...", "title"?: "...", "color"?: "red|yellow|green|blue", "due"?: "YYYY-MM-DD" | "asap" | "", "board"?: "home|work|business", "notes"?: "...", "status"?: "open|done|archived", "repeat"?: {"n": 6, "unit": "day|week|month|year"} | null}
+   {"op": "create", "title": "...", "color"?: "...", "board"?: "...", "due"?: "...", "repeat"?: {"n": ..., "unit": "..."}}
+   "repeat" makes a task come back on the board after it's finished (e.g. "every 6 months" = {"n":6,"unit":"month"}); null stops it repeating.
    {"op": "subtasks", "id": "...", "add": ["step", ...]}
    Use only task ids from the list below. Never include tasks they didn't ask about. When you return actions, "reply" is one short sentence summarizing the change using their priority names (not color names) and ending with "Tap Apply to confirm." The list of changes is shown under it, so don't repeat every task.
- "schedule": null, or {"days": 1-31, "start": "today" | "tomorrow"} ONLY when they ask you to plan/schedule a number of days (e.g. "plan my next 10 days", "help me plan this week" = 7, "plan the rest of the month"); then keep "reply" to one short sentence saying you're putting it together,
+ "schedule": null, or {"days": 1-31, "start": "today" | "tomorrow"} whenever they ask you to plan/schedule a number of days (even with typos; never write the schedule out in "reply", "steps" or "draft" yourself) (e.g. "plan my next 10 days", "help me plan this week" = 7, "plan the rest of the month"); then keep "reply" to one short sentence saying you're putting it together,
  "remember": ["0-2 short lasting facts about the person learned from their latest message only: skills, experience level, tools they have, preferences, constraints. Third person, under 12 words each, e.g. 'Knows basic Photoshop', 'Has no car'. Empty if nothing new."]}`;
 
 type Task = {title: string; board?: string; color?: string; due?: string; notes?: string; subtasks?: string[]};
-const fmtId = (t: any) => `${t.id} | ${t.title} | ${t.status || "open"} | ${t.color || ""} | ${t.board || ""}${t.cat ? ` | cat ${t.cat}` : ""}${t.due ? ` | due ${t.due}` : ""}`;
+const fmtId = (t: any) => `${t.id} | ${t.title} | ${t.status || "open"} | ${t.color || ""} | ${t.board || ""}${t.cat ? ` | cat ${t.cat}` : ""}${t.due ? ` | due ${t.due}` : ""}${t.repeat ? ` | repeats every ${t.repeat.n} ${t.repeat.unit}` : ""}`;
 const fmt = (t: Task) => `- ${t.title}${t.board ? ` [${t.board}]` : ""}${t.color ? ` (${t.color})` : ""}${t.due ? ` due ${t.due}` : ""}`;
 
 async function ask(prompt: string): Promise<string> {
