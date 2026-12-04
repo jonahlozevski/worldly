@@ -108,6 +108,7 @@ body.modalOpen{overflow:hidden}
 .tabRow{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px}
 .tabRow .tabs{margin-bottom:0}
 .tabs.compact .tab:not(.on) .tabName{display:none}
+.cardTop.tight .archEnd{display:none}
 .tabs.compact .tab:not(.on){margin-right:14px}
 .archLink{font-size:14px;font-weight:600;color:var(--faint);white-space:nowrap}
 .archLink:hover{color:var(--ink2)}
@@ -1602,7 +1603,7 @@ function card(t){
           ${planTag(t)}
           ${t.repeat ? `<span class="rptTag" title="${esc(rptText(t.repeat))}">${RPT_SVG}</span>` : ""}
           <span class="spacer"></span>
-          ${isDone ? `<button class="archiveBtn" data-act="archive" title="Move to archive">${t.repeat || planTag(t) ? "Arch" : "Archive"}</button>` : ""}
+          ${isDone ? `<button class="archiveBtn" data-act="archive" title="Move to archive">Arch<span class="archEnd">ive</span></button>` : ""}
           <button class="check" data-act="done" title="${isDone ? "Mark not done" : "Mark done"}" aria-label="${isDone ? "Mark not done" : "Mark done"}">${CHECK_SVG}</button>
         </div>
         <h3 class="title">${esc(t.title)}</h3>
@@ -1660,8 +1661,16 @@ function renderBoard(){
     return;
   }
   board.innerHTML = tasks.map(t => `<div class="slot" data-id="${t.id}">${card(t)}</div>`).join("") + ghostHtml;
+  fitCards();
 }
 
+// done cards: "Archive" shortens to "Arch" only when the top row really doesn't fit
+function fitCards(){
+  document.querySelectorAll("#board .card.isDone .cardTop").forEach(top => {
+    top.classList.remove("tight");
+    if (top.scrollWidth > top.clientWidth + 1) top.classList.add("tight");
+  });
+}
 function renderArchive(){
   const board = $("#board");
   board.classList.remove("stack", "grid"); board.style.minHeight = "";
