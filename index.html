@@ -489,7 +489,7 @@ body.modalOpen{overflow:hidden}
 .clip svg{width:14px;height:14px}
 .flipped .clip{visibility:hidden}
 .lightbox{position:fixed;inset:0;z-index:90;background:rgba(15,15,20,.92);display:grid;place-items:center;overflow:hidden;touch-action:none}
-.lightbox img{max-width:94vw;max-height:88vh;border-radius:12px;user-select:none;-webkit-user-drag:none;transition:transform .15s;will-change:transform}
+.lightbox img{max-width:80vw;max-height:75vh;border-radius:12px;user-select:none;-webkit-user-drag:none;transition:transform .15s;will-change:transform}
 .lightbox.dragging img{transition:none}
 .lightbox:not([hidden]){animation:lbFade .22s ease}
 .lightbox:not([hidden]) img{animation:lbPop .28s cubic-bezier(.2,.9,.3,1.15)}
@@ -788,7 +788,7 @@ body.modalOpen{overflow:hidden}
 .fbChips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
 .fbChip{padding:8px 14px;border-radius:999px;background:var(--soft);font-size:14px;font-weight:600;color:var(--ink2)}
 .fbChip.on{background:var(--ink);color:var(--onInk)}.fbChip.add{background:none;color:var(--muted);border:1.5px dashed var(--soft2)}
-.fbHead{display:flex;align-items:center;gap:14px;margin:4px 0 18px}.fbHead h2{margin:0;font-size:24px;cursor:pointer}
+.fbHead{display:flex;align-items:center;gap:14px;margin:4px 0 18px}.fbName{margin:0;font:inherit;font-size:24px;font-weight:800;color:var(--ink);background:transparent;border:0;outline:0;padding:2px 6px;margin-left:-6px;border-radius:8px;min-width:0;max-width:100%}.fbName:hover{background:var(--soft)}.fbName:focus{background:var(--soft)}
 .fbMembers{display:flex;cursor:pointer}.fbMembers .fbAv{margin-left:-6px;box-shadow:0 0 0 2px var(--bg)}.fbMembers .fbAv:first-child{margin-left:0}
 .fbAv{display:inline-grid;place-items:center;flex:0 0 auto;width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:700;color:#fff;background:hsl(var(--h,220) 55% 58%)}
 .fbAv.more{background:var(--soft2);color:var(--ink2)}
@@ -800,7 +800,7 @@ body.modalOpen{overflow:hidden}
 .fbNotes{margin-top:26px;border-radius:16px;background:var(--soft);overflow:hidden}
 .fbNoteBar{display:flex;align-items:center;gap:10px;width:100%;padding:12px 16px;font-size:14px;color:var(--ink2);text-align:left}
 .fbNoteBar>span:not(.fbAv){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fbNoteBar em{font-style:normal;font-size:12px;color:var(--muted);flex:0 0 auto}
-.fbNoteList{max-height:260px;overflow:auto;padding:12px 16px;display:flex;flex-direction:column;gap:12px}
+.fbNoteList{max-height:260px;overflow:auto;padding:14px 16px 12px;display:flex;flex-direction:column;gap:12px}
 .fbNote{display:flex;gap:10px;cursor:pointer}.fbNote b{font-size:13px}.fbNote p{margin:2px 0 4px;font-size:14px;line-height:1.4;color:var(--ink2)}
 .fbNotes .frForm{padding:10px 12px;border-top:1px solid var(--line)}
 .frForm{display:flex;gap:8px;margin-top:10px}.frForm + .setLine{margin-top:16px}
@@ -825,6 +825,8 @@ body.modalOpen{overflow:hidden}
 .fbReactPick{display:flex;align-items:center;gap:6px;margin:6px 0 4px}.fbReactPick button{width:40px;height:40px;border-radius:12px;font-size:20px;background:rgba(var(--hiRGB),.55)}
 #confirmSheet .btn:not(.primary):not(.danger.armed){background:var(--soft)} /* filled buttons, like everywhere else */
 #confirmSheet .frSub{border-top:1px solid var(--line);margin-top:14px;padding-top:16px}
+.rIcon{width:1.25em;height:1.25em;display:block}.fbReacts i{display:inline-flex;align-items:center;gap:2px}.fbReacts .rIcon{width:14px;height:14px}
+.fbReactPick button{display:grid;place-items:center}.fbReactPick button .rIcon{width:24px;height:24px}.fbEmoji .rIcon{width:20px;height:20px}
 #confirmSheet.small{width:min(300px, calc(100vw - 32px))}
 .fbEmoji{font-size:18px}.fbEmoji svg{width:20px;height:20px}
 .fbNoteBar>span.fbChatIcon{flex:0 0 auto;overflow:visible}.fbNoteBar>span.fbChatText{flex:1;white-space:normal}
@@ -843,7 +845,7 @@ body.modalOpen{overflow:hidden}
 .fbAttach{flex:0 0 auto;width:40px;display:grid;place-items:center;color:var(--muted)}.fbAttach svg{width:22px;height:22px}.fbAttach:hover{color:var(--ink2)}
 .picOpen{padding:0;width:100%;height:100%;display:block}
 .fbNoteBar svg,.fbChatHead svg{width:18px;height:18px;stroke:var(--muted);stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
-.fbChatHead{display:flex;align-items:center;width:100%;padding:12px 16px 4px;font-size:14px;text-align:left}
+.fbChatHead{display:flex;align-items:center;width:100%;padding:12px 16px 2px;font-size:14px;text-align:left}
 .fbNoteWho{display:flex;align-items:baseline;gap:8px}.fbNoteWho time{font-size:11.5px;color:var(--muted)}
 .fbSys{font-size:12.5px;color:var(--muted);text-align:center;padding:2px 0}.fbSys b{color:var(--ink2);font-weight:600}
 .fbReactPick button.on{box-shadow:0 0 0 2px var(--ink);background:var(--panel)}
@@ -2328,10 +2330,10 @@ const Lightbox = (() => {
   function close(){ el().hidden = true; img().src = ""; }
   function step(d){ i = (i + d + list.length) % list.length; show(); }
   function zoomAt(nz, cx, cy){
-    nz = Math.min(5, Math.max(1, nz));
+    nz = Math.min(5, Math.max(.4, nz));
     const r = el().getBoundingClientRect(), ox = cx - r.width / 2 - x, oy = cy - r.height / 2 - y;
     x -= ox * (nz / z - 1); y -= oy * (nz / z - 1); z = nz;
-    if (z === 1){ x = y = 0; }
+    if (z <= 1){ x = y = 0; }
     apply();
   }
   function init(){
@@ -2357,9 +2359,9 @@ const Lightbox = (() => {
       L.classList.remove("dragging");
       if (moved) return;
       const now = Date.now();
-      if (now - lastTap < 300){ zoomAt(z > 1 ? 1 : 2.5, e.clientX, e.clientY); lastTap = 0; return; }
+      if (now - lastTap < 300){ zoomAt(z !== 1 ? 1 : 2.5, e.clientX, e.clientY); lastTap = 0; return; }
       lastTap = now;
-      if (z === 1) setTimeout(() => { if (lastTap === now) close(); }, 300); // a single tap anywhere closes (waits a moment in case it's a double-tap to zoom)
+      if (z <= 1) setTimeout(() => { if (lastTap === now) close(); }, 300); // a single tap anywhere closes (waits a moment in case it's a double-tap to zoom)
     };
     L.addEventListener("pointerup", up); L.addEventListener("pointercancel", up);
     L.addEventListener("wheel", e => { e.preventDefault(); zoomAt(z * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); }, {passive: false});
@@ -3215,7 +3217,14 @@ $("#chatBtn").addEventListener("click", () => $("#chat").hidden ? openChat() : c
    Friend boards live only online (no offline copy); everything is protected by row level security. */
 const SHARE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L8 7m4-4l4 4"/><path d="M5 11v8a2 2 0 002 2h10a2 2 0 002-2v-8"/></svg>';
 const FRIENDS_SVG = '<svg viewBox="0 0 28 28"><circle cx="10" cy="10" r="4.2" fill="#7cc0f2"/><path d="M2.5 22.5c.6-4.2 3.6-6.5 7.5-6.5s6.9 2.3 7.5 6.5z" fill="#7cc0f2"/><circle cx="19" cy="11" r="3.6" fill="#9b8cf0"/><path d="M13.6 22.5c.5-3.6 2.8-5.7 5.4-5.7 3.3 0 5.9 2.1 6.5 5.7z" fill="#9b8cf0"/></svg>';
-const REACTS = ["👍", "❤️", "❓", "😂"];
+const REACTS = ["👍", "❤️", "😍", "😂", "❓"];
+const REACT_SVG = {
+  "👍": '<rect x="3" y="12" width="5" height="12" rx="1.5" fill="#e0a92e"/><path d="M10 12l4.5-7.5c.6-1 2.6-.8 2.6 1.2V11h5.4c1.6 0 2.8 1.5 2.4 3l-1.8 7.6c-.3 1.4-1.5 2.4-3 2.4H10z" fill="#f5c842"/>',
+  "❤️": '<path d="M14 24.5S3 17.8 3 10.4C3 7 5.6 4.5 8.8 4.5c2.2 0 4.1 1.2 5.2 3 1.1-1.8 3-3 5.2-3 3.2 0 5.8 2.5 5.8 5.9 0 7.4-11 14.1-11 14.1z" fill="#ef5a6f"/>',
+  "😍": '<circle cx="14" cy="14" r="11" fill="#f5c842"/><path d="M10 14s-3.5-2-3.5-4.2a1.75 1.75 0 013.5-.6 1.75 1.75 0 013.5.6C13.5 12 10 14 10 14zM18 14s-3.5-2-3.5-4.2a1.75 1.75 0 013.5-.6 1.75 1.75 0 013.5.6C21.5 12 18 14 18 14z" fill="#ef5a6f"/><path d="M9.5 17.5q4.5 4 9 0" stroke="#7a5a12" stroke-width="1.9" fill="none" stroke-linecap="round"/>',
+  "😂": '<circle cx="14" cy="14" r="11" fill="#f5c842"/><path d="M8.5 11.5q1.7-2 3.4 0M16.1 11.5q1.7-2 3.4 0" stroke="#7a5a12" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M8.5 15.5h11a5.5 5.5 0 01-11 0z" fill="#7a5a12"/><path d="M4.5 13.5c-1.6 2-1.6 3.8 0 4.4 1.6-.6 1.6-2.4 0-4.4zM23.5 13.5c-1.6 2-1.6 3.8 0 4.4 1.6-.6 1.6-2.4 0-4.4z" fill="#7cc0f2"/>',
+  "❓": '<circle cx="14" cy="14" r="11" fill="#9b8cf0"/><path d="M10.6 11a3.4 3.4 0 116.1 2c-.9 1-2.7 1.7-2.7 3.5" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="14" cy="20.3" r="1.6" fill="#fff"/>'};
+const RI = e => REACT_SVG[e] ? `<svg class="rIcon" viewBox="0 0 28 28" aria-label="${e}">${REACT_SVG[e]}</svg>` : e;
 const Friends = (() => {
   let me = null, myName = "", names = {}, friends = [], requests = [], boards = [], loaded = false;
   let boardId = null, tasks = [], notes = [], reacts = [], members = [], notesOpen = false, chan = null, reloadT = null, openTask = null, msg = "";
@@ -3404,10 +3413,11 @@ const Friends = (() => {
   }
   const reactBar = id => { const rs = reacts.filter(x => x.target_id === id); if (!rs.length) return "";
     const c = {}; rs.forEach(x => c[x.emoji] = (c[x.emoji] || 0) + 1);
-    return `<span class="fbReacts">${REACTS.filter(e => c[e]).map(e => `<i class="${rs.some(x => x.emoji === e && x.user_id === me) ? "mine" : ""}" title="${esc(rs.filter(x => x.emoji === e).map(x => nameOf(x.user_id)).join(", "))}">${e}${c[e] > 1 ? c[e] : ""}</i>`).join("")}</span>`; };
+    return `<span class="fbReacts">${REACTS.filter(e => c[e]).map(e => `<i class="${rs.some(x => x.emoji === e && x.user_id === me) ? "mine" : ""}" title="${esc(rs.filter(x => x.emoji === e).map(x => nameOf(x.user_id)).join(", "))}">${RI(e)}${c[e] > 1 ? c[e] : ""}</i>`).join("")}</span>`; };
   const sysDone = n => n.text.startsWith("[done] ") ? n.text.slice(7) : "";
+  const sysText = n => n.text.startsWith("[done] ") ? `completed “${esc(n.text.slice(7))}”` : n.text.startsWith("[rename] ") ? `renamed the board to “${esc(n.text.slice(9))}”` : "";
   const noteImg = n => { if (!n.text.startsWith("[img] ")) return null; try { return JSON.parse(n.text.slice(6)); } catch { return null; } };
-  const notePreview = n => sysDone(n) ? `${esc(nameOf(n.user_id))} completed “${esc(sysDone(n))}”` : `${esc(nameOf(n.user_id))}: ${noteImg(n) ? "sent a picture" : esc(n.text)}`;
+  const notePreview = n => sysText(n) ? `${esc(nameOf(n.user_id))} ${sysText(n)}` : `${esc(nameOf(n.user_id))}: ${noteImg(n) ? "sent a picture" : esc(n.text)}`;
   let fbBusy = 0;
   const pickFiles = (accept, fn) => { const f = document.createElement("input"); f.type = "file"; f.accept = accept; f.multiple = true; f.onchange = () => f.files.length && fn([...f.files]); f.click(); };
   const stamp = iso => { const d = new Date(iso), t = d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}), days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
@@ -3421,7 +3431,7 @@ const Friends = (() => {
     const sorted = tasks.slice().sort((x, y) => (x.data.done ? 1 : 0) - (y.data.done ? 1 : 0) || new Date(x.created_at) - new Date(y.created_at));
     const last = notes[notes.length - 1];
     v.innerHTML = chips + `
-      <div class="fbHead"><h2 data-act="fr" data-fr="rename" title="Rename">${esc(b.name)}</h2>
+      <div class="fbHead"><input class="fbName" id="fbName" value="${esc(b.name)}" maxlength="40" aria-label="Board name" spellcheck="false" size="${Math.max(4, b.name.length)}">
         <span class="fbMembers" data-act="fr" data-fr="members" title="Members">${members.slice(0, 6).map(avatar).join("")}${members.length > 6 ? `<span class="fbAv more">+${members.length - 6}</span>` : ""}</span>
         <span class="spacer"></span><button class="btn" data-act="fr" data-fr="members">Invite</button></div>
       <div class="board ${boardMetrics().stack ? "stack" : "grid"} fbGrid">${sorted.map(t => { const d = t.data, subs = d.subtasks || [], c = COLORS.includes(d.color) ? d.color : "green";
@@ -3433,7 +3443,7 @@ const Friends = (() => {
           ${reactBar(t.id)}</div></div></article></div>`; }).join("") || `<div class="boardEmpty"><b>Nothing here yet.</b>Type a task above and press Enter to add it to ${esc(b.name)}.</div>`}</div>
       <div class="fbNotes ${notesOpen ? "open" : ""}">
         ${notesOpen ? `<button class="fbChatHead" data-act="fr" data-fr="notesClose" aria-expanded="true"><b>Group chat</b><span class="spacer"></span><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
-          <div class="fbNoteList">${notes.map(n => sysDone(n) ? `<div class="fbSys"><b>${esc(nameOf(n.user_id))}</b> completed “${esc(sysDone(n))}” · ${stamp(n.created_at)}</div>`
+          <div class="fbNoteList">${notes.map(n => sysText(n) ? `<div class="fbSys"><b>${esc(nameOf(n.user_id))}</b> ${sysText(n)} · ${stamp(n.created_at)}</div>`
             : `<div class="fbNote" data-act="fr" data-fr="noteReact" data-id="${n.id}">${avatar(n.user_id)}<div class="fbNoteBody"><div class="fbNoteWho"><b>${esc(nameOf(n.user_id))}</b><time>${stamp(n.created_at)}</time></div>${noteImg(n) ? `<button class="fbChatPic" data-act="fr" data-fr="chatPic" data-id="${n.id}" aria-label="Open picture"><img data-path="${esc(noteImg(n).path)}" alt=""${noteImg(n).bg ? ` style="background:${noteImg(n).bg}"` : ""}></button>` : `<p>${esc(n.text)}</p>`}${reactBar(n.id)}</div></div>`).join("") + (fbBusy ? '<div class="fbNote"><div class="fbChatPic loading"></div></div>' : "") || '<p class="memNone">No messages yet.</p>'}</div>
           <form class="frForm" data-form="note"><button type="button" class="fbAttach" data-act="fr" data-fr="chatAttach" aria-label="Send a picture" title="Send a picture"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" fill="currentColor"/><circle cx="9" cy="10" r="1.8" fill="var(--soft)"/><path d="M5 17l4.5-4.5 3 3 2.5-2.5L19 17z" fill="var(--soft)"/></svg></button><input id="fbNoteIn" placeholder="Message everyone…" maxlength="500" autocomplete="off"><button class="btn" type="submit">Send</button></form>`
         : `<button class="fbNoteBar" data-act="fr" data-fr="notes" aria-expanded="false"><span class="fbChatIcon">${CHAT_ICON}</span><span class="fbChatText"><b class="fbChatTitle">Group chat</b><span class="fbChatLast"><span>${last ? notePreview(last) : "Say hi to everyone on the board"}</span>${last ? `<em>${stamp(last.created_at)}</em>` : ""}</span></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>`}
@@ -3458,7 +3468,7 @@ const Friends = (() => {
     const mine = (reacts.find(x => x.target_id === t.id && x.user_id === me) || {}).emoji;
     const sh = $("#fbSheet"); sh.className = "sheet fbSheet c-" + c; sh.dataset.id = t.id;
     sh.innerHTML = `<div class="edTop"><div class="viewMeta">${avatar(t.created_by)}<span>Added by ${esc(nameOf(t.created_by))}${t.updated_by !== t.created_by ? ` · edited by ${esc(nameOf(t.updated_by))}` : ""}</span></div>
-        <button class="x fbEmoji ${mine ? "on" : ""}" data-act="fr" data-fr="noteReact" data-id="${t.id}" aria-label="React">${mine || '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor"/><circle cx="9" cy="10" r="1.3" fill="var(--panel,#fff)"/><circle cx="15" cy="10" r="1.3" fill="var(--panel,#fff)"/><path d="M8 14a4.5 4.5 0 008 0" stroke="var(--panel,#fff)" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>'}</button>
+        <button class="x fbEmoji ${mine ? "on" : ""}" data-act="fr" data-fr="noteReact" data-id="${t.id}" aria-label="React">${mine ? RI(mine) : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor"/><circle cx="9" cy="10" r="1.3" fill="var(--panel,#fff)"/><circle cx="15" cy="10" r="1.3" fill="var(--panel,#fff)"/><path d="M8 14a4.5 4.5 0 008 0" stroke="var(--panel,#fff)" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>'}</button>
         <button class="x ${d.done ? "on" : ""}" data-act="fr" data-fr="done" data-id="${t.id}" aria-label="Mark done" style="margin-left:0">${CHECK_SVG}</button><button class="x" data-act="fr" data-fr="closeTask" aria-label="Close" style="margin-left:0">×</button></div>
       <textarea class="edTitle" data-fb="title" rows="1" aria-label="Title">${esc(d.title)}</textarea>
       ${reactBar(t.id) ? `<div class="fbReactPick">${reactBar(t.id)}</div>` : ""}
@@ -3475,7 +3485,7 @@ const Friends = (() => {
   function membersSheet(){
     const b = boards.find(x => x.id === boardId); if (!b) return;
     const addable = friends.filter(u => !members.includes(u));
-    ask2(`${esc(b.name)}`, `<div class="frList">${members.map(u => `<div class="frRow">${avatar(u)}<span class="frName">${esc(nameOf(u))}</span><span class="spacer"></span>${u === me ? `<button class="wkDismiss" data-act="fr" data-fr="leave">Leave</button>` : `<button class="wkDismiss" data-act="fr" data-fr="kick" data-u="${u}">Remove</button>`}</div>`).join("")}</div>
+    ask2(`${esc(b.name)}`, `<div class="frList">${members.map(u => `<div class="frRow">${avatar(u)}<span class="frName">${esc(nameOf(u))}</span><span class="spacer"></span>${u === me ? `<button class="btn danger" data-act="fr" data-fr="leave">Leave</button>` : `<button class="btn" data-act="fr" data-fr="kick" data-u="${u}">Remove</button>`}</div>`).join("")}</div>
       ${addable.length ? `<h3 class="frSub">Add friends</h3><div class="frList">${addable.map(u => `<div class="frRow">${avatar(u)}<span class="frName">${esc(nameOf(u))}</span><span class="spacer"></span><button class="btn" data-act="fr" data-fr="addMember" data-u="${u}">Add</button></div>`).join("")}</div>`
         : friends.length ? "" : `<p class="frSub">Add friends first: Friends at the bottom of the screen.</p>`}`);
   }
@@ -3528,7 +3538,7 @@ const Friends = (() => {
     if (k === "delete") return ask("Delete this task?", "It's removed for everyone on the board.", "Delete", async () => { await sb().from("ftasks").delete().eq("id", id); closeTask(); loadBoard(); });
     if (k === "react" || k === "noteReact"){
       if (k === "noteReact"){ if (!notes.some(x => x.id === id) && !t) return; const cur = (reacts.find(x => x.target_id === id && x.user_id === me) || {}).emoji;
-        return ask2("React", `<div class="fbReactPick">${REACTS.map(e => `<button class="${cur === e ? "on" : ""}" data-act="fr" data-fr="react" data-id="${id}" data-e="${e}">${e}</button>`).join("")}</div>`, true); }
+        return ask2("React", `<div class="fbReactPick">${REACTS.map(e => `<button class="${cur === e ? "on" : ""}" data-act="fr" data-fr="react" data-id="${id}" data-e="${e}">${RI(e)}</button>`).join("")}</div>`, true); }
       const e = a.dataset.e, cur2 = reacts.find(x => x.target_id === id && x.user_id === me);
       if (cur2 && cur2.emoji === e) await sb().from("freactions").delete().match({target_id: id, user_id: me});
       else await sb().from("freactions").upsert({board_id: boardId, target_id: id, user_id: me, emoji: e}, {onConflict: "target_id,user_id"});
@@ -3559,6 +3569,15 @@ const Friends = (() => {
       const {error} = await sb().from("fnotes").insert({board_id: boardId, text: v.slice(0, 500)}); if (error) toast("Couldn't send the note."); else loadBoard(); }
   });
   $("#friendsModal").addEventListener("pointerdown", e => { if (e.target.id === "friendsModal"){ swallowUntil = Date.now() + 500; closeSettings(); } });
+  document.addEventListener("input", e => { if (e.target.id === "fbName") e.target.size = Math.max(4, e.target.value.length); });
+  document.addEventListener("keydown", e => { if (e.target.id === "fbName" && (e.key === "Enter" || e.key === "Escape")){ if (e.key === "Escape"){ const b = boards.find(x => x.id === boardId); if (b) e.target.value = b.name; } e.target.blur(); } });
+  document.addEventListener("change", async e => {
+    if (e.target.id !== "fbName") return;
+    const b = boards.find(x => x.id === boardId), v = e.target.value.trim().slice(0, 40); if (!b) return;
+    if (!v || v === b.name){ e.target.value = b.name; return; }
+    const {error} = await sb().from("fboards").update({name: v}).eq("id", b.id); if (error) return toast("Couldn't rename the board.");
+    b.name = v; await sb().from("fnotes").insert({board_id: b.id, text: "[rename] " + v}); await load(); loadBoard();
+  });
   $("#fbModal").addEventListener("pointerdown", e => { if (e.target.id === "fbModal"){ swallowUntil = Date.now() + 500; closeTask(); } });
   return {load, has, render: () => render(), addTask, share, openSettings, closeSettings, act};
 })();
