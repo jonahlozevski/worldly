@@ -744,7 +744,7 @@ body.modalOpen{overflow:hidden}
 .rptNote.c-red{background:var(--red)}.rptNote.c-yellow{background:var(--yellow)}.rptNote.c-green{background:var(--green)}.rptNote.c-blue{background:var(--blue)}
 .rptNote .cardTop{display:flex;align-items:center;gap:8px}.rptNote .boardTag svg{width:14px;height:14px}
 .rptNote .dueChip{font-size:10.5px;letter-spacing:.06em;color:rgba(var(--inkRGB),.55)}
-.rptNote .catMark{right:8px;bottom:8px;width:96px;height:96px}
+.rptClip{position:absolute;inset:0;overflow:hidden;border-radius:16px;pointer-events:none}.rptNote .catMark{right:-12px;bottom:-14px;width:112px;height:112px}
 .rptNote .title{margin:14px 0 0;font-size:18px;line-height:1.2;overflow-wrap:anywhere}
 .rptNext{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--muted)}
 .rptGhost{padding:5px 9px;border-radius:8px;border:1.5px dashed var(--soft2);color:var(--ink2)}
@@ -2569,7 +2569,7 @@ const Inbox = (() => {
       <p class="wkNote">${text}</p>
       <div class="rptPreview"><div class="rptNote c-${c}"><span class="pin"></span>
         <div class="cardTop"><span class="boardTag">${BOARD_ICONS[d.workspace] || BOARD_ICONS.home}</span><span class="dueChip ${dayDiff(d.due) < 0 ? "late" : ""}">DUE: <b>${mmdd(d.due < todayIso() ? todayIso() : d.due)}</b></span><span class="rptTag">${RPT_SVG}</span></div>
-        <h3 class="title">${esc(d.title)}</h3>${CATS[d.cat] ? `<span class="catMark" aria-hidden="true">${catSvg(d.cat)}</span>` : ""}</div>
+        <h3 class="title">${esc(d.title)}</h3>${CATS[d.cat] ? `<span class="rptClip"><span class="catMark" aria-hidden="true">${catSvg(d.cat)}</span></span>` : ""}</div>
         <div class="rptNext"><span>Then</span>${[1, 2].map(k => { let x = d.due < todayIso() ? todayIso() : d.due; for (let i = 0; i < k; i++) x = addInterval(x, rp); return `<span class="rptGhost">${fromIso(x).toLocaleDateString([], {month: "short", day: "numeric", year: fromIso(x).getFullYear() !== new Date().getFullYear() ? "numeric" : undefined})}</span>`; }).join("")}<span>…</span></div></div></article>`;
   }
   function weekCard(it){
