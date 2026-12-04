@@ -2018,7 +2018,17 @@ function closeEditor(){
   render(); if (Inbox.isOpen()) Inbox.render();
 }
 function autosize(el){ if (!el) return; el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; }
-function renderEditor(){
+// redraw something without losing your place: every scrolled area inside it keeps its scroll position
+function keepScroll(root, fn){
+  const key = e => e === root ? "root" : (e.id || "") + "." + e.className;
+  const saved = [root, ...root.querySelectorAll("*")].filter(e => e.scrollTop > 0).map(e => [key(e), e.scrollTop]);
+  const out = fn();
+  const put = () => saved.forEach(([k, top]) => { const e = k === "root" ? root : [...root.querySelectorAll("*")].find(x => key(x) === k); if (e) e.scrollTop = top; });
+  if (out && out.then) return out.then(v => { put(); return v; });
+  put(); return out;
+}
+function renderEditor(){ return $("#editor").hidden ? drawEditor() : keepScroll($("#editorSheet"), drawEditor); }
+function drawEditor(){
   const t = find(editingId); if (!t) return closeEditor();
   const sh = $("#editorSheet"), b = t.workspace;
   const done = t.subtasks.filter(s => s.done).length;
@@ -2402,6 +2412,10 @@ function memAllHtml(d){ // phones: the full list right inside Settings
   return facts.map(f => `<span class="memChip">${esc(f.text)}<button data-act="forget" data-id="${esc(f.id)}" aria-label="Remove">×</button></span>`).join("") || '<p class="memNone">Nothing yet.</p>';
 }
 function openSettings(section){
+  const same = !$("#settings").hidden && (section === undefined || section === setSection);
+  return same ? keepScroll($("#settingsSheet"), () => drawSettings(section)) : drawSettings(section);
+}
+function drawSettings(section){
   closePop();
   if (section !== undefined) setSection = section;
   const sh = $("#settingsSheet"), S = setSections(), phone = isPhone();
@@ -2761,7 +2775,11 @@ const NI = { // small icons for the notification menu
   tour: '<svg viewBox="0 0 28 28"><rect x="6" y="3.5" width="2.4" height="21.5" rx="1.2" fill="#6b6b73"/><path d="M8.4 4.5L23 10 8.4 15.5z" fill="#e6534b"/></svg>'
 };
 let notifSection = null;
-async function openNotifs(msg = "", section){
+function openNotifs(msg = "", section){
+  const same = !$("#notifs").hidden && (section === undefined || section === notifSection);
+  return same ? keepScroll($("#notifSheet"), () => drawNotifs(msg, section)) : drawNotifs(msg, section);
+}
+async function drawNotifs(msg = "", section){
   closePop();
   if (section !== undefined) notifSection = section;
   const n = data.settings.notify, sub = await Push.current(), sh = $("#notifSheet");
@@ -2892,8 +2910,13 @@ function renderChat(){
     const inboxBtn = m.inbox ? `<button class="btn aiAdd" data-act="openInbox" data-item="${esc(m.inbox)}">Open in Inbox</button>` : "";
     return stamp + `<div class="msg ${m.role}${m.pending ? " pending" : ""}">${m.role === "ai" ? taskRefs(m.text) : esc(m.text)}${draft}${acts}${steps}${opts}${inboxBtn}</div>`;
   }).join("");
-  el.scrollTop = el.scrollHeight;
+  // jump to the newest message only when one was added (or you were already at the bottom); otherwise keep your place
+  const atEnd = chatScroll.top == null || chatScroll.atEnd || data.log.length !== chatScroll.len;
+  el.scrollTop = atEnd ? el.scrollHeight : chatScroll.top;
+  chatScroll.len = data.log.length;
 }
+const chatScroll = {len: 0, top: null, atEnd: true};
+document.addEventListener("scroll", e => { if (e.target.id === "chatLog"){ const el = e.target; chatScroll.top = el.scrollTop; chatScroll.atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 40; } }, true);
 function reflowSoon(){ setTimeout(() => { lastW = $("#board").clientWidth; render(); }, 240); }
 function openChat(){ $("#chat").hidden = false; document.body.classList.add("chatOpen"); renderChat(); reflowSoon(); fitChat();
   if (!matchMedia("(pointer:coarse)").matches) setTimeout(() => $("#chatInput").focus(), 50); } // phones: don't pop the keyboard up uninvited
