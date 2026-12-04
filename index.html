@@ -1706,7 +1706,7 @@ function renderArchive(){
   board.classList.toggle("stack", m.stack); board.classList.toggle("grid", !m.stack); board.classList.add("archView"); board.style.minHeight = "";
   const ts = data.tasks.filter(t => t.status === "archived").sort((a, b) => (b.archivedAt || 0) - (a.archivedAt || 0));
   if (!ts.length){ board.innerHTML = `<div class="boardEmpty"><b>Nothing archived yet.</b>Finished tasks you archive will collect here.</div>`; return; }
-  board.innerHTML = `${ts.map(t => `<div class="slot" data-id="${t.id}"><article class="card" data-id="${t.id}"><span class="pin"></span><div class="flip"><div class="face front">
+  board.innerHTML = `${ts.map(t => `<div class="slot" data-id="${t.id}"><article class="card" data-id="${t.id}"><div class="flip"><div class="face front">
     <div class="cardTop"><span class="boardTag" title="${esc(boardName(t.workspace))}">${BOARD_ICONS[t.workspace]}</span><span class="archWhen">${t.archivedAt ? new Date(t.archivedAt).toLocaleDateString([], {month: "short", day: "numeric"}) : ""}</span>${t.repeat ? `<span class="rptTag" title="${esc(rptText(t.repeat))}">${RPT_SVG}</span>` : ""}<span class="spacer"></span><button class="archiveBtn" data-act="restore">Restore</button></div>
     <h3 class="title">${esc(t.title)}</h3>${t.cat ? `<span class="catMark">${catSvg(t.cat)}</span>` : ""}</div></div></article></div>`).join("")}`;
 }
