@@ -800,7 +800,7 @@ body.modalOpen{overflow:hidden}
 .fbNotes{margin-top:26px;border-radius:16px;background:var(--soft);overflow:hidden}
 .fbNoteBar{display:flex;align-items:center;gap:10px;width:100%;padding:12px 16px;font-size:14px;color:var(--ink2);text-align:left}
 .fbNoteBar>span:not(.fbAv){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fbNoteBar em{font-style:normal;font-size:12px;color:var(--muted);flex:0 0 auto}
-.fbNoteList{max-height:260px;overflow:auto;padding:14px 16px 12px;display:flex;flex-direction:column;gap:12px}
+.fbNoteList{max-height:260px;overflow:auto;padding:14px 16px 12px;display:flex;flex-direction:column;gap:16px}
 .fbNote{display:flex;gap:10px;cursor:pointer}.fbNote b{font-size:13px}.fbNote p{margin:2px 0 4px;font-size:14px;line-height:1.4;color:var(--ink2)}
 .fbNotes .frForm{padding:10px 12px;border-top:1px solid var(--line)}
 .frForm{display:flex;gap:8px;margin-top:10px}.frForm + .setLine{margin-top:16px}
@@ -839,7 +839,8 @@ body.modalOpen{overflow:hidden}
 .fbChatTitle{font-size:14.5px;color:var(--ink)}
 .fbChatLast{display:flex;align-items:baseline;gap:8px;font-size:13.5px;color:var(--muted);min-width:0}.fbChatLast>span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fbChatLast em{flex:0 0 auto}
 .fbChatIcon{color:var(--ink);display:grid}.fbChatBtn{display:flex;align-items:center;gap:8px;background:var(--soft);position:relative}.fbChatBtn .fbChatIcon svg{width:20px;height:20px}
-.fbDot{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--late,#e5484d)}
+.fbDot{position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2.5px var(--bg,#fff)}
+.fbMemHint{margin:-2px 0 12px!important;font-size:14px;color:var(--muted)!important}.fbMemRule{border-top:1px solid var(--line);margin:12px 0 4px}
 #fbChat{z-index:45} /* react window and picture viewer open above it */
 #fbFindList,.fbNoteList,.setBody,.frList,.sheet{overscroll-behavior:contain}
 #fbChatSheet .fbAttach{margin-left:-10px}
@@ -3450,7 +3451,7 @@ const Friends = (() => {
       <div class="fbHead"><input class="fbName" id="fbName" value="${esc(b.name)}" maxlength="40" aria-label="Board name" spellcheck="false" size="${Math.max(4, b.name.length)}">
         <span class="fbMembers" data-act="fr" data-fr="members" title="Members">${members.slice(0, 6).map(avatar).join("")}${members.length > 6 ? `<span class="fbAv more">+${members.length - 6}</span>` : ""}</span>
         <button class="fbAddMem" data-act="fr" data-fr="addPeople" aria-label="Add friends to this board" title="Add friends"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
-        <span class="spacer"></span><button class="btn fbChatBtn" data-act="fr" data-fr="notes"><span class="fbChatIcon">${CHAT_ICON}</span>Group chat${last && last.user_id !== me && new Date(last.created_at) > seenAt(b.id) ? '<i class="fbDot"></i>' : ""}</button></div>
+        <span class="spacer"></span><button class="btn fbChatBtn" data-act="fr" data-fr="notes"><span class="fbChatIcon">${CHAT_ICON}</span>Group chat${notes.some(n => n.user_id !== me && new Date(n.created_at) > seenAt(b.id)) ? '<i class="fbDot" aria-label="New messages"></i>' : ""}</button></div>
       <div class="board ${boardMetrics().stack ? "stack" : "grid"} fbGrid">${sorted.map(t => { const d = t.data, subs = d.subtasks || [], c = COLORS.includes(d.color) ? d.color : "green";
         return `<div class="slot"><article class="card c-${c} ${d.done ? "isDone" : ""}" data-act="fr" data-fr="open" data-id="${t.id}"><div class="flip"><div class="face front">
           <div class="cardTop">${avatar(t.created_by)}${d.due ? `<span class="dueChip">DUE: <b>${mmdd(d.due)}</b></span>` : ""}<span class="spacer"></span>
@@ -3515,8 +3516,8 @@ const Friends = (() => {
   function membersSheet(){
     const b = boards.find(x => x.id === boardId); if (!b) return;
     const addable = friends.filter(u => !members.includes(u));
-    ask2(`${esc(b.name)}`, `<div class="frList">${members.map(u => `<div class="frRow">${avatar(u)}<span class="frName">${esc(nameOf(u))}</span><span class="spacer"></span>${u === me ? `<button class="btn danger" data-act="fr" data-fr="leave">Leave</button>` : `<button class="btn" data-act="fr" data-fr="kick" data-u="${u}">Remove</button>`}</div>`).join("")}</div>
-      <p class="frSub" style="border:0;padding:0">Add people with the + next to the board name.</p>`);
+    ask2(`${esc(b.name)}`, `<p class="fbMemHint">Add people with the + next to the board name.</p><div class="frList">${members.map(u => `<div class="frRow">${avatar(u)}<span class="frName">${esc(nameOf(u))}</span><span class="spacer"></span>${u === me ? `<button class="btn danger" data-act="fr" data-fr="leave">Leave</button>` : `<button class="btn" data-act="fr" data-fr="kick" data-u="${u}">Remove</button>`}</div>`).join("")}</div>
+      <div class="fbMemRule"></div>`);
   }
   function addPeople(){
     const b = boards.find(x => x.id === boardId); if (!b) return;
@@ -3543,7 +3544,7 @@ const Friends = (() => {
     if (k === "pick"){ boardId = id; notesOpen = false; tasks = notes = reacts = members = []; draw(); return loadBoard(); }
     if (k === "new"){ const name = prompt("Name this board (e.g. MEJO 101, Gatlinburg Trip)"); if (!name || !name.trim()) return;
       const {data: b, error} = await sb().from("fboards").insert({name: name.trim().slice(0, 40)}).select().single(); if (error) return toast("Couldn't make the board.");
-      await sb().from("fboard_members").insert({board_id: b.id, user_id: me}); boardId = b.id; await load(); await loadBoard(); return membersSheet(); }
+      await sb().from("fboard_members").insert({board_id: b.id, user_id: me}); boardId = b.id; await load(); await loadBoard(); return addPeople(); }
     if (k === "rename"){ const b = boards.find(x => x.id === boardId), name = prompt("Rename board", b.name); if (!name || !name.trim()) return; await sb().from("fboards").update({name: name.trim().slice(0, 40)}).eq("id", boardId); return load(); }
     if (k === "members") return membersSheet();
     if (k === "addPeople") return addPeople();
