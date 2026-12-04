@@ -135,11 +135,9 @@ body.modalOpen{overflow:hidden}
 @media (hover:none){ .row .check.check{opacity:1} }
 @media (max-width:560px){ .wideOnly{display:none} }
 .archLink.on{color:var(--ink)}
-.archGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:30px 24px;padding-top:14px}
-.archGrid .slot{position:relative;width:100%;height:220px;touch-action:auto}
-.archGrid .face{background:var(--grey)!important}
-.archGrid .title{text-decoration:line-through;text-decoration-thickness:2px;color:rgba(var(--inkRGB),.45)}
-.archGrid .catMark{color:var(--ink)!important;opacity:.05!important}
+.archView .face{background:var(--grey)!important}
+.archView .title{text-decoration:line-through;text-decoration-thickness:2px;color:rgba(var(--inkRGB),.45)}
+.archView .catMark{color:var(--ink)!important;opacity:.05!important}
 .archWhen{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(var(--inkRGB),.4)}
 .progress:empty{display:none}
 .progress{display:flex;align-items:center;gap:14px;margin:-10px 0 18px;font-size:12px;color:var(--faint)}
@@ -1677,6 +1675,7 @@ function freeSpot(tasks, m){
 const orderKey = t => Number.isFinite(t.order) ? t.order : 1e9 + t.created / 1e13;
 function renderBoard(){
   const board = $("#board"), m = boardMetrics();
+  board.classList.remove("archView");
   const tasks = onBoard().sort((a, b) => orderKey(a) - orderKey(b) || a.created - b.created);
   board.classList.toggle("stack", m.stack);
   board.classList.toggle("grid", !m.stack);
@@ -1703,13 +1702,13 @@ function fitCards(){
   });
 }
 function renderArchive(){
-  const board = $("#board");
-  board.classList.remove("stack", "grid"); board.style.minHeight = "";
+  const board = $("#board"), m = boardMetrics();
+  board.classList.toggle("stack", m.stack); board.classList.toggle("grid", !m.stack); board.classList.add("archView"); board.style.minHeight = "";
   const ts = data.tasks.filter(t => t.status === "archived").sort((a, b) => (b.archivedAt || 0) - (a.archivedAt || 0));
   if (!ts.length){ board.innerHTML = `<div class="boardEmpty"><b>Nothing archived yet.</b>Finished tasks you archive will collect here.</div>`; return; }
-  board.innerHTML = `<div class="archGrid">${ts.map(t => `<div class="slot" data-id="${t.id}"><article class="card" data-id="${t.id}"><div class="flip"><div class="face front">
+  board.innerHTML = `${ts.map(t => `<div class="slot" data-id="${t.id}"><article class="card" data-id="${t.id}"><span class="pin"></span><div class="flip"><div class="face front">
     <div class="cardTop"><span class="boardTag" title="${esc(boardName(t.workspace))}">${BOARD_ICONS[t.workspace]}</span><span class="archWhen">${t.archivedAt ? new Date(t.archivedAt).toLocaleDateString([], {month: "short", day: "numeric"}) : ""}</span>${t.repeat ? `<span class="rptTag" title="${esc(rptText(t.repeat))}">${RPT_SVG}</span>` : ""}<span class="spacer"></span><button class="archiveBtn" data-act="restore">Restore</button></div>
-    <h3 class="title">${esc(t.title)}</h3>${t.cat ? `<span class="catMark">${catSvg(t.cat)}</span>` : ""}</div></div></article></div>`).join("")}</div>`;
+    <h3 class="title">${esc(t.title)}</h3>${t.cat ? `<span class="catMark">${catSvg(t.cat)}</span>` : ""}</div></div></article></div>`).join("")}`;
 }
 // clear out the archive, but keep repeating tasks (they still come back)
 function cleanArchive(){
@@ -3485,7 +3484,7 @@ window.addEventListener("pointermove", e => {
   const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
   if (!drag.moved){
     if (Math.hypot(dx, dy) < 7) return;
-    if (drag.stack || drag.slot.classList.contains("ghostSlot")){ drag = null; return; }
+    if (drag.stack || drag.slot.classList.contains("ghostSlot") || drag.slot.closest(".archView")){ drag = null; return; }
     drag.moved = true;
     const t = find(drag.id); t.z = nextZ(); drag.slot.style.zIndex = t.z;
     drag.slot.classList.add("dragging");
