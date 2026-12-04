@@ -288,6 +288,9 @@ body.modalOpen{overflow:hidden}
 .calTask.done span{text-decoration:line-through}
 .calCell.out .calTask{opacity:.55}
 .calLoose{margin-top:26px}
+@media (pointer:coarse){ #calView .calTask{touch-action:none;-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none} }
+.touchGhost{position:fixed;z-index:80;pointer-events:none;margin:0;transform:rotate(-3deg) scale(1.04);box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.calTask.lifted{opacity:.35}
 .calTask[hidden]{display:none}
 .calCell.roomy .calTask{font-size:13.5px;padding:0 9px;border-radius:8px}
 .calCell.roomy .calTask svg{width:14px;height:14px;flex-basis:14px}
@@ -1808,12 +1811,48 @@ document.addEventListener("dragover", e => {
 document.addEventListener("drop", e => {
   const cell = dragTaskId && e.target.closest?.(".calCell, .calLoose"); if (!cell) return;
   e.preventDefault();
-  const t = find(dragTaskId), day = cell.dataset.day || ""; dragTaskId = null;
+  const id = dragTaskId; dragTaskId = null; dropTask(id, cell);
+});
+function dropTask(id, cell){
+  const t = find(id), day = cell.dataset.day || "";
   if (!t || calDayOf(t) === day) return; // dropped where it already is
   // moving it by hand replaces any planned day from an accepted schedule
   if (!day){ change(`${t.title}: due date removed`, () => { t.due = t.due === "asap" ? "asap" : ""; t.plan = ""; }); return; }
   change(`${t.title} → due ${fromIso(day).toLocaleDateString([], {month: "short", day: "numeric"})}`, () => { t.due = day; t.plan = ""; });
+}
+// Phones: drag a task with your finger right away (no long press), carrying a clean floating copy of it
+let tDrag = null;
+const dropOverOff = () => document.querySelectorAll(".dropOver").forEach(c => c.classList.remove("dropOver"));
+document.addEventListener("pointerdown", e => {
+  if (e.pointerType !== "touch") return;
+  const b = e.target.closest?.("#calView .calTask"); if (!b || getComputedStyle(b).pointerEvents === "none") return;
+  tDrag = {id: b.dataset.id, el: b, sx: e.clientX, sy: e.clientY, pid: e.pointerId, ghost: null};
 });
+document.addEventListener("pointermove", e => {
+  if (!tDrag || e.pointerId !== tDrag.pid) return;
+  if (!tDrag.ghost){
+    if (Math.hypot(e.clientX - tDrag.sx, e.clientY - tDrag.sy) < 6) return;
+    const r = tDrag.el.getBoundingClientRect(), g = tDrag.el.cloneNode(true);
+    g.className += " touchGhost"; g.style.width = r.width + "px"; tDrag.dx = e.clientX - r.left; tDrag.dy = e.clientY - r.top;
+    document.body.appendChild(g); tDrag.ghost = g; tDrag.el.classList.add("lifted");
+  }
+  tDrag.ghost.style.left = e.clientX - tDrag.dx + "px"; tDrag.ghost.style.top = e.clientY - tDrag.dy + "px";
+  const cell = document.elementFromPoint(e.clientX, e.clientY)?.closest(".calCell, .calLoose");
+  document.querySelectorAll(".dropOver").forEach(c => c !== cell && c.classList.remove("dropOver"));
+  if (cell) cell.classList.add("dropOver");
+});
+function endTouchDrag(e){
+  if (!tDrag || e.pointerId !== tDrag.pid) return;
+  const d = tDrag; tDrag = null;
+  if (!d.ghost) return; // just a tap: let it open as usual
+  d.ghost.remove(); d.el.classList.remove("lifted"); dropOverOff();
+  swallowUntil = Date.now() + 400; // the tap that ends a drag doesn't also open the task
+  if (e.type === "pointercancel") return;
+  const cell = document.elementFromPoint(e.clientX, e.clientY)?.closest(".calCell, .calLoose");
+  if (cell) dropTask(d.id, cell);
+}
+document.addEventListener("pointerup", endTouchDrag);
+document.addEventListener("pointercancel", endTouchDrag);
 function openCalDay(iso){
   const ts = data.tasks.filter(t => inCur(t) && t.status !== "archived" && calDayOf(t) === iso).sort(bySort);
   $("#calSheet").innerHTML = `<div class="dayList"><h3>${fromIso(iso).toLocaleDateString([], {weekday: "long", month: "long", day: "numeric"})}</h3>
