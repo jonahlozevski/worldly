@@ -823,6 +823,8 @@ body.modalOpen{overflow:hidden}
 .menuIcon .fbAv{width:26px;height:26px;font-size:13px}.frPending{font-size:12px;font-weight:600;color:var(--muted)}
 .frSub{margin:16px 0 4px;font-size:14px}.frList{max-height:40vh;overflow:auto}
 .fbReactPick{display:flex;align-items:center;gap:6px;margin:6px 0 4px}.fbReactPick button{width:40px;height:40px;border-radius:12px;font-size:20px;background:rgba(var(--hiRGB),.55)}
+#confirmSheet .btn:not(.primary):not(.danger.armed){background:var(--soft)} /* filled buttons, like everywhere else */
+#confirmSheet .frSub{border-top:1px solid var(--line);margin-top:14px;padding-top:16px}
 #confirmSheet.small{width:min(300px, calc(100vw - 32px))}
 .fbEmoji{font-size:18px}.fbEmoji svg{width:20px;height:20px}
 .fbChatLbl{font-size:13px;color:var(--ink);flex:0 0 auto;margin-right:4px}
@@ -3445,8 +3447,8 @@ const Friends = (() => {
   function membersSheet(){
     const b = boards.find(x => x.id === boardId); if (!b) return;
     const addable = friends.filter(u => !members.includes(u));
-    ask2(`${esc(b.name)}`, `<div class="frList">${members.map(u => `<div class="frRow">${avatar(u)}<b>${esc(nameOf(u))}</b><span class="spacer"></span>${u === me ? `<button class="wkDismiss" data-act="fr" data-fr="leave">Leave</button>` : `<button class="wkDismiss" data-act="fr" data-fr="kick" data-u="${u}">Remove</button>`}</div>`).join("")}</div>
-      ${addable.length ? `<h3 class="frSub">Add friends</h3><div class="frList">${addable.map(u => `<div class="frRow">${avatar(u)}<b>${esc(nameOf(u))}</b><span class="spacer"></span><button class="btn" data-act="fr" data-fr="addMember" data-u="${u}">Add</button></div>`).join("")}</div>`
+    ask2(`${esc(b.name)}`, `<div class="frList">${members.map(u => `<div class="frRow">${avatar(u)}<span class="frName">${esc(nameOf(u))}</span><span class="spacer"></span>${u === me ? `<button class="wkDismiss" data-act="fr" data-fr="leave">Leave</button>` : `<button class="wkDismiss" data-act="fr" data-fr="kick" data-u="${u}">Remove</button>`}</div>`).join("")}</div>
+      ${addable.length ? `<h3 class="frSub">Add friends</h3><div class="frList">${addable.map(u => `<div class="frRow">${avatar(u)}<span class="frName">${esc(nameOf(u))}</span><span class="spacer"></span><button class="btn" data-act="fr" data-fr="addMember" data-u="${u}">Add</button></div>`).join("")}</div>`
         : friends.length ? "" : `<p class="frSub">Add friends first: Friends at the bottom of the screen.</p>`}`);
   }
   function ask2(title, html, small){ $("#confirmSheet").classList.toggle("small", !!small); $("#confirmSheet").innerHTML = `<h2>${title}</h2>${html}<div class="edFoot"><button class="btn" data-act="confirmNo">Done</button></div>`; askFn = null; $("#confirm").hidden = false; }
