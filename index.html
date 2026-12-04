@@ -579,7 +579,9 @@ body.modalOpen{overflow:hidden}
 #settingsSheet>.edTop{flex:0 0 auto}
 .setBody{flex:1 1 auto;min-height:0;overflow:auto;margin:0 -28px;padding:0 28px 4px}
 #notifSheet{display:flex;flex-direction:column;overflow:hidden;max-height:calc(100dvh - 40px)}
-#settingsSheet,#notifSheet{height:min(610px, calc(100dvh - 40px))} /* one size on every page */
+#settingsSheet,#notifSheet,#friendsSheet{height:min(610px, calc(100dvh - 40px))} /* one size on every page */
+#friendsSheet{display:flex;flex-direction:column;overflow:hidden}#friendsSheet>.edTop{flex:0 0 auto}
+#friendsSheet .setGroup h3{font-size:17px}#friendsSheet .setGroup p{font-size:14.5px}#friendsSheet .setLine{gap:32px}
 #settingsSheet .setGroup h3,#notifSheet .setLine h3{font-size:17px}
 #settingsSheet .setLine,#notifSheet .setLine{gap:32px} #settingsSheet .setLine.stack,#notifSheet .setLine.stack{gap:8px} #settingsSheet .setLine>div:first-child,#notifSheet .setLine>div:first-child{max-width:520px}
 #settingsSheet p,#notifSheet p{text-wrap:pretty} /* full width, but never one or two words alone on the last line */ /* text wraps well before it reaches the buttons, on every screen */
@@ -590,7 +592,7 @@ body.modalOpen{overflow:hidden}
 @media (max-width:760px){
   #settingsSheet,#notifSheet{-webkit-tap-highlight-color:transparent}
   #settingsSheet button,#notifSheet button{-webkit-tap-highlight-color:transparent}
-  #settingsSheet,#notifSheet{height:min(520px, calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));max-height:none} /* same size on every page, so nothing jumps */
+  #settingsSheet,#notifSheet,#friendsSheet{height:min(520px, calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));max-height:none} /* same size on every page, so nothing jumps */
   .setBody{margin:0 -18px;padding:0 18px calc(4px + env(safe-area-inset-bottom))}
 }
 .setGroup h3{margin:0 0 4px;font-size:15px}
@@ -801,7 +803,14 @@ body.modalOpen{overflow:hidden}
 .fbNoteList{max-height:260px;overflow:auto;padding:12px 16px;display:flex;flex-direction:column;gap:12px}
 .fbNote{display:flex;gap:10px;cursor:pointer}.fbNote b{font-size:13px}.fbNote p{margin:2px 0 4px;font-size:14px;line-height:1.4;color:var(--ink2)}
 .fbNotes .frForm{padding:10px 12px;border-top:1px solid var(--line)}
-.frForm{display:flex;gap:8px;margin-top:10px}.frForm input{flex:1;min-width:0;border:0;outline:0;background:var(--soft);border-radius:11px;padding:10px 12px;font:inherit;font-size:15px}
+.frForm{display:flex;gap:8px;margin-top:10px}.frForm + .setLine{margin-top:16px}
+.frMe{display:flex;align-items:center;gap:16px;margin:6px 0 4px}.frMe .fbAv{width:64px;height:64px;font-size:26px}
+.frMeBtns{display:flex;gap:8px;flex-wrap:wrap}
+.frPresets{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin-top:14px;max-width:420px}
+.frPresets button{aspect-ratio:1;border-radius:50%;padding:0;display:grid}.frPresets button .fbAv{width:100%;height:100%;font-size:20px}
+.frPresets button.on{box-shadow:0 0 0 2.5px var(--ink)}
+@media (max-width:560px){ .frPresets{grid-template-columns:repeat(4,1fr);max-width:240px} }
+.fbAv img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}.frForm input{flex:1;min-width:0;border:0;outline:0;background:var(--soft);border-radius:11px;padding:10px 12px;font:inherit;font-size:15px}
 .fbNotes .frForm input{background:var(--panel)}
 .frRow{display:flex;align-items:center;gap:10px;padding:8px 0}.frRow b{font-size:15px}.frPending{font-size:12px;font-weight:600;color:var(--muted)}
 .frSub{margin:16px 0 4px;font-size:14px}.frList{max-height:40vh;overflow:auto}
@@ -3182,23 +3191,27 @@ const Friends = (() => {
   const nameOf = u => u === me ? "You" : names[u] || "Someone";
   const initial = u => (u === me ? (myName || "Y") : names[u] || "?").slice(0, 1).toUpperCase();
   const hue = u => [...String(u)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-  const avatar = u => `<span class="fbAv" style="--h:${hue(u)}" title="${esc(nameOf(u))}">${esc(initial(u))}</span>`;
+  const PRESETS = [["🦊", "#f6a26b"], ["🐻", "#b08a6e"], ["🐸", "#7fcf8a"], ["🐼", "#a9b3c4"], ["🐙", "#e98ab0"], ["🦉", "#9b8cf0"], ["🌵", "#5fbf9a"], ["🌙", "#6f8fe0"]]; // placeholders for now
+  let avs = {}, myAv = "";
+  const face = (av, u) => av && av.startsWith("data:") ? `<img src="${esc(av)}" alt="">` : av && av.startsWith("p:") && PRESETS[+av.slice(2)] ? PRESETS[+av.slice(2)][0] : esc(initial(u));
+  const avBg = (av, u) => av && av.startsWith("p:") && PRESETS[+av.slice(2)] ? `background:${PRESETS[+av.slice(2)][1]}` : `--h:${hue(u)}`;
+  const avatar = u => { const av = u === me ? myAv : avs[u]; return `<span class="fbAv" style="${avBg(av, u)}" title="${esc(nameOf(u))}">${face(av, u)}</span>`; };
   const token = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(36).padStart(2, "0")).join("").slice(0, 16);
   const myLabel = () => myName || (Sync.email() || "").split("@")[0] || "A friend";
 
   async function loadNames(ids){
     ids = [...new Set(ids)].filter(i => i && i !== me && !(i in names)); if (!ids.length) return;
-    const {data} = await sb().from("usernames").select("user_id,username").in("user_id", ids);
-    (data || []).forEach(r => names[r.user_id] = r.username); ids.forEach(i => { if (!(i in names)) names[i] = "Someone"; });
+    const {data} = await sb().from("usernames").select("user_id,username,avatar").in("user_id", ids);
+    (data || []).forEach(r => { names[r.user_id] = r.username; avs[r.user_id] = r.avatar || ""; }); ids.forEach(i => { if (!(i in names)) names[i] = "Someone"; });
   }
   async function load(){
     if (!Sync.signedIn() || DEMO){ loaded = false; return; }
     me = Sync.uid();
     const [{data: un}, {data: fr}, {data: bs}] = await Promise.all([
-      sb().from("usernames").select("username").eq("user_id", me).maybeSingle(),
+      sb().from("usernames").select("username,avatar").eq("user_id", me).maybeSingle(),
       sb().from("friendships").select("*"),
       sb().from("fboards").select("id,name,created_by,created_at").order("created_at")]);
-    myName = un ? un.username : "";
+    myName = un ? un.username : ""; myAv = un && un.avatar || "";
     friends = (fr || []).filter(f => f.status === "accepted").map(f => f.a === me ? f.b : f.a);
     requests = (fr || []).filter(f => f.status === "pending");
     boards = bs || [];
@@ -3242,7 +3255,9 @@ const Friends = (() => {
     const inc = requests.filter(f => f.requested_by !== me), out = requests.filter(f => f.requested_by === me), other = f => f.a === me ? f.b : f.a;
     const row = (u, btns) => `<div class="frRow">${avatar(u)}<b>${esc(nameOf(u))}</b><span class="spacer"></span>${btns}</div>`;
     sh.innerHTML = plainHead("Friends", "frClose") + `<div class="setBody">
-      <div class="setGroup"><h3>Your username</h3><p>Friends see this name. You only need one to use friends.</p>
+      <div class="setGroup"><h3>Your profile</h3><p>Friends see your picture and username.</p>
+        <div class="frMe">${avatar(me)}<div class="frMeBtns"><button class="btn" data-act="fr" data-fr="photo">Upload photo</button>${myAv ? `<button class="wkDismiss" data-act="fr" data-fr="avatar" data-v="">Remove</button>` : ""}</div></div>
+        <div class="frPresets">${PRESETS.map((p, i) => `<button class="${myAv === "p:" + i ? "on" : ""}" data-act="fr" data-fr="avatar" data-v="p:${i}" aria-label="Avatar ${i + 1}"><span class="fbAv" style="background:${p[1]}">${p[0]}</span></button>`).join("")}</div>
         <form class="frForm" data-form="name"><input id="frName" value="${esc(myName)}" placeholder="pick a username" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary" type="submit">${myName ? "Save" : "Set"}</button></form></div>
       ${myName ? `<div class="setGroup"><h3>Add a friend</h3>
         <form class="frForm" data-form="add"><input id="frAdd" placeholder="their username" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" type="submit">Send request</button></form>
@@ -3279,6 +3294,19 @@ const Friends = (() => {
     navigator.clipboard.writeText(text + "\n" + url).then(() => toast("Invite link copied"), () => toast("Couldn't copy the link"));
   }
   const pair = u => ({a: me < u ? me : u, b: me < u ? u : me});
+  async function saveAvatar(v){
+    if (!myName){ msg = "Pick a username first."; return openSettings(); }
+    const {error} = await sb().from("usernames").update({avatar: v || null}).eq("user_id", me);
+    if (error) msg = "Couldn't save the picture. Try again."; else myAv = v || ""; openSettings(); if (data.settings.view === "friends") draw();
+  }
+  async function upload(file){ // shrink to a small square photo (~10 KB) so it loads instantly for friends
+    try {
+      const url = URL.createObjectURL(file), img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+      const n = 160, c = document.createElement("canvas"), side = Math.min(img.naturalWidth, img.naturalHeight); c.width = c.height = n;
+      c.getContext("2d").drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, n, n); URL.revokeObjectURL(url);
+      saveAvatar(c.toDataURL("image/jpeg", .82));
+    } catch { msg = "Couldn't read that picture (HEIC photos may need to be shared as JPEG)."; openSettings(); }
+  }
 
   /* ---- friend boards ---- */
   const has = () => loaded && (friends.length > 0 || boards.length > 0);
@@ -3367,6 +3395,8 @@ const Friends = (() => {
   async function act(a){
     const k = a.dataset.fr, id = a.dataset.id, t = id && tasks.find(x => x.id === id);
     if (k === "invite") return invite();
+    if (k === "photo"){ if (!myName){ msg = "Pick a username first."; return openSettings(); } const f = document.createElement("input"); f.type = "file"; f.accept = "image/*"; f.onchange = () => f.files[0] && upload(f.files[0]); return f.click(); }
+    if (k === "avatar") return saveAvatar(a.dataset.v);
     if (k === "accept"){ await sb().from("friendships").update({status: "accepted"}).match(pair(a.dataset.u)); await load(); return openSettings(); }
     if (k === "unfriend"){ await sb().from("friendships").delete().match(pair(a.dataset.u)); await load(); return openSettings(); }
     if (k === "pick"){ boardId = id; notesOpen = false; tasks = notes = reacts = members = []; draw(); return loadBoard(); }
