@@ -3265,17 +3265,7 @@ const Friends = (() => {
   const nameOf = u => u === me ? "You" : names[u] || "Someone";
   const initial = u => (u === me ? (myName || "Y") : names[u] || "?").slice(0, 1).toUpperCase();
   const hue = u => [...String(u)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-  const PRESETS = [ // drawn avatars, ordered so neighbors differ in color: giddy smiley, shush rabbit, bun-haired girl, kitten, cloud, unicycle frog, glasses guy, shocked, corn hat
-  `<svg viewBox="0 0 100 100"><defs><radialGradient id="bt" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#ffe36b"/><stop offset=".7" stop-color="#ffc21f"/><stop offset="1" stop-color="#f29a0c"/></radialGradient></defs>
-  <rect width="100" height="100" fill="url(#bt)"/>
-  <path d="M22 11q9-7 18-2M60 9q9-5 18 2" stroke="#8a4b12" stroke-width="3" fill="none" stroke-linecap="round"/>
-  <ellipse cx="33" cy="28" rx="9" ry="9" fill="#fff"/><ellipse cx="67" cy="28" rx="9" ry="9" fill="#fff"/>
-  <circle cx="34" cy="29" r="6" fill="#2f74d0"/><circle cx="66" cy="29" r="6" fill="#2f74d0"/><circle cx="34" cy="29" r="3.2" fill="#0d1a33"/><circle cx="66" cy="29" r="3.2" fill="#0d1a33"/><circle cx="32" cy="27" r="1.6" fill="#fff"/><circle cx="64" cy="27" r="1.6" fill="#fff"/>
-  <path d="M22 34Q33 23 44 34V40H22zM56 34Q67 23 78 34V40H56z" fill="#ffc72a"/><path d="M23 34Q33 24.5 43 34M57 34Q67 24.5 77 34" stroke="#c97a0a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-  <ellipse cx="21" cy="47" rx="6" ry="3" fill="#ff8a5c" opacity=".55"/><ellipse cx="79" cy="47" rx="6" ry="3" fill="#ff8a5c" opacity=".55"/>
-  <path d="M16 56Q50 38 84 56c0 20-14 34-34 34S16 76 16 56z" fill="#5a1515"/>
-  <path d="M38 47.5Q50 44.5 62 47.5V62c0 5-2.5 8-7 8h-.5c-2.3 0-4.5-1.5-4.5-4 0 2.5-2.2 4-4.5 4H45c-4.5 0-7-3-7-8z" fill="#fff"/><path d="M50 46v20" stroke="#c9c9c9" stroke-width="1.2"/>
-  <ellipse cx="50" cy="76" rx="5" ry="3" fill="#e14b5a"/><rect x="44" y="81.5" width="12" height="7" rx="3" fill="#fff"/></svg>`,
+  const PRESETS = [ // drawn avatars: bunny, corn hat, giddy smiley, kitten, shocked, unicycle frog, bun-haired girl, glasses guy, cloud
   `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#1b1f30"/>
   <path d="M58 6c5-4 11 0 10 8l-4 30-12-2z" fill="#d9d9de"/><path d="M60 11c2-2 5 0 5 4l-3 22-5-1z" fill="#b9a6ad"/>
   <path d="M70 4c6-2 10 4 8 11l-9 28-10-4z" fill="#e6e6ea"/><path d="M72 9c3-1 5 2 4 6l-6 20-4-2z" fill="#c4b0b8"/>
@@ -3289,21 +3279,29 @@ const Friends = (() => {
   <path d="M32.2 53a3.8 3.8 0 017.4 0l-.3 6h-6.8z" fill="#c3d0de"/><path d="M33.3 50.4a2.6 2.2 0 015.2 0l-.2 3.2h-4.8z" fill="#e1e8f0"/>
   <path d="M33 66h6.5M33 72h7" stroke="#8ea1b6" stroke-width="1.2" stroke-linecap="round"/>
   <path d="M19 86c4-2 9-1 12 2M18 93c4-2 9-1 12 2M19 100c4-2 9-1 12 2" stroke="#7c90a6" stroke-width="1.6" fill="none" stroke-linecap="round"/></g></svg>`,
-  `<svg viewBox="0 0 100 100"><defs><radialGradient id="gs" cx=".45" cy=".4" r=".65"><stop offset="0" stop-color="#ffd9c2"/><stop offset="1" stop-color="#eab196"/></radialGradient><linearGradient id="gh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a4c"/><stop offset="1" stop-color="#e0622a"/></linearGradient></defs>
-  <rect width="100" height="100" fill="#9ed8d3"/>
-  <path d="M22 100c2-10 12-16 28-16s26 6 28 16z" fill="#8a6a4a"/><path d="M30 92q20 8 40 0" stroke="#6e5238" stroke-width="1.6" fill="none"/>
-  <rect x="6" y="10" width="30" height="28" rx="9" transform="rotate(-12 21 24)" fill="url(#gh)"/><rect x="64" y="10" width="30" height="28" rx="9" transform="rotate(12 79 24)" fill="url(#gh)"/>
-  <path d="M12 20l8 2M14 27l9 1M86 21l-8 2M85 28l-9 1" stroke="#c9531f" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>
-  <ellipse cx="22" cy="60" rx="5" ry="7" fill="#eab196"/><ellipse cx="78" cy="60" rx="5" ry="7" fill="#eab196"/>
-  <ellipse cx="50" cy="58" rx="27" ry="28" fill="url(#gs)"/>
-  <path d="M24 50c0-16 12-26 26-26s26 10 26 26c-4-8-10-12-16-13l-2 5-4-6c-4 0-8 1-11 3l-3 5-2-4c-6 2-11 6-14 10z" fill="url(#gh)"/>
-  <path d="M29 47l16 5-1 3.4-15.4-4.4zM71 44l-16 7 1 3.4 15.8-6.6z" fill="#d9531f"/>
-  <ellipse cx="38" cy="58" rx="3.6" ry="4.6" fill="#1e120a"/><ellipse cx="62" cy="57.5" rx="3.6" ry="4.6" fill="#1e120a"/><circle cx="39.2" cy="56.4" r="1.3" fill="#fff"/><circle cx="63.2" cy="55.9" r="1.3" fill="#fff"/>
-  <path d="M33 55.4q5 -1.8 10 0M57 54.4q5-2.4 10 .2" stroke="#e8a78a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-  <path d="M48 60q2 5 0 7 3 1 5-1" stroke="#d99a7e" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-  <g fill="#d98a6a" opacity=".7"><circle cx="31" cy="65" r=".9"/><circle cx="34" cy="67" r=".9"/><circle cx="29" cy="68" r=".9"/><circle cx="69" cy="65" r=".9"/><circle cx="66" cy="67" r=".9"/><circle cx="71" cy="68" r=".9"/></g>
-  <path d="M39 72q10 4 25-6q0 7-9 9-11 2-16-3z" fill="#5a1f17"/><path d="M41.5 72.6q10 2.4 21-5.4l-.4 2.4q-10 6.4-20 4.2z" fill="#fff"/><rect x="51" y="69.6" width="3.4" height="4.6" fill="#5a1f17"/>
-  <path d="M39 72q10 4 25-6" stroke="#a5503f" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>`,
+  `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#bfe3f7"/>
+  <path d="M26 100c2-14 12-20 24-20s22 6 24 20z" fill="#fbfbfb"/><path d="M43 81l7 6 7-6-3 19h-8z" fill="#fbfbfb"/><path d="M47 86h6l-1 4 3 10h-10l3-10z" fill="#d9302a"/>
+  <path d="M44 80q6 4 12 0v-6H44z" fill="#e8b48f"/>
+  <ellipse cx="50" cy="60" rx="17" ry="19" fill="#f0c19d"/><ellipse cx="33.5" cy="61" rx="3" ry="4.5" fill="#e5ad86"/><ellipse cx="66.5" cy="61" rx="3" ry="4.5" fill="#e5ad86"/>
+  <path d="M34 52q16-8 32 0v-6H34z" fill="#8a5a35"/>
+  <ellipse cx="43.5" cy="58" rx="2.2" ry="2.6" fill="#2b1d14"/><ellipse cx="56.5" cy="58" rx="2.2" ry="2.6" fill="#2b1d14"/>
+  <path d="M40 53.5q3.5-2 7 0M53 53.5q3.5-2 7 0" stroke="#6b4428" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <path d="M50 59q-2 6 0 8" stroke="#d29a74" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <path d="M41 69c4-3 6-2 9-1 3-1 5-2 9 1-3 3-6 2-9 1-3 1-6 2-9-1z" fill="#6b4428"/><path d="M45 73q5 3 10 0" stroke="#b05a4a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <path d="M8 40C8 26 30 16 52 18c18 2 30 8 30 18 0 6-8 10-20 11-20 2-42 2-50-2-3-1-4-3-4-5z" fill="#f6cf3a"/>
+  <g fill="#e9b21f"><circle cx="22" cy="33" r="2.6"/><circle cx="30" cy="29" r="2.6"/><circle cx="38" cy="27" r="2.6"/><circle cx="26" cy="38" r="2.6"/><circle cx="34" cy="35" r="2.6"/><circle cx="42" cy="33" r="2.6"/><circle cx="18" cy="40" r="2.6"/></g>
+  <path d="M44 20c10-8 28-10 40-2 6 4 8 10 6 14l6 2-1 8-8-3c-4 8-16 12-30 12-8 0-14-3-16-8 4-6 4-16 3-23z" fill="#38c4a4"/>
+  <path d="M52 24c8 0 18 2 26 8M54 34c8 0 16 2 22 5" stroke="#249a7f" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
+  `<svg viewBox="0 0 100 100"><defs><radialGradient id="bt" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#ffe36b"/><stop offset=".7" stop-color="#ffc21f"/><stop offset="1" stop-color="#f29a0c"/></radialGradient></defs>
+  <rect width="100" height="100" fill="url(#bt)"/>
+  <path d="M22 11q9-7 18-2M60 9q9-5 18 2" stroke="#8a4b12" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <ellipse cx="33" cy="28" rx="9" ry="9" fill="#fff"/><ellipse cx="67" cy="28" rx="9" ry="9" fill="#fff"/>
+  <circle cx="34" cy="29" r="6" fill="#2f74d0"/><circle cx="66" cy="29" r="6" fill="#2f74d0"/><circle cx="34" cy="29" r="3.2" fill="#0d1a33"/><circle cx="66" cy="29" r="3.2" fill="#0d1a33"/><circle cx="32" cy="27" r="1.6" fill="#fff"/><circle cx="64" cy="27" r="1.6" fill="#fff"/>
+  <path d="M22 34Q33 23 44 34V40H22zM56 34Q67 23 78 34V40H56z" fill="#ffc72a"/><path d="M23 34Q33 24.5 43 34M57 34Q67 24.5 77 34" stroke="#c97a0a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  <ellipse cx="21" cy="47" rx="6" ry="3" fill="#ff8a5c" opacity=".55"/><ellipse cx="79" cy="47" rx="6" ry="3" fill="#ff8a5c" opacity=".55"/>
+  <path d="M16 56Q50 38 84 56c0 20-14 34-34 34S16 76 16 56z" fill="#5a1515"/>
+  <path d="M38 47.5Q50 44.5 62 47.5V62c0 5-2.5 8-7 8h-.5c-2.3 0-4.5-1.5-4.5-4 0 2.5-2.2 4-4.5 4H45c-4.5 0-7-3-7-8z" fill="#fff"/><path d="M50 46v20" stroke="#c9c9c9" stroke-width="1.2"/>
+  <ellipse cx="50" cy="76" rx="5" ry="3" fill="#e14b5a"/><rect x="44" y="81.5" width="12" height="7" rx="3" fill="#fff"/></svg>`,
   `<svg viewBox="0 0 100 100"><defs><radialGradient id="kc" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#ffbe7a"/><stop offset="1" stop-color="#f29a4a"/></radialGradient></defs>
   <rect width="100" height="100" fill="#ffc9dc"/>
   <path d="M12 100c4-14 18-22 38-22s34 8 38 22z" fill="#f29a4a"/><path d="M40 100c1-8 5-12 10-12s9 4 10 12z" fill="#fff4e6"/>
@@ -3318,13 +3316,17 @@ const Friends = (() => {
   <path d="M46.5 63h7c0 2-1.6 3.6-3.5 3.6S46.5 65 46.5 63z" fill="#ff8a9a"/>
   <path d="M50 66.6v1.6M50 68.2q-2.6 2.8-5 .4M50 68.2q2.6 2.8 5 .4" stroke="#7a3a1a" stroke-width="1.4" fill="none" stroke-linecap="round"/>
   <path d="M38 68l-16-2M38 71l-15 3M62 68l16-2M62 71l15 3" stroke="#fff" stroke-width="1" opacity=".9"/></svg>`,
-  `<svg viewBox="0 0 100 100"><defs><linearGradient id="cs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fc4f6"/><stop offset="1" stop-color="#b8e2fc"/></linearGradient><radialGradient id="cw" cx=".45" cy=".35" r=".75"><stop offset=".55" stop-color="#ffffff"/><stop offset="1" stop-color="#c4d8f4"/></radialGradient></defs><rect width="100" height="100" fill="url(#cs)"/>
-  <path d="M18.7 44.3C11 34.9 16.1 25.5 34 22.6 52.8 18.7 76.6 21.3 84.3 29.8 88.5 34.9 85.1 40 83.4 42.6 86 49.4 83.4 54.5 78.8 57.5 82.6 64.7 79.2 73.3 62.6 71.1 63 80.1 56.2 83.5 49.4 81.8 45.1 80.5 42.5 76.7 41.3 73.9 34 80.1 22.1 76.7 21.7 67.3 21.2 63.9 22.5 61.7 23.8 60.9 17 60.9 14.4 54.5 17 48.5 17.7 46.8 18.1 45.1 18.7 44.3z" fill="url(#cw)"/>
-  <g fill="#cfe0f6" opacity=".9"><path d="M24 74c4 3 10 3 14-1-3 5-10 6-14 1zM45 79c3 3 10 3 14 0-3 4-11 4-14 0zM64 69c5 2 11 1 14-3-1 5-9 7-14 3zM17 56c2 3 5 4 7 4-3 1-6-1-7-4zM79 52c3-1 5-4 5-7 1 4-1 7-5 7z"/></g>
-  <g fill="#e3edfa"><ellipse cx="30" cy="30" rx="8" ry="3" transform="rotate(-8 30 30)"/></g>
-  <ellipse cx="43" cy="40" rx="3.3" ry="5.6" fill="#1a1530"/><ellipse cx="57" cy="40" rx="3.3" ry="5.6" fill="#1a1530"/>
-  <path d="M33 53Q35 66 50 67Q65 66 67 53" stroke="#e0242a" stroke-width="3.2" fill="none" stroke-linecap="round"/>
-  <path d="M33 53l-2.8-2.2M33 53l1.2-3.4M67 53l2.8-2.2M67 53l-1.2-3.4" stroke="#e0242a" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+  `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#9fe0bf"/><rect x="10" y="86" width="80" height="14" fill="#fbfbfb"/><g transform="translate(0 -7)">
+  <path d="M16 100c2-14 16-20 34-20s32 6 34 20z" fill="#fbfbfb"/>
+  <path d="M18 100L6 58Q4 44 18 36L28 34" stroke="#6b3f22" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M82 100L94 58Q96 44 82 36L72 34" stroke="#6b3f22" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M42 78h16v8H42z" fill="#6b3f22"/>
+  <ellipse cx="50" cy="52" rx="22" ry="28" fill="#7a4626"/>
+  <path d="M28 40c0-14 10-22 22-22s22 8 22 22c-4-6-12-9-22-9s-18 3-22 9z" fill="#1d120b"/>
+  <path d="M33 37q8-6 14-1M53 36q6-5 14 1" stroke="#1d120b" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M38 30q12-3 24 0" stroke="#5e341b" stroke-width="1.2" fill="none"/>
+  <circle cx="40" cy="46" r="7.5" fill="#fff"/><circle cx="60" cy="46" r="7.5" fill="#fff"/><circle cx="40" cy="46" r="3.2" fill="#1a1a1a"/><circle cx="60" cy="46" r="3.2" fill="#1a1a1a"/><circle cx="39" cy="45" r="1" fill="#fff"/><circle cx="59" cy="45" r="1" fill="#fff"/>
+  <path d="M46 52q4 6 8 0c2 4 0 8-4 8s-6-4-4-8z" fill="#5e341b"/>
+  <ellipse cx="50" cy="69" rx="7" ry="9" fill="#5e2a1a"/><ellipse cx="50" cy="70" rx="4.4" ry="6" fill="#2a0f0a"/><ellipse cx="50" cy="73" rx="3" ry="2.2" fill="#c45a5a"/>
+  <g fill="#7a4626"><ellipse cx="30" cy="32" rx="8" ry="6" transform="rotate(-30 30 32)"/><ellipse cx="70" cy="32" rx="8" ry="6" transform="rotate(30 70 32)"/></g><path d="M27 27l6 4M29 25l6 4M73 27l-6 4M71 25l-6 4" stroke="#5e341b" stroke-width="1.2" stroke-linecap="round"/></g></svg>`,
   `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#fff1b8"/><g transform="translate(5 4) scale(0.13)">
   <ellipse cx="330" cy="740" rx="150" ry="16" fill="#000" opacity=".12"/>
   <circle cx="340" cy="612" r="112" fill="none" stroke="#1b1b1b" stroke-width="13"/>
@@ -3342,6 +3344,23 @@ const Friends = (() => {
   <path d="M236 72c30 26 84 36 120 30" stroke="#1f6e1b" stroke-width="6" fill="none" stroke-linecap="round"/>
   <circle cx="336" cy="52" r="12" fill="#111"/><circle cx="332" cy="48" r="4" fill="#fff"/>
   <path d="M250 50c20-8 50-10 70-6" stroke="#6fe266" stroke-width="7" fill="none" stroke-linecap="round" opacity=".7"/></g></svg>`,
+  `<svg viewBox="0 0 100 100"><defs><radialGradient id="gs" cx=".45" cy=".4" r=".65"><stop offset="0" stop-color="#ffd9c2"/><stop offset="1" stop-color="#eab196"/></radialGradient><linearGradient id="gh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a4c"/><stop offset="1" stop-color="#e0622a"/></linearGradient></defs>
+  <rect width="100" height="100" fill="#9ed8d3"/>
+  <path d="M22 100c2-10 12-16 28-16s26 6 28 16z" fill="#8a6a4a"/><path d="M30 92q20 8 40 0" stroke="#6e5238" stroke-width="1.6" fill="none"/>
+  <rect x="6" y="10" width="30" height="28" rx="9" transform="rotate(-12 21 24)" fill="url(#gh)"/><rect x="64" y="10" width="30" height="28" rx="9" transform="rotate(12 79 24)" fill="url(#gh)"/>
+  <path d="M12 20l8 2M14 27l9 1M86 21l-8 2M85 28l-9 1" stroke="#c9531f" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>
+  <ellipse cx="22" cy="60" rx="5" ry="7" fill="#eab196"/><ellipse cx="78" cy="60" rx="5" ry="7" fill="#eab196"/>
+  <ellipse cx="50" cy="58" rx="27" ry="28" fill="url(#gs)"/>
+  <path d="M24 50c0-16 12-26 26-26s26 10 26 26c-4-8-10-12-16-13l-2 5-4-6c-4 0-8 1-11 3l-3 5-2-4c-6 2-11 6-14 10z" fill="url(#gh)"/>
+  <path d="M29 47l16 5-1 3.4-15.4-4.4zM71 44l-16 7 1 3.4 15.8-6.6z" fill="#d9531f"/>
+  <ellipse cx="38" cy="58" rx="3.6" ry="4.6" fill="#1e120a"/><ellipse cx="62" cy="57.5" rx="3.6" ry="4.6" fill="#1e120a"/><circle cx="39.2" cy="56.4" r="1.3" fill="#fff"/><circle cx="63.2" cy="55.9" r="1.3" fill="#fff"/>
+  <path d="M33 55.4q5 -1.8 10 0M57 54.4q5-2.4 10 .2" stroke="#e8a78a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  <path d="M48 60q2 5 0 7 3 1 5-1" stroke="#d99a7e" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+  <g fill="#d98a6a" opacity=".7"><circle cx="31" cy="65" r=".9"/><circle cx="34" cy="67" r=".9"/><circle cx="29" cy="68" r=".9"/><circle cx="69" cy="65" r=".9"/><circle cx="66" cy="67" r=".9"/><circle cx="71" cy="68" r=".9"/></g>
+  <clipPath id="gm"><path d="M39 72q10 4 25-6q0 7-9 9-11 2-16-3z"/></clipPath>
+  <path d="M39 72q10 4 25-6q0 7-9 9-11 2-16-3z" fill="#5a1f17"/>
+  <g clip-path="url(#gm)"><path d="M38 70q12 5 27-6v5q-14 9-27 3.4z" fill="#fff"/><rect x="51.2" y="66" width="2.8" height="8" fill="#5a1f17"/></g>
+  <path d="M39 72q10 4 25-6" stroke="#a5503f" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>`,
   `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#5d6b7c"/><rect x="10" y="86" width="80" height="14" fill="#7a2f2a"/><g transform="translate(0 -7)">
   <path d="M18 100c2-12 14-18 32-18s30 6 32 18z" fill="#7a2f2a"/><path d="M40 84l10 8 10-8" fill="#5c211d"/><path d="M42 80h16v8H42z" fill="#e7c2a6"/>
   <ellipse cx="50" cy="54" rx="21" ry="26" fill="#f0cfb5"/><ellipse cx="29.5" cy="56" rx="3.5" ry="5.5" fill="#e6bb9c"/><ellipse cx="70.5" cy="56" rx="3.5" ry="5.5" fill="#e6bb9c"/>
@@ -3352,30 +3371,13 @@ const Friends = (() => {
   <path d="M50 55q-2 6 0 8 2 1 3 0" stroke="#d6a98a" stroke-width="1.4" fill="none" stroke-linecap="round"/>
   <path d="M30 60l6 2M31 63l5 1" stroke="#c4554a" stroke-width="1.3" stroke-linecap="round"/>
   <path d="M43 70q7 3 14 0" stroke="#a5604f" stroke-width="1.8" fill="none" stroke-linecap="round"/></g></svg>`,
-  `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#9fe0bf"/><rect x="10" y="86" width="80" height="14" fill="#fbfbfb"/><g transform="translate(0 -7)">
-  <path d="M16 100c2-14 16-20 34-20s32 6 34 20z" fill="#fbfbfb"/>
-  <path d="M18 100L6 58Q4 44 18 36L28 34" stroke="#6b3f22" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M82 100L94 58Q96 44 82 36L72 34" stroke="#6b3f22" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M42 78h16v8H42z" fill="#6b3f22"/>
-  <ellipse cx="50" cy="52" rx="22" ry="28" fill="#7a4626"/>
-  <path d="M28 40c0-14 10-22 22-22s22 8 22 22c-4-6-12-9-22-9s-18 3-22 9z" fill="#1d120b"/>
-  <path d="M33 37q8-6 14-1M53 36q6-5 14 1" stroke="#1d120b" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M38 30q12-3 24 0" stroke="#5e341b" stroke-width="1.2" fill="none"/>
-  <circle cx="40" cy="46" r="7.5" fill="#fff"/><circle cx="60" cy="46" r="7.5" fill="#fff"/><circle cx="40" cy="46" r="3.2" fill="#1a1a1a"/><circle cx="60" cy="46" r="3.2" fill="#1a1a1a"/><circle cx="39" cy="45" r="1" fill="#fff"/><circle cx="59" cy="45" r="1" fill="#fff"/>
-  <path d="M46 52q4 6 8 0c2 4 0 8-4 8s-6-4-4-8z" fill="#5e341b"/>
-  <ellipse cx="50" cy="69" rx="7" ry="9" fill="#5e2a1a"/><ellipse cx="50" cy="70" rx="4.4" ry="6" fill="#2a0f0a"/><ellipse cx="50" cy="73" rx="3" ry="2.2" fill="#c45a5a"/>
-  <g fill="#7a4626"><ellipse cx="30" cy="32" rx="8" ry="6" transform="rotate(-30 30 32)"/><ellipse cx="70" cy="32" rx="8" ry="6" transform="rotate(30 70 32)"/></g><path d="M27 27l6 4M29 25l6 4M73 27l-6 4M71 25l-6 4" stroke="#5e341b" stroke-width="1.2" stroke-linecap="round"/></g></svg>`,
-  `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#bfe3f7"/>
-  <path d="M26 100c2-14 12-20 24-20s22 6 24 20z" fill="#fbfbfb"/><path d="M43 81l7 6 7-6-3 19h-8z" fill="#fbfbfb"/><path d="M47 86h6l-1 4 3 10h-10l3-10z" fill="#d9302a"/>
-  <path d="M44 80q6 4 12 0v-6H44z" fill="#e8b48f"/>
-  <ellipse cx="50" cy="60" rx="17" ry="19" fill="#f0c19d"/><ellipse cx="33.5" cy="61" rx="3" ry="4.5" fill="#e5ad86"/><ellipse cx="66.5" cy="61" rx="3" ry="4.5" fill="#e5ad86"/>
-  <path d="M34 52q16-8 32 0v-6H34z" fill="#8a5a35"/>
-  <ellipse cx="43.5" cy="58" rx="2.2" ry="2.6" fill="#2b1d14"/><ellipse cx="56.5" cy="58" rx="2.2" ry="2.6" fill="#2b1d14"/>
-  <path d="M40 53.5q3.5-2 7 0M53 53.5q3.5-2 7 0" stroke="#6b4428" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-  <path d="M50 59q-2 6 0 8" stroke="#d29a74" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-  <path d="M41 69c4-3 6-2 9-1 3-1 5-2 9 1-3 3-6 2-9 1-3 1-6 2-9-1z" fill="#6b4428"/><path d="M45 73q5 3 10 0" stroke="#b05a4a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-  <path d="M8 40C8 26 30 16 52 18c18 2 30 8 30 18 0 6-8 10-20 11-20 2-42 2-50-2-3-1-4-3-4-5z" fill="#f6cf3a"/>
-  <g fill="#e9b21f"><circle cx="22" cy="33" r="2.6"/><circle cx="30" cy="29" r="2.6"/><circle cx="38" cy="27" r="2.6"/><circle cx="26" cy="38" r="2.6"/><circle cx="34" cy="35" r="2.6"/><circle cx="42" cy="33" r="2.6"/><circle cx="18" cy="40" r="2.6"/></g>
-  <path d="M44 20c10-8 28-10 40-2 6 4 8 10 6 14l6 2-1 8-8-3c-4 8-16 12-30 12-8 0-14-3-16-8 4-6 4-16 3-23z" fill="#38c4a4"/>
-  <path d="M52 24c8 0 18 2 26 8M54 34c8 0 16 2 22 5" stroke="#249a7f" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`
+  `<svg viewBox="0 0 100 100"><defs><linearGradient id="cs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fc4f6"/><stop offset="1" stop-color="#b8e2fc"/></linearGradient><radialGradient id="cw" cx=".45" cy=".35" r=".75"><stop offset=".55" stop-color="#ffffff"/><stop offset="1" stop-color="#c4d8f4"/></radialGradient></defs><rect width="100" height="100" fill="url(#cs)"/>
+    <path d="M18.7 44.3C11 34.9 16.1 25.5 34 22.6 52.8 18.7 76.6 21.3 84.3 29.8 88.5 34.9 85.1 40 83.4 42.6 86 49.4 83.4 54.5 78.8 57.5 82.6 64.7 79.2 73.3 62.6 71.1 63 80.1 56.2 83.5 49.4 81.8 45.1 80.5 42.5 76.7 41.3 73.9 34 80.1 22.1 76.7 21.7 67.3 21.2 63.9 22.5 61.7 23.8 60.9 17 60.9 14.4 54.5 17 48.5 17.7 46.8 18.1 45.1 18.7 44.3z" fill="url(#cw)"/>
+    <g fill="#cfe0f6" opacity=".9"><path d="M24 74c4 3 10 3 14-1-3 5-10 6-14 1zM45 79c3 3 10 3 14 0-3 4-11 4-14 0zM64 69c5 2 11 1 14-3-1 5-9 7-14 3zM17 56c2 3 5 4 7 4-3 1-6-1-7-4zM79 52c3-1 5-4 5-7 1 4-1 7-5 7z"/></g>
+    <g fill="#e3edfa"><ellipse cx="30" cy="30" rx="8" ry="3" transform="rotate(-8 30 30)"/></g>
+    <ellipse cx="43" cy="40" rx="3.3" ry="5.6" fill="#1a1530"/><ellipse cx="57" cy="40" rx="3.3" ry="5.6" fill="#1a1530"/>
+    <path d="M33 53Q35 66 50 67Q65 66 67 53" stroke="#e0242a" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+    <path d="M33 53l-2.8-2.2M33 53l1.2-3.4M67 53l2.8-2.2M67 53l-1.2-3.4" stroke="#e0242a" stroke-width="2.4" stroke-linecap="round"/></svg>`
   ];
   let avs = {}, myAv = "";
   const face = (av, u) => av && av.startsWith("data:") ? `<img src="${esc(av)}" alt="">` : av && av.startsWith("p:") && PRESETS[+av.slice(2)] ? PRESETS[+av.slice(2)] : esc(initial(u));
