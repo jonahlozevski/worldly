@@ -165,6 +165,8 @@ body.modalOpen{overflow:hidden}
 .board.stack .pin{display:none}
 
 .cardTop{display:flex;align-items:center;gap:6px;margin-bottom:12px;min-height:28px}
+.cardTop .check,.cardTop .archiveBtn{flex-shrink:0}.cardTop .archiveBtn{padding:0 8px}.cardTop .rptTag{margin-left:0}
+.card.isDone .cardTop{gap:3px}.card.isDone .cardTop .archiveBtn{padding:0 8px;margin-right:2px}
 .spacer{flex:1}
 .dueChip{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(var(--inkRGB),.45);white-space:nowrap}
 .dueChip b{font-weight:700;color:rgba(var(--inkRGB),.6)}
@@ -730,6 +732,7 @@ body.modalOpen{overflow:hidden}
 .rptCustom select{border:0;border-radius:8px;background:var(--soft);padding:6px 6px;font:inherit;font-size:14px}
 .pop .rptCustom button{width:auto;padding:6px 9px;background:var(--soft)}
 .confirmSheet{width:min(420px,100%)}.confirmSheet h2{margin:0 0 8px;font-size:21px}.confirmSheet p{margin:0;color:var(--ink2);line-height:1.45}
+.confirmSheet .btn{display:inline-flex;align-items:center;gap:6px}.confirmSheet .btn svg{width:22px;height:22px;margin:-4px 0}
 .confirmSheet .edFoot{margin-top:20px;flex-direction:row-reverse;justify-content:flex-start}
 /* ghost (upcoming repeat): big round beads in a faint assistant purple, no shadow */
 .card.ghost{background:rgba(155,140,240,.06)!important;box-shadow:none!important;border:5px dotted rgba(155,140,240,.55);color:rgba(var(--inkRGB),.55)}
@@ -929,7 +932,6 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
         <svg viewBox="0 0 28 28"><g transform="translate(1.6 .6)"><g transform="rotate(35 15 15)"><rect x="13.7" y="3" width="2.6" height="13" rx="1.3" fill="#b07a4a"/><path d="M10.5 15.5h9l2.5 9.5a1 1 0 01-1 1.2H9a1 1 0 01-1-1.2z" fill="#f5c842"/></g><path d="M7 1.5c.4 3.1 2.8 5.5 5.9 5.9-3.1.4-5.5 2.8-5.9 5.9-.4-3.1-2.8-5.5-5.9-5.9 3.1-.4 5.5-2.8 5.9-5.9z" fill="#9b8cf0"/></g></svg>
       </button>
       <button class="iconBtn" id="cleanBtn" title="Clear out the archive" aria-label="Clear out the archive" hidden>
-        <svg viewBox="0 0 28 28"><path d="M7.5 9.5h13l-1.2 14.2a2 2 0 01-2 1.8h-6.6a2 2 0 01-2-1.8z" fill="#8fa3bf"/><rect x="5.5" y="6.5" width="17" height="3.2" rx="1.6" fill="#5f7698"/><rect x="11.5" y="4" width="5" height="3" rx="1.2" fill="#5f7698"/><path d="M11.3 13v8.5M14 13v8.5M16.7 13v8.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".8"/><path d="M23.5 1.5c.3 2 1.8 3.5 3.8 3.8-2 .3-3.5 1.8-3.8 3.8-.3-2-1.8-3.5-3.8-3.8 2-.3 3.5-1.8 3.8-3.8z" fill="#9b8cf0"/></svg>
       </button>
       <button class="iconBtn" id="viewBtn" title="Switch to list" aria-label="Switch to list"></button>
       <button class="iconBtn" id="inboxBtn" title="Inbox" aria-label="Open inbox"><svg viewBox="0 0 28 28"><path d="M5 15.5l2.6-8.2A2 2 0 019.5 6h9a2 2 0 011.9 1.3L23 15.5V21a2 2 0 01-2 2H7a2 2 0 01-2-2z" fill="#e8eaf6"/><path d="M5 15.5h5.2l1.3 2.5h5l1.3-2.5H23V21a2 2 0 01-2 2H7a2 2 0 01-2-2z" fill="#9b8cf0"/></svg><i class="inboxDot" hidden></i></button>
@@ -1118,6 +1120,7 @@ function spawnNow(t){
   data.tasks.push(normTask({id, title: t.title, workspace: t.workspace, color: t.color, cat: t.cat, notes: t.notes, due: rp.next,
     subtasks: t.subtasks.map(x => ({text: x.text, done: false})), repeat: {n: rp.n, unit: rp.unit}, repeatOf: t.id}));
 }
+const CLEAN_SVG = '<svg viewBox="0 0 28 28"><g transform="translate(1.6 .6)"><path d="M10 14.5h14.4l-1.1 9.3a2 2 0 01-2 1.7h-8.2a2 2 0 01-2-1.7z" fill="#8fa3bf"/><rect x="8.6" y="11" width="17.2" height="3.6" rx="1.8" fill="#5f7698"/><rect x="14.7" y="8.9" width="5" height="2.8" rx="1.2" fill="#5f7698"/><path d="M14.4 17v5.5M17.2 17v5.5M20 17v5.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".8"/><path d="M7 1.5c.4 3.1 2.8 5.5 5.9 5.9-3.1.4-5.5 2.8-5.9 5.9-.4-3.1-2.8-5.5-5.9-5.9 3.1-.4 5.5-2.8 5.9-5.9z" fill="#9b8cf0"/></g></svg>';
 const RPT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-1a5 5 0 015-5h11"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v1a5 5 0 01-5 5H4"/></svg>';
 /* Old DayDeck format: kind = lightning/medium/long, due = "MM/DD", completed = bool */
 function migrateV1(x){
@@ -1495,8 +1498,8 @@ function toastExtra(text, fn){ // add a note, or a one-tap button, to the toast 
   toastTimer = setTimeout(() => { el.classList.remove("show"); undoFn = extraFn = null; }, 7000);
 }
 // a small yes/no sheet: ask("Title", "Text", "Delete", fn)
-function ask(title, text, yes, fn){
-  $("#confirmSheet").innerHTML = `<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="edFoot"><button class="btn danger" data-act="confirmYes">${esc(yes)}</button><button class="btn" data-act="confirmNo">Cancel</button></div>`;
+function ask(title, text, yes, fn, icon = ""){
+  $("#confirmSheet").innerHTML = `<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="edFoot"><button class="btn danger" data-act="confirmYes">${icon}${esc(yes)}</button><button class="btn" data-act="confirmNo">Cancel</button></div>`;
   askFn = fn; $("#confirm").hidden = false;
 }
 let askFn = null;
@@ -1643,7 +1646,7 @@ function renderArchive(){
   const ts = data.tasks.filter(t => inCur(t) && t.status === "archived").sort((a, b) => (b.archivedAt || 0) - (a.archivedAt || 0));
   if (!ts.length){ board.innerHTML = `<div class="boardEmpty"><b>Nothing archived yet.</b>Finished tasks you archive will collect here.</div>`; return; }
   board.innerHTML = `<div class="archGrid">${ts.map(t => `<div class="slot" data-id="${t.id}"><article class="card" data-id="${t.id}"><div class="flip"><div class="face front">
-    <div class="cardTop"><span class="archWhen">${t.archivedAt ? new Date(t.archivedAt).toLocaleDateString([], {month: "short", day: "numeric"}) : ""}</span><span class="spacer"></span><button class="archiveBtn" data-act="restore">Restore</button></div>
+    <div class="cardTop"><span class="archWhen">${t.archivedAt ? new Date(t.archivedAt).toLocaleDateString([], {month: "short", day: "numeric"}) : ""}</span>${t.repeat ? `<span class="rptTag" title="${esc(rptText(t.repeat))}">${RPT_SVG}</span>` : ""}<span class="spacer"></span><button class="archiveBtn" data-act="restore">Restore</button></div>
     <h3 class="title">${esc(t.title)}</h3>${t.cat ? `<span class="catMark">${catSvg(t.cat)}</span>` : ""}</div></div></article></div>`).join("")}</div>`;
 }
 // clear out the archive, but keep repeating tasks (they still come back)
@@ -1651,7 +1654,7 @@ function cleanArchive(){
   const all = data.tasks.filter(t => inCur(t) && t.status === "archived"), gone = all.filter(t => !t.repeat), kept = all.length - gone.length;
   if (!gone.length) return toast(all.length ? "Only repeating tasks are left, and they stay." : "The archive is already empty");
   ask("Clear your archive?", `${gone.length} archived task${gone.length > 1 ? "s" : ""} will be deleted.${kept ? ` ${kept} repeating task${kept > 1 ? "s stay" : " stays"} so ${kept > 1 ? "they" : "it"} can come back.` : ""}`, "Clear archive",
-    () => change(`Cleared ${gone.length} archived task${gone.length > 1 ? "s" : ""}`, () => { const ids = new Set(gone.map(t => t.id)); data.tasks = data.tasks.filter(t => !ids.has(t.id)); }));
+    () => change(`Cleared ${gone.length} archived task${gone.length > 1 ? "s" : ""}`, () => { const ids = new Set(gone.map(t => t.id)); data.tasks = data.tasks.filter(t => !ids.has(t.id)); }), CLEAN_SVG);
 }
 function tidyUp(){
   const tasks = onBoard().sort(bySort);
@@ -3051,6 +3054,7 @@ function addAndOpen(){
 $("#captureGo").addEventListener("click", addAndOpen);
 $("#captureInput").addEventListener("keydown", e => { if (e.key === "Enter" && e.shiftKey){ e.preventDefault(); addAndOpen(); } });
 $("#arrangeBtn").addEventListener("click", tidyUp);
+$("#cleanBtn").innerHTML = CLEAN_SVG;
 $("#cleanBtn").addEventListener("click", cleanArchive);
 $("#viewBtn").addEventListener("click", () => {
   const order = ["board", "list", "calendar"];
