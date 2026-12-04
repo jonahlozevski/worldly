@@ -1564,7 +1564,7 @@ function render(){
   renderTabs();
   renderProgress();
   const view = data.settings.view, list = view === "list", arch = view === "archive";
-  const nArch = data.tasks.filter(t => inCur(t) && t.status === "archived").length;
+  const nArch = data.tasks.filter(t => t.status === "archived").length; // the archive covers all boards
   $("#archLink").innerHTML = arch ? '← Back' : `Archive${nArch ? " (" + nArch + ")" : ""}`;
   $("#archLink").classList.toggle("on", arch);
   if (arch){ $("#boardView").hidden = false; $("#listView").hidden = true; $("#calView").hidden = true; $("#viewBtn").innerHTML = BOARD_SVG; $("#arrangeBtn").hidden = true; $("#cleanBtn").hidden = false; renderArchive(); return; }
@@ -1700,15 +1700,15 @@ function fitCards(){
 function renderArchive(){
   const board = $("#board");
   board.classList.remove("stack", "grid"); board.style.minHeight = "";
-  const ts = data.tasks.filter(t => inCur(t) && t.status === "archived").sort((a, b) => (b.archivedAt || 0) - (a.archivedAt || 0));
+  const ts = data.tasks.filter(t => t.status === "archived").sort((a, b) => (b.archivedAt || 0) - (a.archivedAt || 0));
   if (!ts.length){ board.innerHTML = `<div class="boardEmpty"><b>Nothing archived yet.</b>Finished tasks you archive will collect here.</div>`; return; }
   board.innerHTML = `<div class="archGrid">${ts.map(t => `<div class="slot" data-id="${t.id}"><article class="card" data-id="${t.id}"><div class="flip"><div class="face front">
-    <div class="cardTop"><span class="archWhen">${t.archivedAt ? new Date(t.archivedAt).toLocaleDateString([], {month: "short", day: "numeric"}) : ""}</span>${t.repeat ? `<span class="rptTag" title="${esc(rptText(t.repeat))}">${RPT_SVG}</span>` : ""}<span class="spacer"></span><button class="archiveBtn" data-act="restore">Restore</button></div>
+    <div class="cardTop"><span class="boardTag" title="${esc(boardName(t.workspace))}">${BOARD_ICONS[t.workspace]}</span><span class="archWhen">${t.archivedAt ? new Date(t.archivedAt).toLocaleDateString([], {month: "short", day: "numeric"}) : ""}</span>${t.repeat ? `<span class="rptTag" title="${esc(rptText(t.repeat))}">${RPT_SVG}</span>` : ""}<span class="spacer"></span><button class="archiveBtn" data-act="restore">Restore</button></div>
     <h3 class="title">${esc(t.title)}</h3>${t.cat ? `<span class="catMark">${catSvg(t.cat)}</span>` : ""}</div></div></article></div>`).join("")}</div>`;
 }
 // clear out the archive, but keep repeating tasks (they still come back)
 function cleanArchive(){
-  const all = data.tasks.filter(t => inCur(t) && t.status === "archived"), gone = all.filter(t => !t.repeat), kept = all.length - gone.length;
+  const all = data.tasks.filter(t => t.status === "archived"), gone = all.filter(t => !t.repeat), kept = all.length - gone.length;
   if (!gone.length) return toast(all.length ? "Only repeating tasks are left, and they stay." : "The archive is already empty");
   ask("Clear your archive?", `<b>${gone.length}</b> archived task${gone.length > 1 ? "s" : ""} will be deleted.${kept ? ` <b>${kept}</b> repeating task${kept > 1 ? "s stay" : " stays"} so ${kept > 1 ? "they" : "it"} can come back.` : ""}`, "Clear archive",
     () => change(`Cleared ${gone.length} archived task${gone.length > 1 ? "s" : ""}`, () => { const ids = new Set(gone.map(t => t.id)); data.tasks = data.tasks.filter(t => !ids.has(t.id)); }), CLEAN_SVG);
