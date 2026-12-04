@@ -295,7 +295,7 @@ body.modalOpen{overflow:hidden}
 #calView .calTask{cursor:grab}
 #calView .calTask:active{cursor:grabbing}
 .calTask:focus{outline:none}
-.calLoose.dropOver{border-radius:12px;box-shadow:0 0 0 2px var(--ink);background:var(--soft)}
+.calLoose.dropOver{border-radius:12px;box-shadow:0 0 0 12px var(--soft),0 0 0 14px var(--ink);background:var(--soft)}
 .calLooseHint{font-weight:500;text-transform:none;letter-spacing:0;color:var(--faint);margin-left:8px}
 .calMore{height:var(--pillH,20px);flex:0 0 var(--pillH,20px);width:100%;border-radius:6px;font-size:11.5px;font-weight:700;color:var(--ink2);background:rgba(var(--inkRGB),.06);text-align:left;padding:0 7px}
 .calMore:hover{background:rgba(var(--inkRGB),.1)}
@@ -3102,7 +3102,7 @@ const TOUR_EVERY_LOAD = false; // true = show on every refresh (testing). false 
 const TOUR = [
   {t: "Welcome to Worldly", b: "A calm board for everything you need to do. Want a quick look around? It takes about a minute."},
   {t: "Add a task", b: "Type what you need to do and press Enter. It lands on the board you're viewing.", demo: "add"},
-  {t: "Three boards, plus All", b: "Keep Life, Work and Art separate, or tap All to see everything at once. A red dot means something on that board is overdue.", demo: "boards"},
+  {t: "Three boards", b: "Keep Life, Work and Art separate, or tap All to see everything at once. A red dot means something on that board is overdue.", demo: "boards"},
   {t: "Sticky notes", b: "Tap a note to open it. Tick subtasks right on the note. The circle marks it done, and the folded corner flips it over for details.", demo: "note"},
   {t: "Edit a task", b: "Inside a task, tap the pencil to change its priority color, category, due date and subtasks.", demo: "edit"},
   {t: "Sort and switch views", b: "Smart Sort (the broom) puts your most urgent notes first. The next button switches between board, list and calendar.", demo: "views"},
