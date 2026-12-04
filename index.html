@@ -2769,7 +2769,7 @@ const Inbox = (() => {
         ${items.length > 1 ? `<div class="mailNav"><button data-act="mailPrev" aria-label="Previous" ${pos ? "" : "disabled"}><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><span>${pos + 1} of ${items.length}</span><button data-act="mailNext" aria-label="Next" ${pos < items.length - 1 ? "" : "disabled"}><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button></div>` : ""}
         <button class="x" data-act="closeInbox" aria-label="Close">×</button></div>
       ${it ? `<div class="inboxBody"><div class="mailFront ${enter}">${weekCard(it)}</div></div>${weekFoot(it)}`
-        : `<div class="inboxEmpty"><b>All caught up.</b>Your weekly schedule arrives Sunday afternoon.</div>`}`;
+        : `<div class="inboxEmpty"><b>All caught up.</b>Schedules, suggestions and invites will show up here.</div>`}`;
     enter = "";
     const body = $(".inboxBody", sh);
     const f = $(".wkRefine", sh); if (f){ f.addEventListener("submit", e => { e.preventDefault(); const v = $("#wkFeedback").value.trim(); if (v) refine(f.dataset.id, v); });
