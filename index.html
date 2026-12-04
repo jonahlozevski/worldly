@@ -794,6 +794,13 @@ body.modalOpen{overflow:hidden}
 .fbAv.more{background:var(--soft2);color:var(--ink2)}
 .fbGrid{min-height:0;padding-top:14px}.fbGrid .slot{height:var(--cardH)}
 .board.stack.fbGrid .slot,.fbGrid.stack .slot{height:auto}
+.fbGrid.stack .front{min-height:140px;max-height:340px;overflow:hidden}.fbGrid.stack .front:has(.fbReacts){padding-bottom:52px}
+.fbChatBtn{white-space:nowrap;flex:0 0 auto}
+@media (max-width:760px){
+  .fbChips{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px 14px;padding:0 16px;scrollbar-width:none}.fbChips::-webkit-scrollbar{display:none}.fbChip{flex:0 0 auto;white-space:nowrap}
+  .fbHead{flex-wrap:wrap;row-gap:10px;margin-bottom:8px}
+  .fbHead .fbName{flex:1 1 100%;max-width:100%;width:auto!important;text-overflow:ellipsis;font-size:24px}
+}
 .fbReacts{position:absolute;left:20px;bottom:14px;display:flex;gap:4px;z-index:2}
 .fbReacts i{font-style:normal;font-size:12px;font-weight:700;padding:2px 6px;border-radius:999px;background:rgba(var(--hiRGB),.75);color:var(--ink2)}.fbReacts i.mine{box-shadow:0 0 0 1.5px var(--ink)}
 .fbNote .fbReacts,.fbReactPick .fbReacts{position:static}
@@ -3333,7 +3340,7 @@ const Friends = (() => {
           <form class="frForm" data-form="name"><input id="frName" value="${esc(myName)}" placeholder="pick a username" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary" type="submit">${myName ? "Save" : "Set"}</button></form>${note}</div>`,
         add: `<div class="setGroup" style="border-top:0;padding-top:0"><p>Send a request by username.</p>
           <form class="frForm" data-form="add"><input id="frAdd" placeholder="their username" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" type="submit">Send request</button></form>${note}
-          <div class="setLine"><div><h3>Invite link</h3><p>Anyone who opens it becomes your friend.</p></div><button class="btn" data-act="fr" data-fr="invite">Share link</button></div>
+          <div class="setLine"><div><h3>Invite link</h3><p>Anyone who opens it becomes your friend.</p></div><button class="btn primary" data-act="fr" data-fr="invite">Share link</button></div>
           ${out.length ? `<h3 style="margin-top:22px">Sent</h3>${out.map(f => row(other(f), `<span class="frPending">Requested</span><button class="wkDismiss" data-act="fr" data-fr="unfriend" data-u="${other(f)}">Cancel</button>`)).join("")}` : ""}</div>`,
         requests: `<div class="setGroup" style="border-top:0;padding-top:0">${note}${inc.length ? inc.map(f => row(other(f), `<button class="btn primary" data-act="fr" data-fr="accept" data-u="${other(f)}">Accept</button><button class="wkDismiss" data-act="fr" data-fr="unfriend" data-u="${other(f)}">Decline</button>`)).join("") : '<p class="memNone">No requests right now.</p>'}</div>`,
         list: `<div class="setGroup" style="border-top:0;padding-top:0">${note}${friends.length ? friends.map(u => row(u, `<button class="wkDismiss" data-act="fr" data-fr="unfriend" data-u="${u}">Remove</button>`)).join("") : '<p class="memNone">No friends yet.</p>'}</div>`
@@ -3452,7 +3459,7 @@ const Friends = (() => {
         <span class="fbMembers" data-act="fr" data-fr="members" title="Members">${members.slice(0, 6).map(avatar).join("")}${members.length > 6 ? `<span class="fbAv more">+${members.length - 6}</span>` : ""}</span>
         <button class="fbAddMem" data-act="fr" data-fr="addPeople" aria-label="Add friends to this board" title="Add friends"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
         <span class="spacer"></span><button class="btn fbChatBtn" data-act="fr" data-fr="notes"><span class="fbChatIcon">${CHAT_ICON}</span>Group chat${notes.some(n => n.user_id !== me && new Date(n.created_at) > seenAt(b.id)) ? '<i class="fbDot" aria-label="New messages"></i>' : ""}</button></div>
-      <div class="board ${boardMetrics().stack ? "stack" : "grid"} fbGrid">${sorted.map(t => { const d = t.data, subs = d.subtasks || [], c = COLORS.includes(d.color) ? d.color : "green";
+      <div class="board ${boardMetrics().stack || isPhone() ? "stack" : "grid"} fbGrid">${sorted.map(t => { const d = t.data, subs = d.subtasks || [], c = COLORS.includes(d.color) ? d.color : "green";
         return `<div class="slot"><article class="card c-${c} ${d.done ? "isDone" : ""}" data-act="fr" data-fr="open" data-id="${t.id}"><div class="flip"><div class="face front">
           <div class="cardTop">${avatar(t.created_by)}${d.due ? `<span class="dueChip">DUE: <b>${mmdd(d.due)}</b></span>` : ""}<span class="spacer"></span>
             <button class="check" data-act="fr" data-fr="done" data-id="${t.id}" aria-label="${d.done ? "Mark not done" : "Mark done"}">${CHECK_SVG}</button></div>
