@@ -188,7 +188,7 @@ body.modalOpen{overflow:hidden}
 .isDone .check{background:var(--ink);border-color:var(--ink);color:var(--onInk)}
 .archiveBtn{display:inline-flex;align-items:center;justify-content:center;line-height:1;height:28px;padding:0 10px;border-radius:14px;background:rgba(var(--hiRGB),.7);font-size:11px;font-weight:700;color:var(--ink2)}
 .archiveBtn:hover{background:var(--panel)}
-.archiveBtn.icon{width:28px;padding:0}.archiveBtn.icon svg{width:15px;height:15px}
+.archiveBtn.icon{width:28px;padding:0}.archiveBtn.icon svg{width:17px;height:17px}
 
 .title{margin:0;font-size:19px;line-height:1.3;font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:2px}
 .isDone .title{text-decoration:line-through;text-decoration-thickness:2px;color:rgba(var(--inkRGB),.45)}
@@ -1556,7 +1556,7 @@ function card(t){
           ${planTag(t)}
           ${t.repeat ? `<span class="rptTag" title="${esc(rptText(t.repeat))}">${RPT_SVG}</span>` : ""}
           <span class="spacer"></span>
-          ${isDone ? `<button class="archiveBtn icon" data-act="archive" title="Move to archive" aria-label="Move to archive"><svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M2.5 6A2 2 0 014.5 4h4.6l2 2.2h8.4a2 2 0 012 2V18a2 2 0 01-2 2h-15a2 2 0 01-2-2zM11 8.2h2v1.6h-2zm1 1.6h2v1.6h-2zm-1 1.6h2V13h-2zm1 1.6h2v1.6h-2zm-1.2 1.6h2.4v2.6h-2.4z"/></svg></button>` : ""}
+          ${isDone ? `<button class="archiveBtn icon" data-act="archive" title="Move to archive" aria-label="Move to archive"><svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M1.5 5.5A2 2 0 013.5 3.5h5.2l2 2.2h9.8a2 2 0 012 2V19a2 2 0 01-2 2h-17a2 2 0 01-2-2zM9.6 7.4h2.4v1.5h-2.4zM12.0 9.6h2.4v1.5h-2.4zM9.6 11.8h2.4v1.5h-2.4zM12.0 14.0h2.4v1.5h-2.4zM10 16.2h4v4.3h-4zM11.3 17.4h1.4v1.9h-1.4z"/></svg></button>` : ""}
           <button class="check" data-act="done" title="${isDone ? "Mark not done" : "Mark done"}" aria-label="${isDone ? "Mark not done" : "Mark done"}">${CHECK_SVG}</button>
         </div>
         <h3 class="title">${esc(t.title)}</h3>
