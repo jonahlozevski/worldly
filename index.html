@@ -843,7 +843,7 @@ body.modalOpen{overflow:hidden}
 .fbMemHint{margin:-2px 0 12px!important;font-size:14px;color:var(--muted)!important}.fbMemRule{border-top:1px solid var(--line);margin:12px 0 4px}
 #fbChat{z-index:45} /* react window and picture viewer open above it */
 #fbFindList,.fbNoteList,.setBody,.frList,.sheet{overscroll-behavior:contain}
-#fbChatSheet .fbAttach{margin-left:-10px}
+#fbChatSheet .fbAttach{margin-left:-10px}#fbChatSheet .fbAttach svg{width:26px;height:26px}
 #fbChatSheet{display:flex;flex-direction:column;overflow:hidden;height:min(610px, calc(100dvh - 40px))}#fbChatSheet>.edTop{flex:0 0 auto}
 #fbChatSheet .fbNoteList{flex:1 1 auto;min-height:0;max-height:none;margin:0 -28px;padding:8px 28px 12px}
 #fbChatSheet .frForm{flex:0 0 auto;padding-top:12px;border-top:1px solid var(--line);margin:0 -28px;padding:12px 28px 0}
@@ -3464,6 +3464,7 @@ const Friends = (() => {
     const nm = $("#fbName"); if (nm){ fitName(nm); if (document.fonts) document.fonts.ready.then(() => fitName(nm)); }
     Pics.fill(v);
   }
+  let stickEnd = false;
   const seenAt = id => { try { return new Date(+localStorage.getItem("worldly-chat-seen-" + id) || 0); } catch { return new Date(0); } };
   const markSeen = () => { try { localStorage.setItem("worldly-chat-seen-" + boardId, Date.now()); } catch {} };
   function drawChat(){
@@ -3471,20 +3472,22 @@ const Friends = (() => {
     if (!m){ m = document.createElement("div"); m.className = "modal"; m.id = "fbChat"; m.innerHTML = '<div class="sheet plain" id="fbChatSheet" role="dialog" aria-modal="true" aria-label="Group chat"></div>';
       m.addEventListener("pointerdown", e => { if (e.target === m){ swallowUntil = Date.now() + 500; closeChat(); } }); document.body.appendChild(m); }
     const b = boards.find(x => x.id === boardId); if (!b) return closeChat();
-    const sh = $("#fbChatSheet"), old = $(".fbNoteList", sh), atEnd = !old || old.scrollHeight - old.scrollTop - old.clientHeight < 40, typed = $("#fbNoteIn") ? $("#fbNoteIn").value : "";
+    const sh = $("#fbChatSheet"), old = $(".fbNoteList", sh), atEnd = stickEnd || !old || old.scrollHeight - old.scrollTop - old.clientHeight < 40, typed = $("#fbNoteIn") ? $("#fbNoteIn").value : "";
     sh.innerHTML = `<div class="edTop"><div><h2 style="margin:0;font-size:22px">Group chat</h2><p class="fbChatSub">${esc(b.name)}</p></div><button class="x" data-act="fr" data-fr="notesClose" aria-label="Close">×</button></div>
       <div class="fbNoteList">${notes.map(n => sysText(n) ? `<div class="fbSys"><b>${esc(nameOf(n.user_id))}</b> ${sysText(n)} <time>${stamp(n.created_at)}</time></div>`
         : `<div class="fbNote" data-act="fr" data-fr="noteReact" data-id="${n.id}">${avatar(n.user_id)}<div class="fbNoteBody"><div class="fbNoteWho"><b>${esc(nameOf(n.user_id))}</b><time>${stamp(n.created_at)}</time></div>${noteImg(n) ? `<button class="fbChatPic" data-act="fr" data-fr="chatPic" data-id="${n.id}" aria-label="Open picture"><img data-path="${esc(noteImg(n).path)}" alt=""${noteImg(n).bg ? ` style="background:${noteImg(n).bg}"` : ""}></button>` : `<p>${esc(n.text)}</p>`}${reactBar(n.id)}</div></div>`).join("") + (fbBusy ? '<div class="fbNote"><div class="fbChatPic loading"></div></div>' : "") || '<p class="memNone">No messages yet. Say hi to everyone on the board.</p>'}</div>
       <form class="frForm" data-form="note"><button type="button" class="fbAttach" data-act="fr" data-fr="chatAttach" aria-label="Send a picture" title="Send a picture"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5" fill="currentColor"/><circle cx="9.5" cy="9.5" r="1.8" fill="var(--panel,#fff)"/><path d="M6 18l4-4.5 3 3 2.5-2.5L18 18z" fill="var(--panel,#fff)"/></svg></button><input id="fbNoteIn" placeholder="Message everyone…" maxlength="500" autocomplete="off"><button class="btn primary" type="submit">Send</button></form>`;
     $("#fbNoteIn").value = typed;
-    const l = $(".fbNoteList", sh); if (atEnd) l.scrollTop = l.scrollHeight;
+    const l = $(".fbNoteList", sh), prev = old ? old.scrollTop : 0; stickEnd = false;
+    if (atEnd){ const end = () => l.scrollTop = l.scrollHeight; end(); requestAnimationFrame(end); l.querySelectorAll("img").forEach(im => im.addEventListener("load", end, {once: true})); } else l.scrollTop = prev;
     Pics.fill(sh); m.hidden = false; document.body.classList.add("modalOpen"); markSeen();
   }
   function closeChat(){ notesOpen = false; const m = $("#fbChat"); if (m) m.hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); draw(); }
-  async function addTask(title){
+  async function addTask(title, openIt){
     title = title.trim(); if (!title || !boardId) return;
-    const {error} = await sb().from("ftasks").insert({board_id: boardId, data: {title, color: "green", subtasks: [], notes: "", done: false}});
-    if (error) toast("Couldn't add it. Try again."); else loadBoard();
+    const {data: row, error} = await sb().from("ftasks").insert({board_id: boardId, data: {title, color: "green", subtasks: [], notes: "", done: false}}).select().single();
+    if (error) return toast("Couldn't add it. Try again.");
+    await loadBoard(); if (openIt && row){ openTaskSheet(row.id); setTimeout(() => $("#fbSubAdd")?.focus(), 60); }
   }
   const saveT = {};
   function updateTask(t, now){ // edits save as you type (shortly after you stop)
@@ -3608,7 +3611,7 @@ const Friends = (() => {
     if (f.dataset.form === "name") return setName($("#frName").value);
     if (f.dataset.form === "add") return addFriend($("#frAdd").value);
     if (f.dataset.form === "note"){ const i = $("#fbNoteIn"), v = i.value.trim(); if (!v) return; i.value = "";
-      const {error} = await sb().from("fnotes").insert({board_id: boardId, text: v.slice(0, 500)}); if (error) toast("Couldn't send the note."); else loadBoard(); }
+      stickEnd = true; const {error} = await sb().from("fnotes").insert({board_id: boardId, text: v.slice(0, 500)}); stickEnd = true; if (error) toast("Couldn't send the note."); else loadBoard(); }
   });
   $("#friendsModal").addEventListener("pointerdown", e => { if (e.target.id === "friendsModal"){ swallowUntil = Date.now() + 500; closeSettings(); } });
   const fitName = el => { const c = fitName.c || (fitName.c = document.createElement("canvas").getContext("2d")), cs = getComputedStyle(el); c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
@@ -3809,6 +3812,7 @@ $("#capture").addEventListener("submit", e => {
   addTask(i.value); i.value = "";
 });
 function addAndOpen(){
+  if (data.settings.view === "friends" && Friends.has()){ const i = $("#captureInput"), v = i.value; i.value = ""; syncGo(); i.blur(); Friends.addTask(v, true); return; }
   const i = $("#captureInput"), t = addTask(i.value); if (!t) return;
   i.value = ""; syncGo(); i.blur();
   openEditor(t.id); editMode = true; renderEditor();
