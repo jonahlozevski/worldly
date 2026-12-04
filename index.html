@@ -822,7 +822,7 @@ body.modalOpen{overflow:hidden}
 #friendsSheet .frForm + .notifMsg{margin-top:10px!important}
 .frPending{background:var(--soft);border-radius:999px;padding:4px 10px}.frBig>.fbAv{width:44px;height:44px;font-size:19px}
 .frMeBtns{display:flex;gap:8px;flex-wrap:wrap}
-.frPresets{display:grid;grid-template-columns:repeat(5,44px);gap:8px}
+.frPresets{display:grid;grid-template-columns:repeat(6,44px);gap:8px}
 .frBig{position:relative;flex:0 0 auto;padding:0;border-radius:50%;display:grid}
 .frPhoto{display:flex;flex-direction:column;align-items:center;gap:22px;padding-top:24px}.frPhoto>.fbAv{width:180px;height:180px;font-size:72px}.frRm{position:absolute;top:-2px;right:-2px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--onInk);font-size:15px;line-height:1;display:grid;place-items:center;box-shadow:0 0 0 2px var(--panel,#fff)}
 .frUp{background:var(--soft)!important}.frUp svg{width:16px;height:16px;stroke:var(--ink2);stroke-width:2.4;fill:none;stroke-linecap:round;margin:auto}
@@ -3265,7 +3265,7 @@ const Friends = (() => {
   const nameOf = u => u === me ? "You" : names[u] || "Someone";
   const initial = u => (u === me ? (myName || "Y") : names[u] || "?").slice(0, 1).toUpperCase();
   const hue = u => [...String(u)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-  const PRESETS = [ // drawn avatars: shush rabbit, corn hat, giddy buck teeth, kitten, happy cloud, shocked, grass block, glasses guy, unicycle frog
+  const PRESETS = [ // drawn avatars: shush rabbit, corn hat, giddy buck teeth, kitten, happy cloud, shocked, grass block, glasses guy, unicycle frog, bun-haired girl
   `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#1b1f30"/>
   <path d="M58 6c5-4 11 0 10 8l-4 30-12-2z" fill="#d9d9de"/><path d="M60 11c2-2 5 0 5 4l-3 22-5-1z" fill="#b9a6ad"/>
   <path d="M70 4c6-2 10 4 8 11l-9 28-10-4z" fill="#e6e6ea"/><path d="M72 9c3-1 5 2 4 6l-6 20-4-2z" fill="#c4b0b8"/>
@@ -3361,7 +3361,23 @@ const Friends = (() => {
   <path d="M286 96c10 30 40 40 76 22l34 40c-34 22-80 22-100-6z" fill="#3cb534"/><path d="M232 66c-4-28 66-38 112-30 28 6 34 40 20 74-10 22-42 30-66 18-28-12-60-32-66-62z" fill="#45c23d"/>
   <path d="M236 72c30 26 84 36 120 30" stroke="#1f6e1b" stroke-width="6" fill="none" stroke-linecap="round"/>
   <circle cx="336" cy="52" r="12" fill="#111"/><circle cx="332" cy="48" r="4" fill="#fff"/>
-  <path d="M250 50c20-8 50-10 70-6" stroke="#6fe266" stroke-width="7" fill="none" stroke-linecap="round" opacity=".7"/></g></svg>`
+  <path d="M250 50c20-8 50-10 70-6" stroke="#6fe266" stroke-width="7" fill="none" stroke-linecap="round" opacity=".7"/></g></svg>`,
+  `<svg viewBox="0 0 100 100"><defs><radialGradient id="gs" cx=".45" cy=".4" r=".65"><stop offset="0" stop-color="#ffd9c2"/><stop offset="1" stop-color="#eab196"/></radialGradient><linearGradient id="gh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a4c"/><stop offset="1" stop-color="#e0622a"/></linearGradient></defs>
+  <rect width="100" height="100" fill="#9ed8d3"/>
+  <path d="M22 100c2-10 12-16 28-16s26 6 28 16z" fill="#8a6a4a"/><path d="M30 92q20 8 40 0" stroke="#6e5238" stroke-width="1.6" fill="none"/>
+  <rect x="6" y="10" width="30" height="28" rx="9" transform="rotate(-12 21 24)" fill="url(#gh)"/><rect x="64" y="10" width="30" height="28" rx="9" transform="rotate(12 79 24)" fill="url(#gh)"/>
+  <path d="M12 20l8 2M14 27l9 1M86 21l-8 2M85 28l-9 1" stroke="#c9531f" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>
+  <ellipse cx="22" cy="60" rx="5" ry="7" fill="#eab196"/><ellipse cx="78" cy="60" rx="5" ry="7" fill="#eab196"/>
+  <ellipse cx="50" cy="58" rx="27" ry="28" fill="url(#gs)"/>
+  <path d="M24 50c0-16 12-26 26-26s26 10 26 26c-4-8-10-12-16-13l-2 5-4-6c-4 0-8 1-11 3l-3 5-2-4c-6 2-11 6-14 10z" fill="url(#gh)"/>
+  <path d="M30 46q8-6 17 1l-2 4q-7-3-14-1zM70 46q-8-6-17 1l2 4q7-3 14-1z" fill="#e0622a"/>
+  <ellipse cx="38" cy="56" rx="6" ry="6.2" fill="#fff"/><ellipse cx="62" cy="56" rx="6" ry="6.2" fill="#fff"/>
+  <circle cx="39" cy="57" r="4" fill="#8a4a1c"/><circle cx="61" cy="57" r="4" fill="#8a4a1c"/><circle cx="39" cy="57" r="2" fill="#1e0f06"/><circle cx="61" cy="57" r="2" fill="#1e0f06"/><circle cx="37.6" cy="55.6" r="1.1" fill="#fff"/><circle cx="59.6" cy="55.6" r="1.1" fill="#fff"/>
+  <path d="M32 51.5q6-2.6 12 .6M68 51.5q-6-2.6-12 .6" stroke="#3a2214" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <path d="M48 60q2 5 0 7 3 1 5-1" stroke="#d99a7e" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+  <g fill="#d98a6a" opacity=".7"><circle cx="31" cy="65" r=".9"/><circle cx="34" cy="67" r=".9"/><circle cx="29" cy="68" r=".9"/><circle cx="69" cy="65" r=".9"/><circle cx="66" cy="67" r=".9"/><circle cx="71" cy="68" r=".9"/></g>
+  <path d="M38 71q12 9 26-3q-2 8-12 9q-10 0-14-6z" fill="#5a1f17"/><path d="M40 72.2q12 5 23-3l-.4 2.6q-11 6-22 2.2z" fill="#fff"/><rect x="49" y="71.6" width="3.6" height="3.8" fill="#5a1f17"/>
+  <path d="M38 71q12 9 26-3" stroke="#a5503f" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>`
   ];
   let avs = {}, myAv = "";
   const face = (av, u) => av && av.startsWith("data:") ? `<img src="${esc(av)}" alt="">` : av && av.startsWith("p:") && PRESETS[+av.slice(2)] ? PRESETS[+av.slice(2)] : esc(initial(u));
