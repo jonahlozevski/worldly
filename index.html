@@ -4188,7 +4188,7 @@ document.addEventListener("click", e => {
     case "editMode": editMode = !editMode; deleteArmed = false; renderEditor(); $("#editorSheet").scrollTop = 0; break;
     case "delete":
       if (find(id) && find(id).repeat){ const t = find(id); ask(`Delete ${t.title}?`, `This also stops future “${esc(t.title)}” tasks from coming back.`, "Delete", () => deleteTask(id)); break; }
-      if (!deleteArmed){ deleteArmed = true; a.classList.add("armed"); a.textContent = "Tap again to delete"; setTimeout(() => { if (deleteArmed){ deleteArmed = false; if (a.isConnected){ a.classList.remove("armed"); a.textContent = "Delete"; } } }, 2500); }
+      if (!deleteArmed){ deleteArmed = true; a.classList.add("armed"); a.textContent = "Are you sure?"; setTimeout(() => { if (deleteArmed){ deleteArmed = false; if (a.isConnected){ a.classList.remove("armed"); a.textContent = "Delete"; } } }, 2500); }
       else { deleteArmed = false; deleteTask(id); }
       break;
     case "settings": openSettings(); break;
