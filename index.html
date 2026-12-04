@@ -46,6 +46,22 @@
 :root[data-theme] .tref.c-red{color:var(--red-ink)} :root[data-theme] .tref.c-yellow{color:var(--yellow-ink)} :root[data-theme] .tref.c-green{color:var(--green-ink)} :root[data-theme] .tref.c-blue{color:var(--blue-ink)}
 :root[data-theme] .stripe.s-red{background:var(--red-ink)} :root[data-theme] .stripe.s-yellow{background:var(--yellow-ink)} :root[data-theme] .stripe.s-green{background:var(--green-ink)} :root[data-theme] .stripe.s-blue{background:var(--blue-ink)}
 :root[data-theme] .stripe{opacity:.7}
+/* dark themes: on colored cards and task sheets, controls sit on one see-through dark layer, the same on every color */
+:root[data-theme] .sheet:not(.plain) :is(.sw,.catBtn,.dueField,.seg,.x:not(.on),.btn:not(.primary),.pic,.picAdd,input:not([type=checkbox]),textarea.box),
+:root[data-theme] .card :is(.archiveBtn,.planTag){background:rgba(0,0,0,.2)}
+:root[data-theme] .sheet:not(.plain) :is(.sw,.catBtn,.dueField,.x:not(.on),.btn:not(.primary)):hover,
+:root[data-theme] .sheet:not(.plain) :is(input:not([type=checkbox]),textarea.box):focus,:root[data-theme] .card .archiveBtn:hover{background:rgba(0,0,0,.32)}
+:root[data-theme] .sheet:not(.plain) :is(.sw.on,.catBtn.on,.seg button.on){background:rgba(0,0,0,.45);box-shadow:0 0 0 2px var(--ink)}
+:root[data-theme] .sheet:not(.plain) .seg button.on{box-shadow:none}
+:root[data-theme] .sheet:not(.plain) .picAdd{border-color:rgba(var(--inkRGB),.25)}
+:root[data-theme] .sheet:not(.plain) .btn.danger{background:rgba(0,0,0,.2)}
+/* category marks: one rule for every color */
+:root[data-theme] .catMark{color:#fff!important;opacity:.06!important}
+/* Inbox labels: same shape, each in its own soft color */
+:root[data-theme] .srcTag.mine{background:#25395c;color:#a9cbff}
+:root[data-theme] .srcTag.auto{background:var(--purpleBg);color:var(--purpleInk)}
+/* tour: the highlighted Smart Sort tile */
+:root[data-theme] .tdIcons span:first-child{background:var(--purpleBg);color:var(--purpleInk)}
 :root[data-theme=black]{
   --ink:#ececf0; --ink2:#bdbfc6; --muted:#878a94; --faint:#5c5f68; --line:#26272b;
   --bg:#000000; --panel:#111214; --soft:#1b1c20; --soft2:#26282d;
