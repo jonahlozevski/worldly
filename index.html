@@ -823,6 +823,13 @@ body.modalOpen{overflow:hidden}
 .menuIcon .fbAv{width:26px;height:26px;font-size:13px}.frPending{font-size:12px;font-weight:600;color:var(--muted)}
 .frSub{margin:16px 0 4px;font-size:14px}.frList{max-height:40vh;overflow:auto}
 .fbReactPick{display:flex;align-items:center;gap:6px;margin:6px 0 4px}.fbReactPick button{width:40px;height:40px;border-radius:12px;font-size:20px;background:rgba(var(--hiRGB),.55)}
+#confirmSheet.small{width:min(300px, calc(100vw - 32px))}
+.fbEmoji{font-size:18px}.fbEmoji svg{width:20px;height:20px}
+.fbChatLbl{font-size:13px;color:var(--ink);flex:0 0 auto;margin-right:4px}
+.fbNoteBar svg,.fbChatHead svg{width:18px;height:18px;stroke:var(--muted);stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.fbChatHead{display:flex;align-items:center;width:100%;padding:12px 16px 4px;font-size:14px;text-align:left}
+.fbNoteWho{display:flex;align-items:baseline;gap:8px}.fbNoteWho time{font-size:11.5px;color:var(--muted)}
+.fbSys{font-size:12.5px;color:var(--muted);text-align:center;padding:2px 0}.fbSys b{color:var(--ink2);font-weight:600}
 .fbReactPick button.on{box-shadow:0 0 0 2px var(--ink);background:var(--panel)}
 .fbSheet .viewMeta span{font-size:13px}
 .fbEmpty{position:static;transform:none;margin:12vh auto 0}
@@ -3374,7 +3381,11 @@ const Friends = (() => {
   }
   const reactBar = id => { const rs = reacts.filter(x => x.target_id === id); if (!rs.length) return "";
     const c = {}; rs.forEach(x => c[x.emoji] = (c[x.emoji] || 0) + 1);
-    return `<span class="fbReacts">${REACTS.filter(e => c[e]).map(e => `<i class="${rs.some(x => x.emoji === e && x.user_id === me) ? "mine" : ""}">${e}${c[e] > 1 ? c[e] : ""}</i>`).join("")}</span>`; };
+    return `<span class="fbReacts">${REACTS.filter(e => c[e]).map(e => `<i class="${rs.some(x => x.emoji === e && x.user_id === me) ? "mine" : ""}" title="${esc(rs.filter(x => x.emoji === e).map(x => nameOf(x.user_id)).join(", "))}">${e}${c[e] > 1 ? c[e] : ""}</i>`).join("")}</span>`; };
+  const sysDone = n => n.text.startsWith("[done] ") ? n.text.slice(7) : "";
+  const stamp = iso => { const d = new Date(iso), t = d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}), days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
+    return days === 0 ? t : days === 1 ? "Yesterday " + t : days < 7 ? d.toLocaleDateString([], {weekday: "short"}) + " " + t : d.toLocaleDateString([], {month: "short", day: "numeric"}) + " " + t; };
+  const FB_LABELS = COLOR_SETS.priority.labels; // friend boards always use the standard names, since everyone can rename their own
   function draw(){
     const v = $("#friendsView"), b = boards.find(x => x.id === boardId);
     const chips = `<div class="fbChips">${boards.map(x => `<button class="fbChip ${x.id === boardId ? "on" : ""}" data-act="fr" data-fr="pick" data-id="${x.id}">${esc(x.name)}</button>`).join("")}<button class="fbChip add" data-act="fr" data-fr="new">+ New board</button></div>`;
@@ -3393,9 +3404,11 @@ const Friends = (() => {
           ${subs.length ? `<ul class="subs">${subs.slice(0, 4).map((s2, i) => `<li class="${s2.done ? "done" : ""}"><button class="subCheck" data-act="fr" data-fr="sub" data-id="${t.id}" data-i="${i}" aria-label="Toggle step"></button><span>${esc(s2.text)}</span></li>`).join("")}${subs.length > 4 ? `<li class="more">+${subs.length - 4} more</li>` : ""}</ul>` : ""}
           ${reactBar(t.id)}</div></div></article></div>`; }).join("") || `<div class="boardEmpty"><b>Nothing here yet.</b>Type a task above and press Enter to add it to ${esc(b.name)}.</div>`}</div>
       <div class="fbNotes ${notesOpen ? "open" : ""}">
-        ${notesOpen ? `<div class="fbNoteList">${notes.map(n => `<div class="fbNote" data-act="fr" data-fr="noteReact" data-id="${n.id}">${avatar(n.user_id)}<div><b>${esc(nameOf(n.user_id))}</b><p>${esc(n.text)}</p>${reactBar(n.id)}</div></div>`).join("") || '<p class="memNone">No notes yet.</p>'}</div>
-          <form class="frForm" data-form="note"><input id="fbNoteIn" placeholder="Leave a note for everyone…" maxlength="500" autocomplete="off"><button class="btn" type="submit">Send</button></form>`
-        : `<button class="fbNoteBar" data-act="fr" data-fr="notes">${last ? `${avatar(last.user_id)}<span><b>${esc(nameOf(last.user_id))}:</b> ${esc(last.text)}</span>` : "<span>Notes</span>"}<em>${notes.length ? notes.length + " note" + (notes.length > 1 ? "s" : "") : "Leave a note"}</em></button>`}
+        ${notesOpen ? `<button class="fbChatHead" data-act="fr" data-fr="notesClose" aria-expanded="true"><b>Group chat</b><span class="spacer"></span><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+          <div class="fbNoteList">${notes.map(n => sysDone(n) ? `<div class="fbSys"><b>${esc(nameOf(n.user_id))}</b> completed “${esc(sysDone(n))}” · ${stamp(n.created_at)}</div>`
+            : `<div class="fbNote" data-act="fr" data-fr="noteReact" data-id="${n.id}">${avatar(n.user_id)}<div><div class="fbNoteWho"><b>${esc(nameOf(n.user_id))}</b><time>${stamp(n.created_at)}</time></div><p>${esc(n.text)}</p>${reactBar(n.id)}</div></div>`).join("") || '<p class="memNone">No messages yet.</p>'}</div>
+          <form class="frForm" data-form="note"><input id="fbNoteIn" placeholder="Message everyone…" maxlength="500" autocomplete="off"><button class="btn" type="submit">Send</button></form>`
+        : `<button class="fbNoteBar" data-act="fr" data-fr="notes" aria-expanded="false"><b class="fbChatLbl">Group chat</b>${last ? `${avatar(last.user_id)}<span>${sysDone(last) ? `${esc(nameOf(last.user_id))} completed “${esc(sysDone(last))}”` : `<b>${esc(nameOf(last.user_id))}:</b> ${esc(last.text)}`}</span><em>${stamp(last.created_at)}</em>` : "<span>Say hi to everyone on the board</span>"}<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>`}
       </div>`;
   }
   async function addTask(title){
@@ -3416,10 +3429,11 @@ const Friends = (() => {
     const mine = (reacts.find(x => x.target_id === t.id && x.user_id === me) || {}).emoji;
     const sh = $("#fbSheet"); sh.className = "sheet fbSheet c-" + c; sh.dataset.id = t.id;
     sh.innerHTML = `<div class="edTop"><div class="viewMeta">${avatar(t.created_by)}<span>Added by ${esc(nameOf(t.created_by))}${t.updated_by !== t.created_by ? ` · edited by ${esc(nameOf(t.updated_by))}` : ""}</span></div>
-        <button class="x ${d.done ? "on" : ""}" data-act="fr" data-fr="done" data-id="${t.id}" aria-label="Mark done">${CHECK_SVG}</button><button class="x" data-act="fr" data-fr="closeTask" aria-label="Close" style="margin-left:0">×</button></div>
+        <button class="x fbEmoji ${mine ? "on" : ""}" data-act="fr" data-fr="noteReact" data-id="${t.id}" aria-label="React">${mine || '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor"/><circle cx="9" cy="10" r="1.3" fill="var(--panel,#fff)"/><circle cx="15" cy="10" r="1.3" fill="var(--panel,#fff)"/><path d="M8 14a4.5 4.5 0 008 0" stroke="var(--panel,#fff)" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>'}</button>
+        <button class="x ${d.done ? "on" : ""}" data-act="fr" data-fr="done" data-id="${t.id}" aria-label="Mark done" style="margin-left:0">${CHECK_SVG}</button><button class="x" data-act="fr" data-fr="closeTask" aria-label="Close" style="margin-left:0">×</button></div>
       <textarea class="edTitle" data-fb="title" rows="1" aria-label="Title">${esc(d.title)}</textarea>
-      <div class="fbReactPick">${REACTS.map(e => `<button class="${mine === e ? "on" : ""}" data-act="fr" data-fr="react" data-id="${t.id}" data-e="${e}">${e}</button>`).join("")}${reactBar(t.id)}</div>
-      <div class="field"><span class="lbl">Color</span><div class="swatches">${COLORS.map(k => `<button class="sw ${c === k ? "on" : ""}" data-act="fr" data-fr="color" data-id="${t.id}" data-c="${k}"><i class="d-${k}"></i><span>${esc(label(k))}</span></button>`).join("")}</div></div>
+      ${reactBar(t.id) ? `<div class="fbReactPick">${reactBar(t.id)}</div>` : ""}
+      <div class="field"><span class="lbl">Color</span><div class="swatches">${COLORS.map(k => `<button class="sw ${c === k ? "on" : ""}" data-act="fr" data-fr="color" data-id="${t.id}" data-c="${k}"><i class="d-${k}"></i><span>${esc(FB_LABELS[k])}</span></button>`).join("")}</div></div>
       <div class="field"><span class="lbl">Subtasks</span><ul class="edSubs">${subs.map((s2, i) => `<li class="${s2.done ? "done" : ""}"><button class="subCheck" data-act="fr" data-fr="sub" data-id="${t.id}" data-i="${i}" aria-label="Toggle"></button><input data-fbsub="${i}" value="${esc(s2.text)}" aria-label="Subtask"><button class="subDel" data-act="fr" data-fr="subDel" data-id="${t.id}" data-i="${i}" aria-label="Delete">×</button></li>`).join("")}</ul>
         <input id="fbSubAdd" placeholder="+ Add a subtask, then press Enter"></div>
       <div class="field"><span class="lbl">Details</span><textarea class="box" data-fb="notes" placeholder="Add details or information…">${esc(d.notes || "")}</textarea></div>
@@ -3435,7 +3449,7 @@ const Friends = (() => {
       ${addable.length ? `<h3 class="frSub">Add friends</h3><div class="frList">${addable.map(u => `<div class="frRow">${avatar(u)}<b>${esc(nameOf(u))}</b><span class="spacer"></span><button class="btn" data-act="fr" data-fr="addMember" data-u="${u}">Add</button></div>`).join("")}</div>`
         : friends.length ? "" : `<p class="frSub">Add friends first: Friends at the bottom of the screen.</p>`}`);
   }
-  function ask2(title, html){ $("#confirmSheet").innerHTML = `<h2>${title}</h2>${html}<div class="edFoot"><button class="btn" data-act="confirmNo">Done</button></div>`; askFn = null; $("#confirm").hidden = false; }
+  function ask2(title, html, small){ $("#confirmSheet").classList.toggle("small", !!small); $("#confirmSheet").innerHTML = `<h2>${title}</h2>${html}<div class="edFoot"><button class="btn" data-act="confirmNo">Done</button></div>`; askFn = null; $("#confirm").hidden = false; }
 
   async function act(a){
     const k = a.dataset.fr, id = a.dataset.id, t = id && tasks.find(x => x.id === id);
@@ -3453,11 +3467,13 @@ const Friends = (() => {
     if (k === "addMember"){ await sb().from("fboard_members").insert({board_id: boardId, user_id: a.dataset.u}); await loadBoard(); return membersSheet(); }
     if (k === "kick"){ const u = a.dataset.u; $("#confirm").hidden = true; return ask(`Remove ${nameOf(u)}?`, `They'll lose access to this board. Their tasks stay, and anyone can delete them.`, "Remove", async () => { await sb().from("fboard_members").delete().match({board_id: boardId, user_id: u}); loadBoard(); }); }
     if (k === "leave"){ $("#confirm").hidden = true; return ask("Leave this board?", "Your tasks stay on it, and anyone left can delete them.", "Leave", async () => { await sb().from("fboard_members").delete().match({board_id: boardId, user_id: me}); boardId = null; await load(); render(); }); }
+    if (k === "notesClose"){ notesOpen = false; return draw(); }
     if (k === "notes"){ notesOpen = true; draw(); setTimeout(() => { const l = $(".fbNoteList"); if (l) l.scrollTop = l.scrollHeight; $("#fbNoteIn") && $("#fbNoteIn").focus({preventScroll: true}); }, 30); return; }
     if (k === "open") return openTaskSheet(id);
     if (k === "closeTask") return closeTask();
     if (!t && !["noteReact", "react"].includes(k)) return;
-    if (k === "done"){ t.data.done = !t.data.done; updateTask(t, true); draw(); if (openTask === id) drawTask(t); return; }
+    if (k === "done"){ t.data.done = !t.data.done; updateTask(t, true);
+      if (t.data.done) sb().from("fnotes").insert({board_id: boardId, text: ("[done] " + t.data.title).slice(0, 500)}).then(() => loadBoard()); draw(); if (openTask === id) drawTask(t); return; }
     if (k === "sub"){ const i = +a.dataset.i; slideSubs(() => { const s2 = t.data.subtasks[i]; s2.done = !s2.done;
         if (data.settings.moveDone !== false){ const list = t.data.subtasks.filter(x => x !== s2), fd = list.findIndex(x => x.done); list.splice(fd < 0 ? list.length : fd, 0, s2); t.data.subtasks = list; }
         updateTask(t, true); draw(); if (openTask === id) keepScroll($("#fbSheet"), () => drawTask(t)); }); return; }
@@ -3465,11 +3481,12 @@ const Friends = (() => {
     if (k === "color"){ t.data.color = a.dataset.c; updateTask(t, true); drawTask(t); return draw(); }
     if (k === "delete") return ask("Delete this task?", "It's removed for everyone on the board.", "Delete", async () => { await sb().from("ftasks").delete().eq("id", id); closeTask(); loadBoard(); });
     if (k === "react" || k === "noteReact"){
-      if (k === "noteReact"){ const n = notes.find(x => x.id === id); if (!n) return; return ask2("React", `<div class="fbReactPick">${REACTS.map(e => `<button data-act="fr" data-fr="react" data-id="${id}" data-e="${e}">${e}</button>`).join("")}</div>`); }
+      if (k === "noteReact"){ if (!notes.some(x => x.id === id) && !t) return; const cur = (reacts.find(x => x.target_id === id && x.user_id === me) || {}).emoji;
+        return ask2("React", `<div class="fbReactPick">${REACTS.map(e => `<button class="${cur === e ? "on" : ""}" data-act="fr" data-fr="react" data-id="${id}" data-e="${e}">${e}</button>`).join("")}</div>`, true); }
       const e = a.dataset.e, cur2 = reacts.find(x => x.target_id === id && x.user_id === me);
       if (cur2 && cur2.emoji === e) await sb().from("freactions").delete().match({target_id: id, user_id: me});
       else await sb().from("freactions").upsert({board_id: boardId, target_id: id, user_id: me, emoji: e}, {onConflict: "target_id,user_id"});
-      if (!$("#confirm").hidden && !openTask) $("#confirm").hidden = true;
+      if (!$("#confirm").hidden) $("#confirm").hidden = true;
       return loadBoard();
     }
   }
