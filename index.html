@@ -831,9 +831,14 @@ body.modalOpen{overflow:hidden}
 .fbChatIcon svg{width:30px;height:30px;display:block}
 .fbChatText{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .fbChatTop{display:flex;align-items:baseline;gap:8px}.fbChatTop b{font-size:14.5px;color:var(--ink)}.fbChatTop em{margin-left:auto}
-.fbChatLast{font-size:13.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fbChatTitle{font-size:14.5px;color:var(--ink)}
+.fbChatLast{display:flex;align-items:baseline;gap:8px;font-size:13.5px;color:var(--muted);min-width:0}.fbChatLast>span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fbChatLast em{flex:0 0 auto}
+.fbChatIcon{color:var(--ink)}
+.avView{z-index:200}.avViewBox{display:flex;flex-direction:column;align-items:center;gap:24px;width:100%;height:100%;justify-content:center}
+.avViewBox>.fbAv{width:min(280px,70vw);height:min(280px,70vw);font-size:110px;box-shadow:0 20px 60px rgba(0,0,0,.3);animation:rise .2s cubic-bezier(.2,.8,.2,1)}
+.avViewBtns{display:flex;gap:10px}.avViewBtns .btn{background:var(--panel,#fff)}
 .fbNoteBody{flex:1;min-width:0}.fbNote p{overflow-wrap:anywhere;white-space:pre-wrap}
-.fbChatPic{display:block;padding:0;margin:4px 0;border-radius:12px;overflow:hidden;max-width:220px}.fbChatPic img{display:block;max-width:220px;max-height:220px;border-radius:12px}
+.fbChatPic{display:block;padding:0;margin:4px 0;border-radius:12px;overflow:hidden;max-width:140px}.fbChatPic img{display:block;max-width:140px;max-height:140px;border-radius:12px}
 .fbChatPic.loading{width:140px;height:100px;background:var(--soft2);margin-left:32px}
 .fbAttach{flex:0 0 auto;width:40px;display:grid;place-items:center;color:var(--muted)}.fbAttach svg{width:22px;height:22px}.fbAttach:hover{color:var(--ink2)}
 .picOpen{padding:0;width:100%;height:100%;display:block}
@@ -3284,7 +3289,7 @@ const Friends = (() => {
     const inc = requests.filter(f => f.requested_by !== me), out = requests.filter(f => f.requested_by === me), other = f => f.a === me ? f.b : f.a;
     const row = (u, btns) => `<div class="frRow">${avatar(u)}<span class="frName">${esc(nameOf(u))}</span><span class="spacer"></span>${btns}</div>`;
     const FI = {
-      add: '<svg viewBox="0 0 28 28"><circle cx="10" cy="10" r="5" fill="#7fb6f0"/><path d="M1.5 23a8.5 7 0 0117 0z" fill="#7fb6f0"/><rect x="21.2" y="9.5" width="2.6" height="9" rx="1.3" fill="#4f8fe0"/><rect x="18" y="12.7" width="9" height="2.6" rx="1.3" fill="#4f8fe0"/></svg>',
+      add: '<svg viewBox="0 0 28 28"><circle cx="10" cy="10" r="5" fill="#7fb6f0"/><path d="M1.5 23a8.5 7 0 0117 0z" fill="#7fb6f0"/><rect x="20.4" y="9.5" width="2.6" height="9" rx="1.3" fill="#4f8fe0"/><rect x="17.2" y="12.7" width="9" height="2.6" rx="1.3" fill="#4f8fe0"/></svg>',
       requests: '<svg viewBox="0 0 28 28"><rect x="3" y="6" width="22" height="16" rx="4" fill="#f5b342"/><path d="M4.5 8.5l9.5 7 9.5-7" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
       list: '<svg viewBox="0 0 28 28"><circle cx="8.5" cy="10" r="3.9" fill="#7fcf8a"/><path d="M1.5 23a7 6.5 0 0114 0z" fill="#7fcf8a"/><circle cx="19.5" cy="10" r="3.9" fill="#4fb36a"/><path d="M12.5 23a7 6.5 0 0114 0z" fill="#4fb36a"/></svg>'};
     const note = msg ? `<p class="notifMsg">${esc(msg)}</p>` : "";
@@ -3296,7 +3301,7 @@ const Friends = (() => {
       body = {
         photo: `<div class="frPhoto">${avatar(me)}<div class="frMeBtns"><button class="btn" data-act="fr" data-fr="photo">${myAv ? "Upload new" : "Upload photo"}</button>${myAv ? `<button class="btn danger" data-act="fr" data-fr="avatar" data-v="" data-back="1">Remove</button>` : ""}</div>${note}</div>`,
         profile: `<div class="setGroup" style="border-top:0;padding-top:0"><p>Friends see your picture and username.</p>
-          <div class="frMe"><button class="frBig" data-act="frOpen" data-sec="photo" aria-label="Your picture">${avatar(me)}</button>
+          <div class="frMe"><button class="frBig" data-act="fr" data-fr="avView" aria-label="View your picture">${avatar(me)}</button>
           <div class="frPresets"><button class="frUp" data-act="fr" data-fr="photo" aria-label="Upload photo" title="Upload photo"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>${PRESETS.map((p, i) => `<button class="${myAv === "p:" + i ? "on" : ""}" data-act="fr" data-fr="avatar" data-v="p:${i}" aria-label="Avatar ${i + 1}"><span class="fbAv" style="background:${p[1]}">${p[0]}</span></button>`).join("")}</div></div>
           <h3 style="margin-top:22px">Username</h3><p>How friends find you. Letters, numbers, dots and underscores.</p>
           <form class="frForm" data-form="name"><input id="frName" value="${esc(myName)}" placeholder="pick a username" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary" type="submit">${myName ? "Save" : "Set"}</button></form>${note}</div>`,
@@ -3310,7 +3315,7 @@ const Friends = (() => {
     } else {
       head = plainHead("Friends", "frClose");
       body = `<div class="setMenu">${menuRow("frOpen", "profile", avatar(me), "Profile", myName || "Pick a username")}</div>${note}
-        ${myName ? `<div class="setMenu">${menuRow("frOpen", "add", FI.add, "Add a friend", "")}${menuRow("frOpen", "requests", FI.requests, "Requests", inc.length ? String(inc.length) : "None")}${menuRow("frOpen", "list", FI.list, "Friends", String(friends.length))}</div>` : ""}`;
+        ${myName ? `<div class="setMenu">${menuRow("frOpen", "add", FI.add, "Add a friend", "")}${menuRow("frOpen", "list", FI.list, "Friends", String(friends.length))}${menuRow("frOpen", "requests", FI.requests, "Requests", inc.length ? String(inc.length) : "None")}</div>` : ""}`;
     }
     sh.innerHTML = head + `<div class="setBody ${setAnim}">${body}</div>`; settle(sh); setAnim = "";
     msg = ""; $("#friendsModal").hidden = false; document.body.classList.add("modalOpen");
@@ -3339,6 +3344,12 @@ const Friends = (() => {
     navigator.clipboard.writeText(text + "\n" + url).then(() => toast("Invite link copied"), () => toast("Couldn't copy the link"));
   }
   const pair = u => ({a: me < u ? me : u, b: me < u ? u : me});
+  function avView(){ // big view of your picture, over everything, like tapping a profile picture in Messages
+    const m = document.createElement("div"); m.className = "modal avView"; m.id = "avView";
+    m.innerHTML = `<div class="avViewBox">${avatar(me)}<div class="avViewBtns"><button class="btn" data-act="fr" data-fr="photo">${myAv ? "Upload new" : "Upload photo"}</button>${myAv ? `<button class="btn danger" data-act="fr" data-fr="avatar" data-v="">Remove</button>` : ""}</div></div>`;
+    m.addEventListener("pointerdown", e => { if (e.target === m || e.target.classList.contains("avViewBox")){ swallowUntil = Date.now() + 500; m.remove(); } });
+    document.body.appendChild(m);
+  }
   async function saveAvatar(v){
     if (!myName){ msg = "Pick a username first."; return openSettings(); }
     const {error} = await sb().from("usernames").update({avatar: v || null}).eq("user_id", me);
@@ -3402,7 +3413,7 @@ const Friends = (() => {
   const stamp = iso => { const d = new Date(iso), t = d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}), days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
     return days === 0 ? t : days === 1 ? "Yesterday " + t : days < 7 ? d.toLocaleDateString([], {weekday: "short"}) + " " + t : d.toLocaleDateString([], {month: "short", day: "numeric"}) + " " + t; };
   const FB_LABELS = COLOR_SETS.priority.labels; // friend boards always use the standard names, since everyone can rename their own
-  const CHAT_ICON = '<svg viewBox="0 0 28 28"><path d="M14 4C7.9 4 3 8.1 3 13.2c0 2.9 1.6 5.5 4.1 7.2L6 24.5l5-2.4c1 .3 2 .4 3 .4 6.1 0 11-4.1 11-9.3S20.1 4 14 4z" fill="#7fb6f0"/><circle cx="9.5" cy="13.3" r="1.5" fill="#fff"/><circle cx="14" cy="13.3" r="1.5" fill="#fff"/><circle cx="18.5" cy="13.3" r="1.5" fill="#fff"/></svg>';
+  const CHAT_ICON = '<svg viewBox="0 0 28 28"><path d="M14 4.5C8 4.5 3.5 8.4 3.5 13.2c0 2.7 1.4 5.1 3.7 6.7-.2 1.7-1 3.1-2.3 4.1 2.4.1 4.4-.7 5.8-2 1.1.3 2.2.4 3.3.4 6 0 10.5-3.9 10.5-9.2S20 4.5 14 4.5z" fill="currentColor"/></svg>';
   function draw(){
     const v = $("#friendsView"), b = boards.find(x => x.id === boardId);
     const chips = `<div class="fbChips">${boards.map(x => `<button class="fbChip ${x.id === boardId ? "on" : ""}" data-act="fr" data-fr="pick" data-id="${x.id}">${esc(x.name)}</button>`).join("")}<button class="fbChip add" data-act="fr" data-fr="new">+ New board</button></div>`;
@@ -3425,7 +3436,7 @@ const Friends = (() => {
           <div class="fbNoteList">${notes.map(n => sysDone(n) ? `<div class="fbSys"><b>${esc(nameOf(n.user_id))}</b> completed “${esc(sysDone(n))}” · ${stamp(n.created_at)}</div>`
             : `<div class="fbNote" data-act="fr" data-fr="noteReact" data-id="${n.id}">${avatar(n.user_id)}<div class="fbNoteBody"><div class="fbNoteWho"><b>${esc(nameOf(n.user_id))}</b><time>${stamp(n.created_at)}</time></div>${noteImg(n) ? `<button class="fbChatPic" data-act="fr" data-fr="chatPic" data-id="${n.id}" aria-label="Open picture"><img data-path="${esc(noteImg(n).path)}" alt=""${noteImg(n).bg ? ` style="background:${noteImg(n).bg}"` : ""}></button>` : `<p>${esc(n.text)}</p>`}${reactBar(n.id)}</div></div>`).join("") + (fbBusy ? '<div class="fbNote"><div class="fbChatPic loading"></div></div>' : "") || '<p class="memNone">No messages yet.</p>'}</div>
           <form class="frForm" data-form="note"><button type="button" class="fbAttach" data-act="fr" data-fr="chatAttach" aria-label="Send a picture" title="Send a picture"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" fill="currentColor"/><circle cx="9" cy="10" r="1.8" fill="var(--soft)"/><path d="M5 17l4.5-4.5 3 3 2.5-2.5L19 17z" fill="var(--soft)"/></svg></button><input id="fbNoteIn" placeholder="Message everyone…" maxlength="500" autocomplete="off"><button class="btn" type="submit">Send</button></form>`
-        : `<button class="fbNoteBar" data-act="fr" data-fr="notes" aria-expanded="false"><span class="fbChatIcon">${CHAT_ICON}</span><span class="fbChatText"><span class="fbChatTop"><b>Group chat</b>${last ? `<em>${stamp(last.created_at)}</em>` : ""}</span><span class="fbChatLast">${last ? notePreview(last) : "Say hi to everyone on the board"}</span></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>`}
+        : `<button class="fbNoteBar" data-act="fr" data-fr="notes" aria-expanded="false"><span class="fbChatIcon">${CHAT_ICON}</span><span class="fbChatText"><b class="fbChatTitle">Group chat</b><span class="fbChatLast"><span>${last ? notePreview(last) : "Say hi to everyone on the board"}</span>${last ? `<em>${stamp(last.created_at)}</em>` : ""}</span></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>`}
       </div>`;
     Pics.fill(v);
   }
@@ -3473,8 +3484,10 @@ const Friends = (() => {
   async function act(a){
     const k = a.dataset.fr, id = a.dataset.id, t = id && tasks.find(x => x.id === id);
     if (k === "invite") return invite();
-    if (k === "photo"){ if (!myName){ msg = "Pick a username first."; return openSettings(); } const f = document.createElement("input"); f.type = "file"; f.accept = "image/*"; f.onchange = () => f.files[0] && upload(f.files[0]); return f.click(); }
-    if (k === "avatar"){ if (a.dataset.back){ setAnim = "slideBack"; sec = "profile"; } return saveAvatar(a.dataset.v); }
+    if (k === "avView") return avView();
+    if (k === "avViewClose"){ const m = $("#avView"); if (m) m.remove(); return; }
+    if (k === "photo"){ const m = $("#avView"); if (m) m.remove(); if (!myName){ msg = "Pick a username first."; return openSettings(); } const f = document.createElement("input"); f.type = "file"; f.accept = "image/*"; f.onchange = () => f.files[0] && upload(f.files[0]); return f.click(); }
+    if (k === "avatar"){ const m = $("#avView"); if (m) m.remove(); return saveAvatar(a.dataset.v); }
     if (k === "accept"){ await sb().from("friendships").update({status: "accepted"}).match(pair(a.dataset.u)); await load(); return openSettings(); }
     if (k === "unfriend"){ await sb().from("friendships").delete().match(pair(a.dataset.u)); await load(); return openSettings(); }
     if (k === "pick"){ boardId = id; notesOpen = false; tasks = notes = reacts = members = []; draw(); return loadBoard(); }
