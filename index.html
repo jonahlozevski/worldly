@@ -835,7 +835,10 @@ body.modalOpen{overflow:hidden}
 .fbChatTop{display:flex;align-items:baseline;gap:8px}.fbChatTop b{font-size:14.5px;color:var(--ink)}.fbChatTop em{margin-left:auto}
 .fbChatTitle{font-size:14.5px;color:var(--ink)}
 .fbChatLast{display:flex;align-items:baseline;gap:8px;font-size:13.5px;color:var(--muted);min-width:0}.fbChatLast>span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fbChatLast em{flex:0 0 auto}
-.fbChatIcon{color:var(--ink)}
+.fbChatIcon{color:var(--ink)}.fbNoteBar .fbChatIcon svg{stroke:none}
+.fbAddMem{width:26px;height:26px;border-radius:50%;background:var(--soft);display:grid;place-items:center;margin-left:-4px}.fbAddMem svg{width:14px;height:14px;stroke:var(--ink2);stroke-width:2.4;fill:none;stroke-linecap:round}.fbAddMem:hover{background:var(--soft2)}
+.fbFind{width:100%;border:0;outline:0;background:var(--soft);border-radius:11px;padding:10px 12px;font:inherit;font-size:15px;margin:4px 0 8px}
+#fbFindList{max-height:min(360px,50vh);overflow:auto}
 .avView{z-index:200}.avViewBox{display:flex;flex-direction:column;align-items:center;gap:24px;width:100%;height:100%;justify-content:center}
 .avViewBox>.fbAv{width:min(280px,70vw);height:min(280px,70vw);font-size:110px;box-shadow:0 20px 60px rgba(0,0,0,.3);animation:rise .2s cubic-bezier(.2,.8,.2,1)}
 .avViewBtns{display:flex;gap:10px}.avViewBtns .btn{background:var(--panel,#fff)}
@@ -3433,7 +3436,7 @@ const Friends = (() => {
     v.innerHTML = chips + `
       <div class="fbHead"><input class="fbName" id="fbName" value="${esc(b.name)}" maxlength="40" aria-label="Board name" spellcheck="false" size="${Math.max(4, b.name.length)}">
         <span class="fbMembers" data-act="fr" data-fr="members" title="Members">${members.slice(0, 6).map(avatar).join("")}${members.length > 6 ? `<span class="fbAv more">+${members.length - 6}</span>` : ""}</span>
-        <span class="spacer"></span><button class="btn" data-act="fr" data-fr="members">Invite</button></div>
+        <button class="fbAddMem" data-act="fr" data-fr="addPeople" aria-label="Add friends to this board" title="Add friends"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button></div>
       <div class="board ${boardMetrics().stack ? "stack" : "grid"} fbGrid">${sorted.map(t => { const d = t.data, subs = d.subtasks || [], c = COLORS.includes(d.color) ? d.color : "green";
         return `<div class="slot"><article class="card c-${c} ${d.done ? "isDone" : ""}" data-act="fr" data-fr="open" data-id="${t.id}"><div class="flip"><div class="face front">
           <div class="cardTop">${avatar(t.created_by)}${d.due ? `<span class="dueChip">DUE: <b>${mmdd(d.due)}</b></span>` : ""}<span class="spacer"></span>
@@ -3486,8 +3489,18 @@ const Friends = (() => {
     const b = boards.find(x => x.id === boardId); if (!b) return;
     const addable = friends.filter(u => !members.includes(u));
     ask2(`${esc(b.name)}`, `<div class="frList">${members.map(u => `<div class="frRow">${avatar(u)}<span class="frName">${esc(nameOf(u))}</span><span class="spacer"></span>${u === me ? `<button class="btn danger" data-act="fr" data-fr="leave">Leave</button>` : `<button class="btn" data-act="fr" data-fr="kick" data-u="${u}">Remove</button>`}</div>`).join("")}</div>
-      ${addable.length ? `<h3 class="frSub">Add friends</h3><div class="frList">${addable.map(u => `<div class="frRow">${avatar(u)}<span class="frName">${esc(nameOf(u))}</span><span class="spacer"></span><button class="btn" data-act="fr" data-fr="addMember" data-u="${u}">Add</button></div>`).join("")}</div>`
-        : friends.length ? "" : `<p class="frSub">Add friends first: Friends at the bottom of the screen.</p>`}`);
+      <p class="frSub" style="border:0;padding:0">Add people with the + next to the board name.</p>`);
+  }
+  function addPeople(){
+    const b = boards.find(x => x.id === boardId); if (!b) return;
+    if (!friends.length) return ask2("Add friends", `<p class="frSub" style="border:0;padding:0">Add friends first: Friends at the bottom of the screen.</p>`);
+    ask2(`Add to ${esc(b.name)}`, `<input id="fbFind" class="fbFind" placeholder="Search friends" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="frList" id="fbFindList">${addList("")}</div>`);
+    setTimeout(() => { const i = $("#fbFind"); if (i && !isPhone()) i.focus(); }, 30);
+  }
+  function addList(q){
+    q = q.trim().toLowerCase().replace(/^@/, "");
+    const rows = friends.filter(u => nameOf(u).toLowerCase().includes(q)).sort((x, y) => members.includes(x) - members.includes(y) || nameOf(x).localeCompare(nameOf(y)));
+    return rows.map(u => `<div class="frRow">${avatar(u)}<span class="frName">${esc(nameOf(u))}</span><span class="spacer"></span>${members.includes(u) ? '<span class="frPending">On board</span>' : `<button class="btn" data-act="fr" data-fr="addMember" data-u="${u}">Add</button>`}</div>`).join("") || '<p class="memNone">No friends match.</p>';
   }
   function ask2(title, html, small){ $("#confirmSheet").classList.toggle("small", !!small); $("#confirmSheet").innerHTML = `<h2>${title}</h2>${html}<div class="edFoot"><button class="btn" data-act="confirmNo">Done</button></div>`; askFn = null; $("#confirm").hidden = false; }
 
@@ -3506,7 +3519,8 @@ const Friends = (() => {
       await sb().from("fboard_members").insert({board_id: b.id, user_id: me}); boardId = b.id; await load(); await loadBoard(); return membersSheet(); }
     if (k === "rename"){ const b = boards.find(x => x.id === boardId), name = prompt("Rename board", b.name); if (!name || !name.trim()) return; await sb().from("fboards").update({name: name.trim().slice(0, 40)}).eq("id", boardId); return load(); }
     if (k === "members") return membersSheet();
-    if (k === "addMember"){ await sb().from("fboard_members").insert({board_id: boardId, user_id: a.dataset.u}); await loadBoard(); return membersSheet(); }
+    if (k === "addPeople") return addPeople();
+    if (k === "addMember"){ a.disabled = true; await sb().from("fboard_members").insert({board_id: boardId, user_id: a.dataset.u}); await loadBoard(); const l = $("#fbFindList"); if (l) l.innerHTML = addList($("#fbFind").value); return; }
     if (k === "kick"){ const u = a.dataset.u; $("#confirm").hidden = true; return ask(`Remove ${nameOf(u)}?`, `They'll lose access to this board. Their tasks stay, and anyone can delete them.`, "Remove", async () => { await sb().from("fboard_members").delete().match({board_id: boardId, user_id: u}); loadBoard(); }); }
     if (k === "leave"){ $("#confirm").hidden = true; return ask("Leave this board?", "Your tasks stay on it, and anyone left can delete them.", "Leave", async () => { await sb().from("fboard_members").delete().match({board_id: boardId, user_id: me}); boardId = null; await load(); render(); }); }
     if (k === "chatAttach") return pickFiles("image/*", async files => { fbBusy++; draw(); const bid = boardId;
@@ -3569,7 +3583,7 @@ const Friends = (() => {
       const {error} = await sb().from("fnotes").insert({board_id: boardId, text: v.slice(0, 500)}); if (error) toast("Couldn't send the note."); else loadBoard(); }
   });
   $("#friendsModal").addEventListener("pointerdown", e => { if (e.target.id === "friendsModal"){ swallowUntil = Date.now() + 500; closeSettings(); } });
-  document.addEventListener("input", e => { if (e.target.id === "fbName") e.target.size = Math.max(4, e.target.value.length); });
+  document.addEventListener("input", e => { if (e.target.id === "fbFind"){ $("#fbFindList").innerHTML = addList(e.target.value); return; } if (e.target.id === "fbName") e.target.size = Math.max(4, e.target.value.length); });
   document.addEventListener("keydown", e => { if (e.target.id === "fbName" && (e.key === "Enter" || e.key === "Escape")){ if (e.key === "Escape"){ const b = boards.find(x => x.id === boardId); if (b) e.target.value = b.name; } e.target.blur(); } });
   document.addEventListener("change", async e => {
     if (e.target.id !== "fbName") return;
