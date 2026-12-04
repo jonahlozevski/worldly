@@ -297,13 +297,45 @@ async function checkins(user: string, subs: Sub[], force = false) {
     const text = `Hey, I've noticed you're behind on your ${cat}. Want me to help?`;
     await chatSay(user, text, ["Yes, help me", "Not now"], {checkin: cat});
     await sendTo(subs, {title: "Worldly", body: text, url: "./?chat=1", tag: "checkin-" + cat});
-    return; // one check-in at a time
+    return true; // one check-in at a time
   }
   if (force){ // nothing actually late: send a sample so the look can be checked
     const text = "Hey, I've noticed you're behind on your finances. Want me to help?";
     await chatSay(user, text, ["Yes, help me", "Not now"], {checkin: "finances"});
     await sendTo(subs, {title: "Worldly", body: text, url: "./?chat=1", tag: "checkin-test"});
   }
+}
+
+// Board check-ins: a whole board (Life / Work / Art) has stalled. Much rarer than the other check-ins:
+// - the board has 3+ open tasks that are 3+ weeks old, and nothing on it was finished in the last 4 weeks
+// - only on weekends, daytime, and only if no other check-in went out today
+// - at most once a month per board and once every 2 weeks overall; 2 months of quiet after "Not now"
+const BOARD_KEYS = ["home", "work", "business"], DEF_NAMES: Record<string, string> = {home: "Life", work: "Work", business: "Art"};
+async function boardCheckins(user: string, subs: Sub[], force = false) {
+  const tz = subs[0].tz || "UTC", now = localNow(tz);
+  if (!force && (now.minutes < 10 * 60 || now.minutes >= 20 * 60 || ![0, 6].includes(now.weekday))) return;
+  const [{data: rows}, {data: set}, {data: prof}] = await Promise.all([
+    db.from("tasks").select("data").eq("user_id", user).eq("deleted", false),
+    db.from("user_settings").select("data").eq("user_id", user).maybeSingle(),
+    db.from("profiles").select("data").eq("user_id", user).maybeSingle()]);
+  if (prof?.data?.optOut && !force) return;
+  const names = {...DEF_NAMES, ...(set?.data?.names || {})}, hidden = set?.data?.hidden || {}, help = prof?.data?.help || {};
+  const all = (rows || []).map(r => r.data), DAY = 864e5, t0 = Date.now();
+  const stalled = BOARD_KEYS.filter(b => !hidden[b]).find(b => {
+    const mine = all.filter((t: any) => t.workspace === b);
+    const old = mine.filter((t: any) => t.status === "open" && (t.created || t0) < t0 - 21 * DAY);
+    const recent = mine.filter((t: any) => t.doneAt && t.doneAt > t0 - 28 * DAY);
+    return old.length >= 3 && !recent.length && t0 - (help["board:" + b]?.declined || 0) > 60 * DAY;
+  });
+  const b = stalled || (force ? "business" : null); if (!b) return;
+  if (!force) {
+    const month = now.date.slice(0, 7), fortnight = Math.floor(Date.parse(now.date) / (14 * DAY));
+    if (!(await once(user, "boardcheck", `${b}:${month}`))) return;
+    if (!(await once(user, "boardcheck-any", String(fortnight)))) return;
+  }
+  const text = `Nothing on your ${names[b] || DEF_NAMES[b]} board has been finished in a few weeks. Want help getting it moving?`;
+  await chatSay(user, text, ["Yes, help me", "Not now"], {checkin: "board:" + b, board: b});
+  await sendTo(subs, {title: "Worldly", body: text, url: "./?chat=1", tag: "boardcheck-" + b});
 }
 
 async function weekly(user: string, subs: Sub[], force = false, prefs: any = DEFAULTS) {
@@ -314,7 +346,7 @@ async function weekly(user: string, subs: Sub[], force = false, prefs: any = DEF
   const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/plan`, {method: "POST",
     headers: {"Content-Type": "application/json", "x-cron-secret": Deno.env.get("CRON_SECRET")!}, body: JSON.stringify({user, mode: "new"})});
   if (!r.ok) { console.error("plan failed", await r.text()); return; }
-  await sendTo(subs, {title: "Weekly Schedule", body: "Your week is ready.", url: "./?inbox=1", tag: "weekly"});
+  await sendTo(subs, {title: "Weekly Schedule", body: "Review your new weekly schedule.", url: "./?inbox=1", tag: "weekly"});
 }
 
 Deno.serve(async (req) => {
@@ -335,6 +367,11 @@ Deno.serve(async (req) => {
       if (kind === "weekly") await weekly(user, subs, true);
       if (kind === "checkin") await checkins(user, subs, true);
       if (kind === "overdue") await overdue(user, subs, {}, true);
+      if (kind === "boardcheck") await boardCheckins(user, subs, true);
+      if (kind === "repeatback") {
+        const due = new Date(Date.now() + 7 * 864e5).toLocaleDateString("en-US", {month: "short", day: "numeric"});
+        await sendTo(subs, {title: "Oil change", body: `Back on your board, due ${due}.`, url: "./", tag: "repeat-test"});
+      }
       if (kind === "repeat") { // a sample recurring-task suggestion in the Inbox, plus its push
         const last = new Date(Date.now() - 180 * 864e5).toISOString().slice(0, 10), due = new Date().toISOString().slice(0, 10);
         await db.from("inbox").insert({user_id: user, id: `repeat-test-${Date.now()}`, kind: "repeat", status: "new",
@@ -377,7 +414,7 @@ Deno.serve(async (req) => {
     if (quietNow(prefs, localNow(subs[0].tz || "UTC").minutes)) continue; // quiet hours
     try { if (prefs.digest) await digest(user, subs, prefs); } catch (e) { console.error("digest", user, e); }
     try { if (prefs.weekly) await weekly(user, subs, false, prefs); } catch (e) { console.error("weekly", user, e); }
-    try { if (prefs.checkins) await checkins(user, subs); } catch (e) { console.error("checkins", user, e); }
+    try { if (prefs.checkins && !(await checkins(user, subs))) await boardCheckins(user, subs); } catch (e) { console.error("checkins", user, e); }
     try { if ((prefs.overdue || DEFAULTS.overdue).on !== false) await overdue(user, subs, prefs); } catch (e) { console.error("overdue", user, e); }
     try { await repeatPush(user, subs); } catch (e) { console.error("repeat push", user, e); }
   }

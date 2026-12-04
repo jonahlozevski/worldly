@@ -101,3 +101,9 @@ Settings → Guided tour (own page): replay the tour, or "Try the demo". Demo (`
 Inbox items (demoInbox) and an AI profile (demoProfile). While on, nothing is saved to localStorage or synced, the AI
 and schedule requests are blocked, and Inbox writes go nowhere. "Back to my stuff" reloads the real data from this device.
 Tour steps include Repeating tasks and Notifications.
+
+## Board check-ins
+`notify` → boardCheckins: a board with 3+ open tasks older than 3 weeks and nothing finished on it in 4 weeks gets a chat
+check-in + push ("Nothing on your Art board has been finished in a few weeks. Want help getting it moving?").
+Weekends 10am–8pm only, only if no other check-in went out that run, max once a month per board and once every 2 weeks
+overall, 60 days quiet after "Not now" (profiles.data.help["board:<key>"]). Test kinds: boardcheck, repeatback.

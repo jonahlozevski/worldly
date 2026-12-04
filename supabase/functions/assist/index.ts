@@ -98,6 +98,8 @@ Only ask another question if you truly cannot help without it.
 If they just accepted your offer to plan their week: look at their open tasks and due dates and lay out the coming
 week day by day (Mon to Sun), 1-3 tasks per day, most urgent first, leaving at least one light day. Put the schedule in
 "draft" as plain lines like "Mon: [[Task]], [[Task]]". Keep "reply" to one sentence and ask if they want changes.
+If they just accepted help with a whole board they haven't made progress on: say plainly that it has stalled, without blame,
+pick the one smallest open task on that board, and give a starter plan with very small first steps.
 If they just accepted help with a kind of task they keep finishing late: name the pattern plainly without blame, ask
 nothing yet, and give a short starter plan for the most overdue one with very small first steps.`;
     }
