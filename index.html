@@ -425,7 +425,7 @@ body.modalOpen{overflow:hidden}
 /* ---------- modal ---------- */
 .modal{position:fixed;inset:0;z-index:50;background:rgba(var(--inkRGB),.28);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:grid;place-items:center;padding:20px;animation:fade .15s}
 @keyframes fade{from{opacity:0}}
-.sheet{width:min(620px,100%);max-height:calc(100vh - 40px);overflow:auto;border-radius:24px;padding:24px 28px 22px;box-shadow:0 30px 80px rgba(0,0,0,.25);animation:rise .2s cubic-bezier(.2,.8,.2,1)}
+.sheet{width:min(620px,100%);max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;border-radius:24px;padding:24px 28px 22px;box-shadow:0 30px 80px rgba(0,0,0,.25);animation:rise .2s cubic-bezier(.2,.8,.2,1)}
 .sheet.plain{background:var(--panel)}
 @keyframes rise{from{transform:translateY(12px) scale(.98);opacity:0}}
 .edTop{display:flex;align-items:center;gap:10px;margin-bottom:14px}
@@ -837,7 +837,7 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 .chatForm input{flex:1;border:0;outline:0;background:var(--soft);border-radius:20px;padding:11px 16px;font-size:15px}
 .chatForm button{width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--onInk);font-size:18px;font-weight:700}
 .tourShade{position:fixed;inset:0;z-index:62;background:rgba(var(--inkRGB),.32)}
-.tourCard{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:64;width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:hidden;background:var(--panel);border-radius:24px;box-shadow:0 24px 70px rgba(0,0,0,.25);transition:width .35s cubic-bezier(.2,.8,.2,1),height .35s cubic-bezier(.2,.8,.2,1)}
+.tourCard{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:64;width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:hidden;background:var(--panel);border-radius:24px;box-shadow:0 24px 70px rgba(0,0,0,.25);transition:width .35s cubic-bezier(.2,.8,.2,1),height .35s cubic-bezier(.2,.8,.2,1)}
 .tourCard.big{width:min(620px,calc(100vw - 32px))}
 .tourInner{padding:26px 30px 22px}
 .tourCard h3{margin:12px 0 8px;font-size:24px;text-wrap:balance}
@@ -913,7 +913,7 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 .tourSkip{font-size:13px;font-weight:600;color:var(--muted)}
 .tourSkip:hover{color:var(--ink)}
 @media (max-width:560px){ .tdNotes .slot{height:212px} .tdTabs .tab:first-child{display:none} .tdWeek .tdDragging span{display:block!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .tdWeek .tdDragging{max-width:48%;left:48%} .tdIcons{grid-template-columns:1fr 1fr} .tdInput{font-size:19px} .tdWeek .calTask span{display:none} .tdWeek .calCell{min-height:70px} }
-.editorStack{display:flex;flex-direction:column;align-items:center;gap:18px;width:min(620px,100%);max-height:calc(100vh - 40px)}
+.editorStack{display:flex;flex-direction:column;align-items:center;gap:18px;width:min(620px,100%);max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 .editorStack>.sheet{width:100%;min-height:0}
 .getStarted{position:relative;display:flex;align-items:center;gap:9px;padding:12px 26px;border-radius:999px;color:#fff;font-size:20px;font-weight:600;letter-spacing:-.01em;
   background:rgba(var(--hiRGB),.16);border:1px solid rgba(var(--hiRGB),.35);
