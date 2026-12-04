@@ -3195,7 +3195,7 @@ const Friends = (() => {
   const PRESETS = [["🦊", "#f6a26b"], ["🐻", "#b08a6e"], ["🐸", "#7fcf8a"], ["🐼", "#a9b3c4"], ["🐙", "#e98ab0"], ["🦉", "#9b8cf0"], ["🌵", "#5fbf9a"], ["🌙", "#6f8fe0"]]; // placeholders for now
   let avs = {}, myAv = "";
   const face = (av, u) => av && av.startsWith("data:") ? `<img src="${esc(av)}" alt="">` : av && av.startsWith("p:") && PRESETS[+av.slice(2)] ? PRESETS[+av.slice(2)][0] : esc(initial(u));
-  const avBg = (av, u) => av && av.startsWith("p:") && PRESETS[+av.slice(2)] ? `background:${PRESETS[+av.slice(2)][1]}` : `--h:${hue(u)}`;
+  const avBg = (av, u) => av && av.startsWith("data:") ? "background:none" : av && av.startsWith("p:") && PRESETS[+av.slice(2)] ? `background:${PRESETS[+av.slice(2)][1]}` : `--h:${hue(u)}`;
   const avatar = u => { const av = u === me ? myAv : avs[u]; return `<span class="fbAv" style="${avBg(av, u)}" title="${esc(nameOf(u))}">${face(av, u)}</span>`; };
   const token = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(36).padStart(2, "0")).join("").slice(0, 16);
   const myLabel = () => myName || (Sync.email() || "").split("@")[0] || "A friend";
@@ -3326,9 +3326,19 @@ const Friends = (() => {
       c.width = sw; c.height = sh2; g.drawImage(img, 0, 0, sw, sh2);
       const px = g.getImageData(0, 0, sw, sh2).data; let clear = false, white = true;
       for (let i = 0; i < px.length; i += 4){ if (px[i + 3] < 250) clear = true; if (px[i + 3] > 40 && (px[i] < 225 || px[i + 1] < 225 || px[i + 2] < 225)) white = false; }
-      c.width = c.height = n; g.fillStyle = clear && white ? "#000" : "#fff"; g.fillRect(0, 0, n, n);
-      if (clear || Math.max(w, h) / Math.min(w, h) > 1.25){ // logos and wide/tall pictures: the whole thing fits inside the circle
-        const f = n * .94 / Math.hypot(w, h), dw = w * f, dh = h * f; g.drawImage(img, (n - dw) / 2, (n - dh) / 2, dw, dh);
+      const bg = clear && white ? 0 : 255;
+      // the part that actually shows: not see-through and not the same as the background
+      const shows = i => px[i + 3] > 40 && !(Math.abs(px[i] - bg) < 18 && Math.abs(px[i + 1] - bg) < 18 && Math.abs(px[i + 2] - bg) < 18);
+      let x0 = sw, y0 = sh2, x1 = -1, y1 = -1;
+      for (let y = 0; y < sh2; y++) for (let x = 0; x < sw; x++) if (shows((y * sw + x) * 4)){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      c.width = c.height = n; g.fillStyle = bg ? "#fff" : "#000"; g.fillRect(0, 0, n, n);
+      const edgeBg = x1 >= 0 && (x0 > 0 || y0 > 0 || x1 < sw - 1 || y1 < sh2 - 1); // a logo sitting on a plain background
+      if (clear || edgeBg || Math.max(w, h) / Math.min(w, h) > 1.25){ // logos: shrink just enough that every visible pixel is inside the circle
+        if (x1 < 0){ x0 = y0 = 0; x1 = sw - 1; y1 = sh2 - 1; }
+        const cx = (x0 + x1 + 1) / 2, cy = (y0 + y1 + 1) / 2; let rMax = 1;
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (shows((y * sw + x) * 4)) rMax = Math.max(rMax, Math.hypot(x + .5 - cx + (x + .5 > cx ? .5 : -.5), y + .5 - cy + (y + .5 > cy ? .5 : -.5)));
+        const f = n / 2 * .96 / rMax; // f: output pixels per sample pixel
+        g.drawImage(img, n / 2 - cx * f, n / 2 - cy * f, sw * f, sh2 * f);
       } else { const side = Math.min(w, h); g.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, n, n); } // photos: fill the circle
       URL.revokeObjectURL(url);
       saveAvatar(c.toDataURL("image/jpeg", .82));
