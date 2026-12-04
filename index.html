@@ -772,6 +772,7 @@ body.modalOpen{overflow:hidden}
 @media (max-width:560px){ .demoBar{top:auto;bottom:calc(16px + env(safe-area-inset-bottom))} .demoBar span{overflow:hidden;text-overflow:ellipsis} }
 .tdRepeat{display:grid;grid-template-columns:1fr 1fr;gap:14px}.tdRepeat .slot{position:relative;height:190px}
 .tdDemo{display:flex;align-items:center;gap:12px;margin-top:16px}.tdDemo span{font-size:13px;color:var(--muted);line-height:1.35}.tdDemo .btn{flex:0 0 auto}
+.tourAi{display:inline-grid;vertical-align:middle;margin-left:10px}.tourAi svg{width:24px;height:24px;display:block;margin-top:-3px}
 .tdNotifs{display:flex;flex-direction:column;background:var(--soft);border-radius:14px;padding:4px 12px}
 .tdNRow{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:14px;font-weight:600;border-bottom:1px solid var(--line)}.tdNRow:last-child{border:0}
 .tdNRow .menuIcon svg{width:24px;height:24px}.tdNRow em{margin-left:auto;font-style:normal;font-size:13px;color:var(--muted);font-weight:500}
@@ -3110,9 +3111,9 @@ const TOUR = [
   {t: "Sort and switch views", b: "Smart Sort (the broom) puts your most urgent notes first. The next button switches between board, list and calendar.", demo: "views"},
   {t: "Calendar", b: "Drag a task onto a day to give it a due date, or drag it to a new day to move it. Tap a day to see everything on it.", demo: "calendar"},
   {t: "Archive", b: "Done tasks can be archived. They stay in the Archive so you can look back at what you've finished, and restore any of them.", demo: "archive"},
-  {t: "Weekly schedule", b: "Every Sunday afternoon your week is planned for you and waits in the Inbox. Accept it, refine it, or ask the assistant to plan any number of days.", demo: "week"},
-  {t: "Assistant", b: "Ask what to do first, tap Get Started on a task for a plan, or ask it to change your tasks. It always shows you the changes before making them.", demo: "assistant"},
-  {t: "Repeating tasks", b: "Give a task a Repeat (under its due date) and it comes back on your board a week before it's due again. Archived ones wait as dotted cards at the end of your board. The assistant also spots things you do regularly, like an oil change, and suggests them in your Inbox.", demo: "repeat"},
+  {t: "Weekly schedule", ai: true, b: "Every Sunday afternoon your week is planned for you and waits in the Inbox. Accept it, refine it, or ask the assistant to plan any number of days.", demo: "week"},
+  {t: "Assistant", ai: true, b: "Ask what to do first, tap Get Started on a task for a plan, or ask it to change your tasks. It always shows you the changes before making them.", demo: "assistant"},
+  {t: "Repeating tasks", ai: true, b: "Give a task a Repeat (under its due date) and it comes back on your board a week before it's due again. Archived ones wait as dotted cards at the end of your board. The assistant also spots things you do regularly, like an oil change, and suggests them in your Inbox.", demo: "repeat"},
   {t: "Notifications", b: "Pick what reaches you: a daily summary, your weekly schedule, overdue nudges, check-ins when something keeps slipping, and recurring task suggestions. Quiet hours and Snooze keep it calm.", demo: "notifs"},
   {t: "You're all set", b: "Turn on Notifications for your weekly schedule and reminders. Replay this tour anytime in Settings.", demo: "done"}
 ];
@@ -3161,7 +3162,7 @@ function showTourStep(){
   el.classList.toggle("big", tourStep > 0);
   el.innerHTML = `<div class="tourInner">
     <div class="tourDots">${TOUR.map((_, i) => `<i class="${i === tourStep ? "on" : ""}"></i>`).join("")}</div>
-    <h3>${esc(st.t)}</h3><p>${esc(st.b)}</p>
+    <h3>${esc(st.t)}${st.ai ? `<span class="tourAi" title="Uses the assistant">${NI.checkins}</span>` : ""}</h3><p>${esc(st.b)}</p>
     ${st.demo ? `<div class="tourStage" aria-hidden="true">${TOUR_DEMOS[st.demo]()}</div>` : ""}
     <div class="tourBtns">
       ${last ? `<button class="tourSkip" data-act="tourDemo">Try the demo</button>` : `<button class="tourSkip" data-act="tourEnd">${tourStep ? "Skip tour" : "No thanks"}</button>`}
