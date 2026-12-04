@@ -782,6 +782,33 @@ body.modalOpen{overflow:hidden}
 .tdNRow{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:14px;font-weight:600;border-bottom:1px solid var(--line)}.tdNRow:last-child{border:0}
 .tdNRow .menuIcon svg{width:24px;height:24px}.tdNRow em{margin-left:auto;font-style:normal;font-size:13px;color:var(--muted);font-weight:500}
 @media (max-width:560px){ .tdRepeat{grid-template-columns:1fr} .tdRepeat .slot:last-child{display:none} }
+/* friends */
+.fbChips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.fbChip{padding:8px 14px;border-radius:999px;background:var(--soft);font-size:14px;font-weight:600;color:var(--ink2)}
+.fbChip.on{background:var(--ink);color:var(--onInk)}.fbChip.add{background:none;color:var(--muted);border:1.5px dashed var(--soft2)}
+.fbHead{display:flex;align-items:center;gap:14px;margin:4px 0 18px}.fbHead h2{margin:0;font-size:24px;cursor:pointer}
+.fbMembers{display:flex;cursor:pointer}.fbMembers .fbAv{margin-left:-6px;box-shadow:0 0 0 2px var(--bg)}.fbMembers .fbAv:first-child{margin-left:0}
+.fbAv{display:inline-grid;place-items:center;flex:0 0 auto;width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:700;color:#fff;background:hsl(var(--h,220) 55% 58%)}
+.fbAv.more{background:var(--soft2);color:var(--ink2)}
+.fbGrid{min-height:0;padding-top:14px}.fbGrid .slot{height:var(--cardH)}
+.board.stack.fbGrid .slot,.fbGrid.stack .slot{height:auto}
+.fbReacts{position:absolute;left:20px;bottom:14px;display:flex;gap:4px;z-index:2}
+.fbReacts i{font-style:normal;font-size:12px;font-weight:700;padding:2px 6px;border-radius:999px;background:rgba(var(--hiRGB),.75);color:var(--ink2)}.fbReacts i.mine{box-shadow:0 0 0 1.5px var(--ink)}
+.fbNote .fbReacts,.fbReactPick .fbReacts{position:static}
+.fbNotes{margin-top:26px;border-radius:16px;background:var(--soft);overflow:hidden}
+.fbNoteBar{display:flex;align-items:center;gap:10px;width:100%;padding:12px 16px;font-size:14px;color:var(--ink2);text-align:left}
+.fbNoteBar>span:not(.fbAv){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fbNoteBar em{font-style:normal;font-size:12px;color:var(--muted);flex:0 0 auto}
+.fbNoteList{max-height:260px;overflow:auto;padding:12px 16px;display:flex;flex-direction:column;gap:12px}
+.fbNote{display:flex;gap:10px;cursor:pointer}.fbNote b{font-size:13px}.fbNote p{margin:2px 0 4px;font-size:14px;line-height:1.4;color:var(--ink2)}
+.fbNotes .frForm{padding:10px 12px;border-top:1px solid var(--line)}
+.frForm{display:flex;gap:8px;margin-top:10px}.frForm input{flex:1;min-width:0;border:0;outline:0;background:var(--soft);border-radius:11px;padding:10px 12px;font:inherit;font-size:15px}
+.fbNotes .frForm input{background:var(--panel)}
+.frRow{display:flex;align-items:center;gap:10px;padding:8px 0}.frRow b{font-size:15px}.frPending{font-size:12px;font-weight:600;color:var(--muted)}
+.frSub{margin:16px 0 4px;font-size:14px}.frList{max-height:40vh;overflow:auto}
+.fbReactPick{display:flex;align-items:center;gap:6px;margin:6px 0 4px}.fbReactPick button{width:40px;height:40px;border-radius:12px;font-size:20px;background:rgba(var(--hiRGB),.55)}
+.fbReactPick button.on{box-shadow:0 0 0 2px var(--ink);background:var(--panel)}
+.fbSheet .viewMeta span{font-size:13px}
+.fbEmpty{position:static;transform:none;margin:12vh auto 0}
 .planTag{margin-left:8px;padding:2px 7px;border-radius:6px;background:rgba(var(--hiRGB),.6);font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--ink2);white-space:nowrap}
 }
 .notifMsg{margin:4px 0 8px!important;color:var(--ink2)!important;font-size:13px}
@@ -991,11 +1018,13 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
     <section id="boardView"><div class="board" id="board"></div></section>
     <section id="listView" hidden></section>
     <section id="calView" hidden></section>
+    <section id="friendsView" hidden></section>
   </main>
 
   <footer class="foot">
     <button data-act="settings">Settings</button>
     <button data-act="notifs">Notifications</button>
+    <button data-act="friends">Friends</button>
     <input type="file" id="importFile" accept=".json,application/json" hidden>
   </footer>
 </div>
@@ -1027,6 +1056,8 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 <div class="toast" id="toast" role="status"></div>
 <div class="tourShade" id="tourShade" hidden></div>
 <div class="tourCard" id="tourCard" role="dialog" aria-label="Guided tour" hidden></div>
+<div class="modal" id="friendsModal" hidden><div class="sheet plain" id="friendsSheet" role="dialog" aria-modal="true" aria-label="Friends"></div></div>
+<div class="modal" id="fbModal" hidden><div class="sheet" id="fbSheet" role="dialog" aria-modal="true" aria-label="Shared task"></div></div>
 <div class="modal" id="confirm" hidden><div class="sheet plain confirmSheet" id="confirmSheet" role="alertdialog" aria-modal="true"></div></div>
 <div class="modal calModal" id="calModal" hidden><div class="sheet plain calSheet" id="calSheet" role="dialog" aria-modal="true" aria-label="Pick a due date"></div></div>
 <aside class="chat" id="chat" aria-label="Assistant" hidden>
@@ -1193,7 +1224,7 @@ function normalizeData(x){
   if (x.version !== 2) return migrateV1(x);
   const out = freshData(), s = x.settings || {};
   out.settings.board = (s.board === "all" || BOARDS.includes(s.board)) ? s.board : "home";
-  out.settings.view = ["list", "archive", "calendar"].includes(s.view) ? s.view : "board";
+  out.settings.view = ["list", "archive", "calendar", "friends"].includes(s.view) ? s.view : "board";
   out.settings.layoutW = (s.layoutW && typeof s.layoutW === "object") ? s.layoutW : {};
   out.settings.seed1 = !!s.seed1; out.settings.seed3 = !!s.seed3; out.settings.seed2 = !!s.seed2;
   out.settings.hidden = {}; BOARDS.forEach(b => { if (s.hidden && s.hidden[b]) out.settings.hidden[b] = true; });
@@ -1397,7 +1428,7 @@ const Sync = (() => {
     if (!keepAuthOpen){ $("#auth").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); }
     markDirty(); setStatus("syncing"); setAiStatus("online"); setTimeout(() => Inbox.load(), 0);
     sb.from("devices").upsert({id: deviceId(), label: deviceLabel(), last_seen: new Date().toISOString()}, {onConflict: "user_id,id"}).then(() => {});
-    await pull(); await push();
+    await pull(); await push(); Friends.load();
     sb.channel("tasks-" + user.id)
       .on("postgres_changes", {event: "*", schema: "public", table: "tasks", filter: `user_id=eq.${user.id}`}, () => pull())
       .on("postgres_changes", {event: "*", schema: "public", table: "user_settings", filter: `user_id=eq.${user.id}`}, () => pull())
@@ -1466,7 +1497,7 @@ const Sync = (() => {
     data = freshData(); data.settings.seed1 = data.settings.seed3 = true; save();
     closeSettings(); render(); showAuth();
   }
-  return {init, changed, showAuth, signOut, syncNow, client: () => sb, signedIn: () => !!user, toggleMode(){ mode = mode === "in" ? "up" : "in"; renderMode(); $("#authErr").hidden = true; }, forgot(){ mode = "forgot"; renderMode(); $("#authErr").hidden = true; },
+  return {init, changed, showAuth, signOut, syncNow, client: () => sb, signedIn: () => !!user, uid: () => user && user.id, toggleMode(){ mode = mode === "in" ? "up" : "in"; renderMode(); $("#authErr").hidden = true; }, forgot(){ mode = "forgot"; renderMode(); $("#authErr").hidden = true; },
     newPassword(){ mode = "newpass"; renderMode(); $("#authErr").hidden = true; $("#authPass").value = ""; $("#auth").hidden = false; document.body.classList.add("modalOpen"); setTimeout(() => $("#authPass").focus(), 50); },
     email: () => user ? user.email : "", user: () => user, statusText: () => ({synced: "Everything is synced.", syncing: "Syncing…", offline: "Offline right now; changes upload when you're back online.", error: "Couldn't reach the server; changes are saved here and will retry.", local: ""})[status]};
 })();
@@ -1577,13 +1608,19 @@ function render(){
   $("#archLink").innerHTML = arch ? '← Back' : `Archive${nArch ? " (" + nArch + ")" : ""}`;
   $("#archLink").classList.toggle("on", arch);
   fitTabs(); // after the Archive label is drawn: its width decides how much room the tabs have
+  const fv = view === "friends" && Friends.has();
+  $("#friendsView").hidden = !fv; $(".tabRow").hidden = fv;
+  if (fv){ $("#boardView").hidden = $("#listView").hidden = $("#calView").hidden = true; $("#viewBtn").innerHTML = FRIENDS_SVG;
+    $("#viewBtn").title = "Friend boards (tap for board)"; $("#viewBtn").setAttribute("aria-label", $("#viewBtn").title);
+    $("#arrangeBtn").hidden = false; $("#arrangeBtn").style.visibility = "hidden"; $("#cleanBtn").hidden = true; Friends.render(); return; }
+  if (view === "friends"){ data.settings.view = "board"; return render(); }
   if (arch){ $("#boardView").hidden = false; $("#listView").hidden = true; $("#calView").hidden = true; $("#viewBtn").innerHTML = BOARD_SVG; $("#arrangeBtn").hidden = true; $("#cleanBtn").hidden = false; renderArchive(); return; }
   const calv = view === "calendar";
   $("#boardView").hidden = list || calv;
   $("#listView").hidden = !list;
   $("#calView").hidden = !calv;
   $("#viewBtn").innerHTML = calv ? CAL_SVG : list ? LIST_SVG : BOARD_SVG;
-  $("#viewBtn").title = calv ? "Calendar view (tap for board)" : list ? "List view (tap for calendar)" : "Board view (tap for list)";
+  $("#viewBtn").title = calv ? (Friends.has() ? "Calendar view (tap for friend boards)" : "Calendar view (tap for board)") : list ? "List view (tap for calendar)" : "Board view (tap for list)";
   $("#viewBtn").setAttribute("aria-label", $("#viewBtn").title);
   $("#arrangeBtn").hidden = false; $("#cleanBtn").hidden = true;
   $("#arrangeBtn").style.visibility = (list || calv) ? "hidden" : "visible";
@@ -2073,6 +2110,7 @@ function drawEditor(){
       <div class="edTop"><div class="viewMeta">${meta.join('<i>·</i>')}</div>
         ${t.status === "archived" ? "" : `<button class="x ${t.status === "done" ? "on" : ""}" data-act="done" aria-label="${t.status === "done" ? "Mark not done" : "Mark done"}" title="${t.status === "done" ? "Mark not done" : "Mark done"}">${CHECK_SVG}</button>`}
         ${t.status === "archived" ? "" : `<button class="x" data-act="editMode" aria-label="Edit" title="Edit" style="margin-left:0">${PENCIL}</button>`}
+        <button class="x" data-act="shareTask" aria-label="Send to a friend" title="Send to a friend" style="margin-left:0">${SHARE_SVG}</button>
         <button class="x" data-act="close" aria-label="Close" style="margin-left:0">×</button></div>
       <h2 class="viewTitle">${esc(t.title)}</h2>
       ${t.subtasks.length ? `<ul class="viewSubs">${t.subtasks.map(s => `<li class="${s.done ? "done" : ""}"><button class="subCheck" data-act="sub" data-sub="${s.id}" aria-label="Toggle subtask"></button><span>${esc(s.text)}</span></li>`).join("")}</ul>` : ""}
@@ -2491,7 +2529,7 @@ const Inbox = (() => {
     if (!Sync.signedIn()) { items = []; return dot(); }
     const {data: rows} = await Sync.client().from("inbox").select("id,kind,status,data,updated_at").eq("status", "new").order("created_at", {ascending: false}).limit(10);
     // a schedule for a week that's already over isn't useful any more
-    items = (rows || []).filter(r => { if (r.kind === "repeat") return true; const ds = r.data.dates || []; return ds[ds.length - 1] >= todayIso(); });
+    items = (rows || []).filter(r => { if (r.kind === "repeat" || r.kind === "shared") return true; const ds = r.data.dates || []; return ds[ds.length - 1] >= todayIso(); });
     dot(); if (!$("#inbox").hidden) render();
   }
   function dot(){ const b = $(".inboxDot"); b.hidden = !items.length; b.textContent = items.length > 9 ? "9+" : items.length; }
@@ -2552,6 +2590,7 @@ const Inbox = (() => {
   }
   // buttons live in the panel's footer so they never scroll away
   function weekFoot(it){
+    if (it.kind === "shared") return `<footer class="wkActs" data-id="${esc(it.id)}"><button class="btn primary" data-act="wkAccept">✓ Save to my board</button><span class="spacer"></span><button class="wkDismiss" data-act="wkDismiss">Dismiss</button></footer>`;
     if (it.kind === "repeat") return `<footer class="wkActs" data-id="${esc(it.id)}"><button class="btn primary" data-act="wkAccept">✓ Accept</button><span class="spacer"></span><button class="wkDismiss" data-act="wkDismiss">Dismiss</button></footer>`;
     const d = it.data, anyTasks = d.dates.some((_, i) => dayList(d, i).length);
     return `<footer class="wkActs" data-id="${esc(it.id)}">${busy ? '<span class="wkBusy">Updating your week…</span>' : `
@@ -2575,8 +2614,19 @@ const Inbox = (() => {
         <h3 class="title">${esc(d.title)}</h3>${CATS[d.cat] ? `<span class="rptClip"><span class="catMark" aria-hidden="true">${catSvg(d.cat)}</span></span>` : ""}</div>
         <div class="rptNext"><span>Then</span>${[1, 2].map(k => { let x = d.due < todayIso() ? todayIso() : d.due; for (let i = 0; i < k; i++) x = addInterval(x, rp); return `<span class="rptGhost">${fromIso(x).toLocaleDateString([], {month: "short", day: "numeric", year: fromIso(x).getFullYear() !== new Date().getFullYear() ? "numeric" : undefined})}</span>`; }).join("")}<span>…</span></div></div></article>`;
   }
+  function sharedCard(it){
+    const d = it.data, c = COLORS.includes(d.color) ? d.color : "green", subs = (d.subtasks || []).slice(0, 4);
+    return `<article class="wk mailCard" data-id="${esc(it.id)}">
+      <header class="wkHead"><div><h3>Shared task</h3><div class="wkMeta"><span>From ${esc(d.from || "a friend")}</span></div></div><span class="srcTag mine">From a Friend</span></header>
+      <p class="wkNote"><b>${esc(d.from || "A friend")}</b> sent you a task. Save it to your board?</p>
+      <div class="rptPreview"><div class="rptNote c-${c}"><span class="pin"></span>
+        <div class="cardTop"><span class="boardTag">${BOARD_ICONS.home}</span>${d.due && d.due !== "asap" ? `<span class="dueChip">DUE: <b>${mmdd(d.due)}</b></span>` : ""}</div>
+        <h3 class="title">${esc(d.title || "Untitled")}</h3>${subs.length ? `<ul class="subs">${subs.map(x => `<li><button class="subCheck" tabindex="-1"></button><span>${esc(x)}</span></li>`).join("")}</ul>` : ""}
+        ${CATS[d.cat] ? `<span class="rptClip"><span class="catMark" aria-hidden="true">${catSvg(d.cat)}</span></span>` : ""}</div></div></article>`;
+  }
   function weekCard(it){
     if (it.kind === "repeat") return repeatCard(it);
+    if (it.kind === "shared") return sharedCard(it);
     const d = it.data, dates = d.dates || [];
     const first = fromIso(dates[0]), last = fromIso(dates[dates.length - 1]);
     const range = `${first.toLocaleDateString([], {month: "short", day: "numeric"})} – ${last.toLocaleDateString([], first.getMonth() === last.getMonth() ? {day: "numeric"} : {month: "short", day: "numeric"})}`;
@@ -2659,6 +2709,13 @@ const Inbox = (() => {
   function accept(id){
     const it = cur(id); if (!it) return;
     if (it.kind === "repeat") return acceptRepeat(it);
+    if (it.kind === "shared"){
+      const d = it.data, ws = isAll() ? (shownBoards()[0] || "home") : cur();
+      change(`Saved to ${data.settings.names[ws]}`, () => data.tasks.push(normTask({title: d.title, notes: d.notes || "", color: d.color, cat: d.cat, due: d.due || "",
+        subtasks: (d.subtasks || []).map(text => ({text, done: false})), workspace: ws})), {undo: false});
+      items = items.filter(x => x.id !== it.id); pos = 0; dot(); inboxDb().update({status: "accepted"}).eq("id", it.id).then(() => {});
+      if (!items.length) close(); else render(); return;
+    }
     const d = it.data, shown = shownBoards()[0] || "home";
     change("Week planned", () => {
       Object.entries(d.priority || {}).forEach(([id, c]) => { const t = find(id); if (t) t.color = c; }); // priority changes asked for while refining
@@ -2683,7 +2740,7 @@ const Inbox = (() => {
       const holder = a.closest && (a.closest(".wk") || a.closest(".wkActs")), id = holder && holder.dataset.id;
       if (name === "wkAccept") accept(id);
       if (name === "wkDismiss"){ const it = cur(id); setStatus(id, "dismissed");
-        toast(it && it.kind === "repeat" ? "Suggestion dismissed" : "Schedule dismissed", async () => { await inboxDb().update({status: "new"}).eq("id", id); if (it){ items.splice(pos, 0, it); dot(); } open(); }); }
+        toast(it && it.kind === "shared" ? "Shared task dismissed" : it && it.kind === "repeat" ? "Suggestion dismissed" : "Schedule dismissed", async () => { await inboxDb().update({status: "new"}).eq("id", id); if (it){ items.splice(pos, 0, it); dot(); } open(); }); }
       if (name === "wkRefine"){
         // the panel grows smoothly to fit, up to the tallest it can be; only then does the middle scroll
         const sh = $("#inboxSheet"), body = $(".inboxBody"), top = body ? body.scrollTop : 0, h0 = sh.offsetHeight;
@@ -3111,6 +3168,263 @@ $("#chatForm").addEventListener("submit", e => {
 $("#inboxBtn").addEventListener("click", () => Inbox.open());
 $("#chatBtn").addEventListener("click", () => $("#chat").hidden ? openChat() : closeChat());
 
+/* ============ friends ============
+   Usernames, friends (request by username or invite link), sending a task by link (it lands in the
+   other person's Inbox), and friend boards: shared tasks, a light notes strip, and reactions.
+   Friend boards live only online (no offline copy); everything is protected by row level security. */
+const SHARE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L8 7m4-4l4 4"/><path d="M5 11v8a2 2 0 002 2h10a2 2 0 002-2v-8"/></svg>';
+const FRIENDS_SVG = '<svg viewBox="0 0 28 28"><circle cx="10" cy="10" r="4.2" fill="#7cc0f2"/><path d="M2.5 22.5c.6-4.2 3.6-6.5 7.5-6.5s6.9 2.3 7.5 6.5z" fill="#7cc0f2"/><circle cx="19" cy="11" r="3.6" fill="#9b8cf0"/><path d="M13.6 22.5c.5-3.6 2.8-5.7 5.4-5.7 3.3 0 5.9 2.1 6.5 5.7z" fill="#9b8cf0"/></svg>';
+const REACTS = ["👍", "❤️", "❓", "😂"];
+const Friends = (() => {
+  let me = null, myName = "", names = {}, friends = [], requests = [], boards = [], loaded = false;
+  let boardId = null, tasks = [], notes = [], reacts = [], members = [], notesOpen = false, chan = null, reloadT = null, openTask = null, msg = "";
+  const sb = () => Sync.client();
+  const nameOf = u => u === me ? "You" : names[u] || "Someone";
+  const initial = u => (u === me ? (myName || "Y") : names[u] || "?").slice(0, 1).toUpperCase();
+  const hue = u => [...String(u)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+  const avatar = u => `<span class="fbAv" style="--h:${hue(u)}" title="${esc(nameOf(u))}">${esc(initial(u))}</span>`;
+  const token = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(36).padStart(2, "0")).join("").slice(0, 16);
+  const myLabel = () => myName || (Sync.email() || "").split("@")[0] || "A friend";
+
+  async function loadNames(ids){
+    ids = [...new Set(ids)].filter(i => i && i !== me && !(i in names)); if (!ids.length) return;
+    const {data} = await sb().from("usernames").select("user_id,username").in("user_id", ids);
+    (data || []).forEach(r => names[r.user_id] = r.username); ids.forEach(i => { if (!(i in names)) names[i] = "Someone"; });
+  }
+  async function load(){
+    if (!Sync.signedIn() || DEMO){ loaded = false; return; }
+    me = Sync.uid();
+    const [{data: un}, {data: fr}, {data: bs}] = await Promise.all([
+      sb().from("usernames").select("username").eq("user_id", me).maybeSingle(),
+      sb().from("friendships").select("*"),
+      sb().from("fboards").select("id,name,created_by,created_at").order("created_at")]);
+    myName = un ? un.username : "";
+    friends = (fr || []).filter(f => f.status === "accepted").map(f => f.a === me ? f.b : f.a);
+    requests = (fr || []).filter(f => f.status === "pending");
+    boards = bs || [];
+    await loadNames([...friends, ...requests.map(f => f.a === me ? f.b : f.a)]);
+    const had = loaded; loaded = true;
+    subscribe(); claimPending();
+    if (!$("#friendsModal").hidden) openSettings();
+    if (data.settings.view === "friends" || !had) window.render(); // the view button learns friend boards exist
+  }
+  function subscribe(){
+    if (chan) return;
+    const again = () => { clearTimeout(reloadT); reloadT = setTimeout(async () => { await load(); if (boardId) await loadBoard(); }, 250); };
+    chan = sb().channel("friends-" + me);
+    ["friendships", "fboards", "fboard_members", "ftasks", "fnotes", "freactions"].forEach(t => chan.on("postgres_changes", {event: "*", schema: "public", table: t}, again));
+    chan.subscribe();
+  }
+  // a link someone sent (task or invite) opened before signing in: finish it now
+  async function claimPending(){
+    let t = null, f = null; try { t = localStorage.getItem("worldly-pending-share"); f = localStorage.getItem("worldly-pending-invite"); } catch {}
+    if (t){ try { localStorage.removeItem("worldly-pending-share"); } catch {} const {data: id} = await sb().rpc("claim_share", {t}); await Inbox.load(); if (id) Inbox.open(id); else toast("That task link isn't valid any more"); }
+    if (f){ try { localStorage.removeItem("worldly-pending-invite"); } catch {} const {data: owner} = await sb().rpc("accept_invite", {t: f});
+      if (!owner) toast("That invite link isn't valid any more"); else if (owner !== me){ await load(); toast(`You're now friends with ${nameOf(owner)}`); } }
+  }
+
+  /* ---- send a task by link (Messages etc.) ---- */
+  async function share(t){
+    if (!t) return; if (DEMO) return toast("Sharing isn't available in the demo");
+    if (!Sync.signedIn()) return Sync.showAuth();
+    const id = token(), from = myLabel();
+    const d = {from, title: t.title, notes: t.notes, subtasks: t.subtasks.map(s => s.text).slice(0, 30), color: t.color, cat: t.cat, due: t.due === "asap" ? "" : t.due};
+    const {error} = await sb().from("task_shares").insert({id, data: d}); if (error) return toast("Couldn't create a link. Try again.");
+    const url = location.origin + location.pathname + "?task=" + id, text = `${from} sent you a task on Worldly: “${t.title}”`;
+    if (navigator.share){ try { await navigator.share({text, url}); return; } catch (e){ if (e && e.name === "AbortError") return; } }
+    navigator.clipboard.writeText(text + "\n" + url).then(() => toast("Link copied. Paste it into a message."), () => toast("Couldn't copy the link"));
+  }
+
+  /* ---- Friends settings (footer → Friends) ---- */
+  function openSettings(){
+    const sh = $("#friendsSheet");
+    if (!Sync.signedIn()){ sh.innerHTML = `${plainHead("Friends", "frClose")}<p class="memNone">Sign in to add friends and share boards.</p>`; $("#friendsModal").hidden = false; return; }
+    const inc = requests.filter(f => f.requested_by !== me), out = requests.filter(f => f.requested_by === me), other = f => f.a === me ? f.b : f.a;
+    const row = (u, btns) => `<div class="frRow">${avatar(u)}<b>${esc(nameOf(u))}</b><span class="spacer"></span>${btns}</div>`;
+    sh.innerHTML = plainHead("Friends", "frClose") + `<div class="setBody">
+      <div class="setGroup"><h3>Your username</h3><p>Friends see this name. You only need one to use friends.</p>
+        <form class="frForm" data-form="name"><input id="frName" value="${esc(myName)}" placeholder="pick a username" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary" type="submit">${myName ? "Save" : "Set"}</button></form></div>
+      ${myName ? `<div class="setGroup"><h3>Add a friend</h3>
+        <form class="frForm" data-form="add"><input id="frAdd" placeholder="their username" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" type="submit">Send request</button></form>
+        <div class="setLine"><div><h3>Invite link</h3><p>Anyone who opens it becomes your friend.</p></div><button class="btn" data-act="fr" data-fr="invite">Share link</button></div></div>` : ""}
+      ${msg ? `<p class="notifMsg">${esc(msg)}</p>` : ""}
+      ${inc.length ? `<div class="setGroup"><h3>Requests</h3>${inc.map(f => row(other(f), `<button class="btn primary" data-act="fr" data-fr="accept" data-u="${other(f)}">Accept</button><button class="wkDismiss" data-act="fr" data-fr="unfriend" data-u="${other(f)}">Decline</button>`)).join("")}</div>` : ""}
+      <div class="setGroup"><h3>Friends${friends.length ? ` <em>${friends.length}</em>` : ""}</h3>
+        ${friends.length ? friends.map(u => row(u, `<button class="wkDismiss" data-act="fr" data-fr="unfriend" data-u="${u}">Remove</button>`)).join("") : '<p class="memNone">No friends yet.</p>'}
+        ${out.map(f => row(other(f), `<span class="frPending">Requested</span><button class="wkDismiss" data-act="fr" data-fr="unfriend" data-u="${other(f)}">Cancel</button>`)).join("")}</div>
+    </div>`;
+    msg = ""; $("#friendsModal").hidden = false; document.body.classList.add("modalOpen");
+  }
+  function closeSettings(){ $("#friendsModal").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); window.render(); }
+  async function setName(v){
+    v = v.trim().toLowerCase();
+    if (!/^[a-z0-9_.]{3,20}$/.test(v)){ msg = "3–20 letters, numbers, dots or underscores."; return openSettings(); }
+    const {error} = await sb().from("usernames").upsert({user_id: me, username: v}, {onConflict: "user_id"});
+    msg = error ? (/duplicate|unique/i.test(error.message) ? "That username is taken." : "Couldn't save. Try again.") : "Saved.";
+    if (!error) myName = v; openSettings();
+  }
+  async function addFriend(v){
+    v = v.trim().toLowerCase().replace(/^@/, ""); if (!v) return;
+    const {data: u} = await sb().from("usernames").select("user_id,username").eq("username", v).maybeSingle();
+    if (!u){ msg = "No one has that username."; return openSettings(); }
+    if (u.user_id === me){ msg = "That's you."; return openSettings(); }
+    names[u.user_id] = u.username;
+    const {error} = await sb().from("friendships").insert({a: me < u.user_id ? me : u.user_id, b: me < u.user_id ? u.user_id : me, status: "pending", requested_by: me});
+    msg = error ? "You already have a request or friendship with them." : `Request sent to ${u.username}.`; await load(); openSettings();
+  }
+  async function invite(){
+    const t = token(); const {error} = await sb().from("friend_invites").insert({token: t}); if (error) return toast("Couldn't make a link. Try again.");
+    const url = location.origin + location.pathname + "?friend=" + t, text = `${myLabel()} invited you to be friends on Worldly`;
+    if (navigator.share){ try { await navigator.share({text, url}); return; } catch (e){ if (e && e.name === "AbortError") return; } }
+    navigator.clipboard.writeText(text + "\n" + url).then(() => toast("Invite link copied"), () => toast("Couldn't copy the link"));
+  }
+  const pair = u => ({a: me < u ? me : u, b: me < u ? u : me});
+
+  /* ---- friend boards ---- */
+  const has = () => loaded && (friends.length > 0 || boards.length > 0);
+  async function loadBoard(){
+    if (!boardId) return;
+    const [t, n, r, m] = await Promise.all([
+      sb().from("ftasks").select("*").eq("board_id", boardId).order("created_at"),
+      sb().from("fnotes").select("*").eq("board_id", boardId).order("created_at"),
+      sb().from("freactions").select("*").eq("board_id", boardId),
+      sb().from("fboard_members").select("*").eq("board_id", boardId)]);
+    tasks = t.data || []; notes = n.data || []; reacts = r.data || []; members = (m.data || []).map(x => x.user_id);
+    await loadNames([...members, ...tasks.map(x => x.created_by), ...tasks.map(x => x.updated_by), ...notes.map(x => x.user_id)]);
+    if (data.settings.view === "friends") draw();
+    if (openTask && !$("#fbModal").hidden){ const t2 = tasks.find(x => x.id === openTask); t2 ? drawTask(t2) : closeTask(); }
+  }
+  function render(){
+    if (data.settings.view !== "friends" || !has()) return;
+    if (!boards.some(b => b.id === boardId)){ boardId = (boards[0] || {}).id || null; tasks = notes = reacts = members = []; if (boardId){ draw(); loadBoard(); return; } }
+    draw();
+  }
+  const reactBar = id => { const rs = reacts.filter(x => x.target_id === id); if (!rs.length) return "";
+    const c = {}; rs.forEach(x => c[x.emoji] = (c[x.emoji] || 0) + 1);
+    return `<span class="fbReacts">${REACTS.filter(e => c[e]).map(e => `<i class="${rs.some(x => x.emoji === e && x.user_id === me) ? "mine" : ""}">${e}${c[e] > 1 ? c[e] : ""}</i>`).join("")}</span>`; };
+  function draw(){
+    const v = $("#friendsView"), b = boards.find(x => x.id === boardId);
+    const chips = `<div class="fbChips">${boards.map(x => `<button class="fbChip ${x.id === boardId ? "on" : ""}" data-act="fr" data-fr="pick" data-id="${x.id}">${esc(x.name)}</button>`).join("")}<button class="fbChip add" data-act="fr" data-fr="new">+ New board</button></div>`;
+    if (!b){ v.innerHTML = chips + `<div class="boardEmpty fbEmpty"><b>Plan things together.</b>Make a board for a class, a trip, anything you're doing with friends. Everyone on it can add and check off tasks.</div>`; return; }
+    const sorted = tasks.slice().sort((x, y) => (x.data.done ? 1 : 0) - (y.data.done ? 1 : 0) || new Date(x.created_at) - new Date(y.created_at));
+    const last = notes[notes.length - 1];
+    v.innerHTML = chips + `
+      <div class="fbHead"><h2 data-act="fr" data-fr="rename" title="Rename">${esc(b.name)}</h2>
+        <span class="fbMembers" data-act="fr" data-fr="members" title="Members">${members.slice(0, 6).map(avatar).join("")}${members.length > 6 ? `<span class="fbAv more">+${members.length - 6}</span>` : ""}</span>
+        <span class="spacer"></span><button class="btn" data-act="fr" data-fr="members">Invite</button></div>
+      <div class="board ${boardMetrics().stack ? "stack" : "grid"} fbGrid">${sorted.map(t => { const d = t.data, subs = d.subtasks || [], c = COLORS.includes(d.color) ? d.color : "green";
+        return `<div class="slot"><article class="card c-${c} ${d.done ? "isDone" : ""}" data-act="fr" data-fr="open" data-id="${t.id}"><div class="flip"><div class="face front">
+          <div class="cardTop">${avatar(t.created_by)}${d.due ? `<span class="dueChip">DUE: <b>${mmdd(d.due)}</b></span>` : ""}<span class="spacer"></span>
+            <button class="check" data-act="fr" data-fr="done" data-id="${t.id}" aria-label="${d.done ? "Mark not done" : "Mark done"}">${CHECK_SVG}</button></div>
+          <h3 class="title">${esc(d.title)}</h3>
+          ${subs.length ? `<ul class="subs">${subs.slice(0, 4).map((s2, i) => `<li class="${s2.done ? "done" : ""}"><button class="subCheck" data-act="fr" data-fr="sub" data-id="${t.id}" data-i="${i}" aria-label="Toggle step"></button><span>${esc(s2.text)}</span></li>`).join("")}${subs.length > 4 ? `<li class="more">+${subs.length - 4} more</li>` : ""}</ul>` : ""}
+          ${reactBar(t.id)}</div></div></article></div>`; }).join("") || `<div class="boardEmpty"><b>Nothing here yet.</b>Type a task above and press Enter to add it to ${esc(b.name)}.</div>`}</div>
+      <div class="fbNotes ${notesOpen ? "open" : ""}">
+        ${notesOpen ? `<div class="fbNoteList">${notes.map(n => `<div class="fbNote" data-act="fr" data-fr="noteReact" data-id="${n.id}">${avatar(n.user_id)}<div><b>${esc(nameOf(n.user_id))}</b><p>${esc(n.text)}</p>${reactBar(n.id)}</div></div>`).join("") || '<p class="memNone">No notes yet.</p>'}</div>
+          <form class="frForm" data-form="note"><input id="fbNoteIn" placeholder="Leave a note for everyone…" maxlength="500" autocomplete="off"><button class="btn" type="submit">Send</button></form>`
+        : `<button class="fbNoteBar" data-act="fr" data-fr="notes">${last ? `${avatar(last.user_id)}<span><b>${esc(nameOf(last.user_id))}:</b> ${esc(last.text)}</span>` : "<span>Notes</span>"}<em>${notes.length ? notes.length + " note" + (notes.length > 1 ? "s" : "") : "Leave a note"}</em></button>`}
+      </div>`;
+  }
+  async function addTask(title){
+    title = title.trim(); if (!title || !boardId) return;
+    const {error} = await sb().from("ftasks").insert({board_id: boardId, data: {title, color: "green", subtasks: [], notes: "", done: false}});
+    if (error) toast("Couldn't add it. Try again."); else loadBoard();
+  }
+  const saveT = {};
+  function updateTask(t, now){ // edits save as you type (shortly after you stop)
+    clearTimeout(saveT[t.id]);
+    const go = () => sb().from("ftasks").update({data: t.data, updated_by: me}).eq("id", t.id).then(({error}) => error && toast("Couldn't save. Check your connection."));
+    if (now) go(); else saveT[t.id] = setTimeout(go, 500);
+  }
+  /* task sheet */
+  function drawTask(t){
+    openTask = t.id; const d = t.data, c = COLORS.includes(d.color) ? d.color : "green", subs = d.subtasks || [];
+    const canDelete = t.created_by === me || !members.includes(t.created_by);
+    const mine = (reacts.find(x => x.target_id === t.id && x.user_id === me) || {}).emoji;
+    const sh = $("#fbSheet"); sh.className = "sheet fbSheet c-" + c; sh.dataset.id = t.id;
+    sh.innerHTML = `<div class="edTop"><div class="viewMeta">${avatar(t.created_by)}<span>Added by ${esc(nameOf(t.created_by))}${t.updated_by !== t.created_by ? ` · edited by ${esc(nameOf(t.updated_by))}` : ""}</span></div>
+        <button class="x ${d.done ? "on" : ""}" data-act="fr" data-fr="done" data-id="${t.id}" aria-label="Mark done">${CHECK_SVG}</button><button class="x" data-act="fr" data-fr="closeTask" aria-label="Close" style="margin-left:0">×</button></div>
+      <textarea class="edTitle" data-fb="title" rows="1" aria-label="Title">${esc(d.title)}</textarea>
+      <div class="fbReactPick">${REACTS.map(e => `<button class="${mine === e ? "on" : ""}" data-act="fr" data-fr="react" data-id="${t.id}" data-e="${e}">${e}</button>`).join("")}${reactBar(t.id)}</div>
+      <div class="field"><span class="lbl">Color</span><div class="swatches">${COLORS.map(k => `<button class="sw ${c === k ? "on" : ""}" data-act="fr" data-fr="color" data-id="${t.id}" data-c="${k}"><i class="d-${k}"></i><span>${esc(label(k))}</span></button>`).join("")}</div></div>
+      <div class="field"><span class="lbl">Subtasks</span><ul class="edSubs">${subs.map((s2, i) => `<li class="${s2.done ? "done" : ""}"><button class="subCheck" data-act="fr" data-fr="sub" data-id="${t.id}" data-i="${i}" aria-label="Toggle"></button><input data-fbsub="${i}" value="${esc(s2.text)}" aria-label="Subtask"><button class="subDel" data-act="fr" data-fr="subDel" data-id="${t.id}" data-i="${i}" aria-label="Delete">×</button></li>`).join("")}</ul>
+        <input id="fbSubAdd" placeholder="+ Add a subtask, then press Enter"></div>
+      <div class="field"><span class="lbl">Details</span><textarea class="box" data-fb="notes" placeholder="Add details or information…">${esc(d.notes || "")}</textarea></div>
+      <div class="edFoot"><span class="spacer"></span>${canDelete ? `<button class="btn danger" data-act="fr" data-fr="delete" data-id="${t.id}">Delete</button>` : `<span class="frPending">Only ${esc(nameOf(t.created_by))} can delete this</span>`}</div>`;
+    requestAnimationFrame(() => autosize($(".edTitle", sh)));
+  }
+  function openTaskSheet(id){ const t = tasks.find(x => x.id === id); if (!t) return; keepScroll($("#fbSheet"), () => drawTask(t)); $("#fbModal").hidden = false; document.body.classList.add("modalOpen"); }
+  function closeTask(){ openTask = null; $("#fbModal").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); draw(); }
+  function membersSheet(){
+    const b = boards.find(x => x.id === boardId); if (!b) return;
+    const addable = friends.filter(u => !members.includes(u));
+    ask2(`${esc(b.name)}`, `<div class="frList">${members.map(u => `<div class="frRow">${avatar(u)}<b>${esc(nameOf(u))}</b><span class="spacer"></span>${u === me ? `<button class="wkDismiss" data-act="fr" data-fr="leave">Leave</button>` : `<button class="wkDismiss" data-act="fr" data-fr="kick" data-u="${u}">Remove</button>`}</div>`).join("")}</div>
+      ${addable.length ? `<h3 class="frSub">Add friends</h3><div class="frList">${addable.map(u => `<div class="frRow">${avatar(u)}<b>${esc(nameOf(u))}</b><span class="spacer"></span><button class="btn" data-act="fr" data-fr="addMember" data-u="${u}">Add</button></div>`).join("")}</div>`
+        : friends.length ? "" : `<p class="frSub">Add friends first: Friends at the bottom of the screen.</p>`}`);
+  }
+  function ask2(title, html){ $("#confirmSheet").innerHTML = `<h2>${title}</h2>${html}<div class="edFoot"><button class="btn" data-act="confirmNo">Done</button></div>`; askFn = null; $("#confirm").hidden = false; }
+
+  async function act(a){
+    const k = a.dataset.fr, id = a.dataset.id, t = id && tasks.find(x => x.id === id);
+    if (k === "invite") return invite();
+    if (k === "accept"){ await sb().from("friendships").update({status: "accepted"}).match(pair(a.dataset.u)); await load(); return openSettings(); }
+    if (k === "unfriend"){ await sb().from("friendships").delete().match(pair(a.dataset.u)); await load(); return openSettings(); }
+    if (k === "pick"){ boardId = id; notesOpen = false; tasks = notes = reacts = members = []; draw(); return loadBoard(); }
+    if (k === "new"){ const name = prompt("Name this board (e.g. MEJO 101, Gatlinburg Trip)"); if (!name || !name.trim()) return;
+      const {data: b, error} = await sb().from("fboards").insert({name: name.trim().slice(0, 40)}).select().single(); if (error) return toast("Couldn't make the board.");
+      await sb().from("fboard_members").insert({board_id: b.id, user_id: me}); boardId = b.id; await load(); await loadBoard(); return membersSheet(); }
+    if (k === "rename"){ const b = boards.find(x => x.id === boardId), name = prompt("Rename board", b.name); if (!name || !name.trim()) return; await sb().from("fboards").update({name: name.trim().slice(0, 40)}).eq("id", boardId); return load(); }
+    if (k === "members") return membersSheet();
+    if (k === "addMember"){ await sb().from("fboard_members").insert({board_id: boardId, user_id: a.dataset.u}); await loadBoard(); return membersSheet(); }
+    if (k === "kick"){ const u = a.dataset.u; $("#confirm").hidden = true; return ask(`Remove ${nameOf(u)}?`, `They'll lose access to this board. Their tasks stay, and anyone can delete them.`, "Remove", async () => { await sb().from("fboard_members").delete().match({board_id: boardId, user_id: u}); loadBoard(); }); }
+    if (k === "leave"){ $("#confirm").hidden = true; return ask("Leave this board?", "Your tasks stay on it, and anyone left can delete them.", "Leave", async () => { await sb().from("fboard_members").delete().match({board_id: boardId, user_id: me}); boardId = null; await load(); render(); }); }
+    if (k === "notes"){ notesOpen = true; draw(); setTimeout(() => { const l = $(".fbNoteList"); if (l) l.scrollTop = l.scrollHeight; $("#fbNoteIn") && $("#fbNoteIn").focus({preventScroll: true}); }, 30); return; }
+    if (k === "open") return openTaskSheet(id);
+    if (k === "closeTask") return closeTask();
+    if (!t && !["noteReact", "react"].includes(k)) return;
+    if (k === "done"){ t.data.done = !t.data.done; updateTask(t, true); draw(); if (openTask === id) drawTask(t); return; }
+    if (k === "sub"){ const i = +a.dataset.i; slideSubs(() => { const s2 = t.data.subtasks[i]; s2.done = !s2.done;
+        if (data.settings.moveDone !== false){ const list = t.data.subtasks.filter(x => x !== s2), fd = list.findIndex(x => x.done); list.splice(fd < 0 ? list.length : fd, 0, s2); t.data.subtasks = list; }
+        updateTask(t, true); draw(); if (openTask === id) keepScroll($("#fbSheet"), () => drawTask(t)); }); return; }
+    if (k === "subDel"){ t.data.subtasks.splice(+a.dataset.i, 1); updateTask(t, true); return keepScroll($("#fbSheet"), () => drawTask(t)); }
+    if (k === "color"){ t.data.color = a.dataset.c; updateTask(t, true); drawTask(t); return draw(); }
+    if (k === "delete") return ask("Delete this task?", "It's removed for everyone on the board.", "Delete", async () => { await sb().from("ftasks").delete().eq("id", id); closeTask(); loadBoard(); });
+    if (k === "react" || k === "noteReact"){
+      if (k === "noteReact"){ const n = notes.find(x => x.id === id); if (!n) return; return ask2("React", `<div class="fbReactPick">${REACTS.map(e => `<button data-act="fr" data-fr="react" data-id="${id}" data-e="${e}">${e}</button>`).join("")}</div>`); }
+      const e = a.dataset.e, cur2 = reacts.find(x => x.target_id === id && x.user_id === me);
+      if (cur2 && cur2.emoji === e) await sb().from("freactions").delete().match({target_id: id, user_id: me});
+      else await sb().from("freactions").upsert({board_id: boardId, target_id: id, user_id: me, emoji: e}, {onConflict: "target_id,user_id"});
+      if (!$("#confirm").hidden && !openTask) $("#confirm").hidden = true;
+      return loadBoard();
+    }
+  }
+  // typing in the task sheet saves as you go
+  document.addEventListener("input", e => {
+    const el = e.target, sh = el.closest && el.closest("#fbSheet"); if (!sh) return;
+    const t = tasks.find(x => x.id === sh.dataset.id); if (!t) return;
+    if (el.dataset.fb === "title"){ const v = el.value.replace(/\s*\n\s*/g, " "); if (v !== el.value) el.value = v; if (v.trim()) t.data.title = v.trim(); autosize(el); }
+    else if (el.dataset.fb === "notes") t.data.notes = el.value;
+    else if (el.dataset.fbsub != null){ t.data.subtasks[+el.dataset.fbsub].text = el.value; }
+    else return;
+    updateTask(t);
+  });
+  document.addEventListener("keydown", e => {
+    if (e.target.id !== "fbSubAdd" || e.key !== "Enter") return;
+    e.preventDefault(); const sh = $("#fbSheet"), t = tasks.find(x => x.id === sh.dataset.id), v = e.target.value.trim(); if (!t || !v) return;
+    (t.data.subtasks = t.data.subtasks || []).push({text: v, done: false}); updateTask(t, true); keepScroll(sh, () => drawTask(t)); $("#fbSubAdd").focus();
+  });
+  document.addEventListener("submit", async e => {
+    const f = e.target.closest && e.target.closest(".frForm"); if (!f) return; e.preventDefault();
+    if (f.dataset.form === "name") return setName($("#frName").value);
+    if (f.dataset.form === "add") return addFriend($("#frAdd").value);
+    if (f.dataset.form === "note"){ const i = $("#fbNoteIn"), v = i.value.trim(); if (!v) return; i.value = "";
+      const {error} = await sb().from("fnotes").insert({board_id: boardId, text: v.slice(0, 500)}); if (error) toast("Couldn't send the note."); else loadBoard(); }
+  });
+  $("#friendsModal").addEventListener("pointerdown", e => { if (e.target.id === "friendsModal"){ swallowUntil = Date.now() + 500; closeSettings(); } });
+  $("#fbModal").addEventListener("pointerdown", e => { if (e.target.id === "fbModal"){ swallowUntil = Date.now() + 500; closeTask(); } });
+  return {load, has, render: () => render(), addTask, share, openSettings, closeSettings, act};
+})();
+
 /* ============ demo ============
    Fills the screen with a typical week so you can see everything in use. Your own data stays saved on
    this device and in your account; "Back to my stuff" reloads it. Nothing here is saved or synced. */
@@ -3290,6 +3604,7 @@ $("#addToggle").addEventListener("click", () => {
 $("#capture").addEventListener("submit", e => {
   e.preventDefault();
   const i = $("#captureInput");
+  if (data.settings.view === "friends" && Friends.has()){ Friends.addTask(i.value); i.value = ""; syncGo(); return; }
   addTask(i.value); i.value = "";
 });
 function addAndOpen(){
@@ -3304,8 +3619,8 @@ $("#arrangeBtn").addEventListener("click", tidyUp);
 $("#cleanBtn").innerHTML = CLEAN_SVG;
 $("#cleanBtn").addEventListener("click", cleanArchive);
 $("#viewBtn").addEventListener("click", () => {
-  const order = ["board", "list", "calendar"];
-  data.settings.view = order[(order.indexOf(data.settings.view) + 1) % 3];
+  const order = ["board", "list", "calendar", ...(Friends.has() ? ["friends"] : [])];
+  data.settings.view = order[(order.indexOf(data.settings.view) + 1) % order.length];
   save(); render();
 });
 
@@ -3456,6 +3771,10 @@ document.addEventListener("click", e => {
     case "toggleMoveDone": data.settings.moveDone = data.settings.moveDone === false; save(); openSettings(setSection); break;
     case "toggleGhosts": data.settings.ghosts = !data.settings.ghosts; save(); openSettings(setSection); break;
     case "startDemo": startDemo(); break;
+    case "friends": Friends.openSettings(); break;
+    case "frClose": Friends.closeSettings(); break;
+    case "shareTask": Friends.share(find(editingId)); break;
+    case "fr": Friends.act(a); break;
     case "tdTab": a.parentElement.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === a)); break;
     case "tourDemo": endTour(); startDemo(); break;
     case "endDemo": endDemo(); break;
@@ -3617,6 +3936,9 @@ lastW = $("#board").clientWidth;
 if (migratedNotice) toast(`Brought over ${data.tasks.length} tasks from your old board`);
 Sync.init();
 Lightbox.init();
+{ const q = new URLSearchParams(location.search), t = q.get("task"), f = q.get("friend");
+  if (t || f){ try { if (t) localStorage.setItem("worldly-pending-share", t); if (f) localStorage.setItem("worldly-pending-invite", f); } catch {}
+    history.replaceState(null, "", location.pathname); if (!Sync.signedIn()) setTimeout(() => Sync.signedIn() || Sync.showAuth(), 600); } }
 if (new URLSearchParams(location.search).has("inbox")){ history.replaceState(null, "", location.pathname); setTimeout(() => Inbox.open(), 300); } // opened from the weekly schedule notification
 if (new URLSearchParams(location.search).has("chat")){ history.replaceState(null, "", location.pathname); setTimeout(openChat, 300); } // opened from a notification
 $("#picInput").addEventListener("change", e => { const t = find(e.target.dataset.id); if (t) Pics.add(t, [...e.target.files]); e.target.value = ""; });

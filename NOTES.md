@@ -107,3 +107,15 @@ Tour steps include Repeating tasks and Notifications.
 check-in + push ("Nothing on your Art board has been finished in a few weeks. Want help getting it moving?").
 Weekends 10am–8pm only, only if no other check-in went out that run, max once a month per board and once every 2 weeks
 overall, 60 days quiet after "Not now" (profiles.data.help["board:<key>"]). Test kinds: boardcheck, repeatback.
+
+## Friends (migration 20261204120000_friends.sql)
+- `usernames` (optional, unique, readable by all signed-in users). `friendships` (a<b; pending → accepted by the other
+  person; `accept_invite(token)` makes an accepted pair from an invite link in `friend_invites`).
+- Send a task: share button in a task → row in `task_shares` + link `?task=<id>`; opening it calls `claim_share`, which
+  puts an Inbox item (kind "shared") in the opener's Inbox → "Save to my board". Links opened signed-out are kept in
+  localStorage (worldly-pending-share / -invite) and finished after sign-in.
+- Friend boards: `fboards`, `fboard_members` (any member adds friends or removes anyone, like a group chat), `ftasks`
+  (members edit any task; delete only your own, or ones whose creator left), `fnotes` (light notes strip),
+  `freactions` (👍 ❤️ ❓ 😂, one per person per task/note). Online only (no offline copy), live via realtime.
+  The 4th view in the board/list/calendar cycle once you have a friend or a board. AI and schedules don't touch them.
+- Not built yet: push notifications for friend activity; "pin a friend task to my board".
