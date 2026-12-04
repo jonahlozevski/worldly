@@ -812,7 +812,8 @@ body.modalOpen{overflow:hidden}
 @media (max-width:560px){ .frPresets{grid-template-columns:repeat(4,1fr);max-width:240px} }
 .fbAv img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}.frForm input{flex:1;min-width:0;border:0;outline:0;background:var(--soft);border-radius:11px;padding:10px 12px;font:inherit;font-size:15px}
 .fbNotes .frForm input{background:var(--panel)}
-.frRow{display:flex;align-items:center;gap:10px;padding:8px 0}.frRow b{font-size:15px}.frPending{font-size:12px;font-weight:600;color:var(--muted)}
+.frRow{display:flex;align-items:center;gap:10px;padding:8px 0}.frRow .frName{font-size:15px;font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menuIcon .fbAv{width:26px;height:26px;font-size:13px}.frPending{font-size:12px;font-weight:600;color:var(--muted)}
 .frSub{margin:16px 0 4px;font-size:14px}.frList{max-height:40vh;overflow:auto}
 .fbReactPick{display:flex;align-items:center;gap:6px;margin:6px 0 4px}.fbReactPick button{width:40px;height:40px;border-radius:12px;font-size:20px;background:rgba(var(--hiRGB),.55)}
 .fbReactPick button.on{box-shadow:0 0 0 2px var(--ink);background:var(--panel)}
@@ -3249,28 +3250,45 @@ const Friends = (() => {
   }
 
   /* ---- Friends settings (footer → Friends) ---- */
-  function openSettings(){
+  let sec = null;
+  function openSettings(to){
+    if (to !== undefined) sec = to;
     const sh = $("#friendsSheet");
     if (!Sync.signedIn()){ sh.innerHTML = `${plainHead("Friends", "frClose")}<p class="memNone">Sign in to add friends and share boards.</p>`; $("#friendsModal").hidden = false; return; }
     const inc = requests.filter(f => f.requested_by !== me), out = requests.filter(f => f.requested_by === me), other = f => f.a === me ? f.b : f.a;
-    const row = (u, btns) => `<div class="frRow">${avatar(u)}<b>${esc(nameOf(u))}</b><span class="spacer"></span>${btns}</div>`;
-    sh.innerHTML = plainHead("Friends", "frClose") + `<div class="setBody">
-      <div class="setGroup"><h3>Your profile</h3><p>Friends see your picture and username.</p>
-        <div class="frMe">${avatar(me)}<div class="frMeBtns"><button class="btn" data-act="fr" data-fr="photo">Upload photo</button>${myAv ? `<button class="wkDismiss" data-act="fr" data-fr="avatar" data-v="">Remove</button>` : ""}</div></div>
-        <div class="frPresets">${PRESETS.map((p, i) => `<button class="${myAv === "p:" + i ? "on" : ""}" data-act="fr" data-fr="avatar" data-v="p:${i}" aria-label="Avatar ${i + 1}"><span class="fbAv" style="background:${p[1]}">${p[0]}</span></button>`).join("")}</div>
-        <form class="frForm" data-form="name"><input id="frName" value="${esc(myName)}" placeholder="pick a username" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary" type="submit">${myName ? "Save" : "Set"}</button></form></div>
-      ${myName ? `<div class="setGroup"><h3>Add a friend</h3>
-        <form class="frForm" data-form="add"><input id="frAdd" placeholder="their username" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" type="submit">Send request</button></form>
-        <div class="setLine"><div><h3>Invite link</h3><p>Anyone who opens it becomes your friend.</p></div><button class="btn" data-act="fr" data-fr="invite">Share link</button></div></div>` : ""}
-      ${msg ? `<p class="notifMsg">${esc(msg)}</p>` : ""}
-      ${inc.length ? `<div class="setGroup"><h3>Requests</h3>${inc.map(f => row(other(f), `<button class="btn primary" data-act="fr" data-fr="accept" data-u="${other(f)}">Accept</button><button class="wkDismiss" data-act="fr" data-fr="unfriend" data-u="${other(f)}">Decline</button>`)).join("")}</div>` : ""}
-      <div class="setGroup"><h3>Friends${friends.length ? ` <em>${friends.length}</em>` : ""}</h3>
-        ${friends.length ? friends.map(u => row(u, `<button class="wkDismiss" data-act="fr" data-fr="unfriend" data-u="${u}">Remove</button>`)).join("") : '<p class="memNone">No friends yet.</p>'}
-        ${out.map(f => row(other(f), `<span class="frPending">Requested</span><button class="wkDismiss" data-act="fr" data-fr="unfriend" data-u="${other(f)}">Cancel</button>`)).join("")}</div>
-    </div>`;
+    const row = (u, btns) => `<div class="frRow">${avatar(u)}<span class="frName">${esc(nameOf(u))}</span><span class="spacer"></span>${btns}</div>`;
+    const FI = {
+      add: '<svg viewBox="0 0 28 28"><circle cx="12" cy="10" r="5" fill="#7fb6f0"/><path d="M3 23a9 7 0 0118 0z" fill="#7fb6f0"/><rect x="20" y="9" width="2.6" height="10" rx="1.3" fill="#4f8fe0"/><rect x="16.3" y="12.7" width="10" height="2.6" rx="1.3" fill="#4f8fe0"/></svg>',
+      requests: '<svg viewBox="0 0 28 28"><rect x="3" y="6" width="22" height="16" rx="4" fill="#f5b342"/><path d="M4.5 8.5l9.5 7 9.5-7" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      list: '<svg viewBox="0 0 28 28"><circle cx="10" cy="10" r="4.5" fill="#7fcf8a"/><path d="M2 23a8 6.5 0 0116 0z" fill="#7fcf8a"/><circle cx="19" cy="10" r="4.5" fill="#4fb36a"/><path d="M11 23a8 6.5 0 0116 0z" fill="#4fb36a"/></svg>'};
+    const note = msg ? `<p class="notifMsg">${esc(msg)}</p>` : "";
+    const T = {profile: "Profile", add: "Add a friend", requests: "Requests", list: "Friends"};
+    if (sec === "add" && !myName) sec = "profile";
+    let head, body;
+    if (sec && T[sec]){
+      head = backHead("frBack", T[sec], "frClose");
+      body = {
+        profile: `<div class="setGroup" style="border-top:0;padding-top:0"><p>Friends see your picture and username.</p>
+          <div class="frMe">${avatar(me)}<div class="frMeBtns"><button class="btn" data-act="fr" data-fr="photo">Upload photo</button>${myAv ? `<button class="wkDismiss" data-act="fr" data-fr="avatar" data-v="">Remove</button>` : ""}</div></div>
+          <form class="frForm" data-form="name"><input id="frName" value="${esc(myName)}" placeholder="pick a username" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary" type="submit">${myName ? "Save" : "Set"}</button></form>${note}
+          <h3 style="margin-top:22px">Or pick an avatar</h3>
+          <div class="frPresets">${PRESETS.map((p, i) => `<button class="${myAv === "p:" + i ? "on" : ""}" data-act="fr" data-fr="avatar" data-v="p:${i}" aria-label="Avatar ${i + 1}"><span class="fbAv" style="background:${p[1]}">${p[0]}</span></button>`).join("")}</div></div>`,
+        add: `<div class="setGroup" style="border-top:0;padding-top:0"><p>Send a request by username.</p>
+          <form class="frForm" data-form="add"><input id="frAdd" placeholder="their username" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" type="submit">Send request</button></form>${note}
+          <div class="setLine"><div><h3>Invite link</h3><p>Anyone who opens it becomes your friend.</p></div><button class="btn" data-act="fr" data-fr="invite">Share link</button></div>
+          ${out.length ? `<h3 style="margin-top:22px">Sent</h3>${out.map(f => row(other(f), `<span class="frPending">Requested</span><button class="wkDismiss" data-act="fr" data-fr="unfriend" data-u="${other(f)}">Cancel</button>`)).join("")}` : ""}</div>`,
+        requests: `<div class="setGroup" style="border-top:0;padding-top:0">${note}${inc.length ? inc.map(f => row(other(f), `<button class="btn primary" data-act="fr" data-fr="accept" data-u="${other(f)}">Accept</button><button class="wkDismiss" data-act="fr" data-fr="unfriend" data-u="${other(f)}">Decline</button>`)).join("") : '<p class="memNone">No requests right now.</p>'}</div>`,
+        list: `<div class="setGroup" style="border-top:0;padding-top:0">${note}${friends.length ? friends.map(u => row(u, `<button class="wkDismiss" data-act="fr" data-fr="unfriend" data-u="${u}">Remove</button>`)).join("") : '<p class="memNone">No friends yet.</p>'}</div>`
+      }[sec];
+    } else {
+      head = plainHead("Friends", "frClose");
+      body = `<div class="setMenu">${menuRow("frOpen", "profile", avatar(me), "Profile", myName || "Pick a username")}</div>${note}
+        ${myName ? `<div class="setMenu">${menuRow("frOpen", "add", FI.add, "Add a friend", "")}${menuRow("frOpen", "requests", FI.requests, "Requests", inc.length ? String(inc.length) : "None")}${menuRow("frOpen", "list", FI.list, "Friends", String(friends.length))}</div>` : ""}`;
+    }
+    sh.innerHTML = head + `<div class="setBody ${setAnim}">${body}</div>`; settle(sh); setAnim = "";
     msg = ""; $("#friendsModal").hidden = false; document.body.classList.add("modalOpen");
   }
-  function closeSettings(){ $("#friendsModal").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); window.render(); }
+  function closeSettings(){ sec = null; $("#friendsModal").hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); window.render(); }
   async function setName(v){
     v = v.trim().toLowerCase();
     if (!/^[a-z0-9_.]{3,20}$/.test(v)){ msg = "3–20 letters, numbers, dots or underscores."; return openSettings(); }
@@ -3805,6 +3823,8 @@ document.addEventListener("click", e => {
     case "frClose": Friends.closeSettings(); break;
     case "shareTask": Friends.share(find(editingId)); break;
     case "fr": Friends.act(a); break;
+    case "frOpen": setAnim = "slideIn"; Friends.openSettings(a.dataset.sec); break;
+    case "frBack": setAnim = "slideBack"; Friends.openSettings(null); break;
     case "tdTab": a.parentElement.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === a)); break;
     case "tourDemo": endTour(); startDemo(); break;
     case "endDemo": endDemo(); break;
