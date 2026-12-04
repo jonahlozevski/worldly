@@ -856,7 +856,8 @@ body.modalOpen{overflow:hidden}
 #fbChatSheet .frForm{flex:0 0 auto;padding-top:12px;border-top:1px solid var(--line);margin:0 -28px;padding:12px 28px 0}
 #fbChatSheet .frForm input{background:var(--soft)}
 .fbChatSub{margin:2px 0 0;font-size:13px;color:var(--muted)}
-@media (max-width:640px){ #fbChatSheet{height:min(560px, calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))} }.fbNoteBar .fbChatIcon svg{stroke:none}
+@media (max-width:760px){ #fbChat{padding:12px;bottom:auto;height:100dvh;place-items:end center;overscroll-behavior:contain;touch-action:none}
+  #fbChatSheet{height:min(560px, 100%);max-height:100%;touch-action:auto} }.fbNoteBar .fbChatIcon svg{stroke:none}
 .fbAddMem{width:26px;height:26px;border-radius:50%;background:var(--soft);display:grid;place-items:center;margin-left:-4px}.fbAddMem svg{width:14px;height:14px;stroke:var(--ink2);stroke-width:2.4;fill:none;stroke-linecap:round}.fbAddMem:hover{background:var(--soft2)}
 .fbFind{width:100%;border:0;outline:0;background:var(--soft);border-radius:11px;padding:10px 12px;font:inherit;font-size:15px;margin:4px 0 8px}
 #fbFindList{height:min(360px,50vh);overflow:auto}
@@ -1531,7 +1532,8 @@ const Sync = (() => {
       const email = $("#authEmail").value.trim(), password = $("#authPass").value, err = $("#authErr"), btn = $("#authForm .authMain");
       err.hidden = true; btn.disabled = true; btn.textContent = "One moment…";
       const here = location.origin + location.pathname;
-      const res = mode === "up" ? await sb.auth.signUp({email, password})
+      let pend = {}; try { pend = {pending_invite: localStorage.getItem("worldly-pending-invite") || undefined, pending_share: localStorage.getItem("worldly-pending-share") || undefined}; } catch {}
+      const res = mode === "up" ? await sb.auth.signUp({email, password, options: {data: pend, emailRedirectTo: here}})
         : mode === "forgot" ? await sb.auth.resetPasswordForEmail(email, {redirectTo: here})
         : mode === "newpass" ? await sb.auth.updateUser({password})
         : await sb.auth.signInWithPassword({email, password});
@@ -3296,6 +3298,10 @@ const Friends = (() => {
   // a link someone sent (task or invite) opened before signing in: finish it now
   async function claimPending(){
     let t = null, f = null; try { t = localStorage.getItem("worldly-pending-share"); f = localStorage.getItem("worldly-pending-invite"); } catch {}
+    try { // saved on the account at sign-up, in case they finish signing up somewhere else (email link, home-screen app)
+      const md = ((await sb().auth.getUser()).data.user || {}).user_metadata || {};
+      if (md.pending_invite || md.pending_share){ f = f || md.pending_invite; t = t || md.pending_share; await sb().auth.updateUser({data: {pending_invite: null, pending_share: null}}); }
+    } catch {}
     if (t){ try { localStorage.removeItem("worldly-pending-share"); } catch {} const {data: id} = await sb().rpc("claim_share", {t}); await Inbox.load(); if (id) Inbox.open(id); else toast("That task link isn't valid any more"); }
     if (f){ try { localStorage.removeItem("worldly-pending-invite"); } catch {} const {data: owner} = await sb().rpc("accept_invite", {t: f});
       if (!owner) toast("That invite link isn't valid any more"); else if (owner !== me){ await load(); toast(`You're now friends with ${nameOf(owner)}`); } }
@@ -3487,8 +3493,18 @@ const Friends = (() => {
     $("#fbNoteIn").value = typed;
     const l = $(".fbNoteList", sh), prev = old ? old.scrollTop : 0; stickEnd = false;
     if (atEnd){ const end = () => l.scrollTop = l.scrollHeight; end(); requestAnimationFrame(end); l.querySelectorAll("img").forEach(im => im.addEventListener("load", end, {once: true})); } else l.scrollTop = prev;
-    Pics.fill(sh); m.hidden = false; document.body.classList.add("modalOpen"); markSeen();
+    Pics.fill(sh); m.hidden = false; document.body.classList.add("modalOpen"); markSeen(); fitFbChat();
   }
+  function fitFbChat(){
+    const m = $("#fbChat"), vv = window.visualViewport; if (!m) return;
+    if (!vv || m.hidden || innerWidth > 760){ m.style.top = m.style.height = ""; m.style.bottom = ""; return; }
+    const l = $(".fbNoteList", m), atEnd = l && l.scrollHeight - l.scrollTop - l.clientHeight < 40;
+    m.style.top = vv.offsetTop + "px"; m.style.height = vv.height + "px"; m.style.bottom = "auto";
+    if (atEnd) l.scrollTop = l.scrollHeight;
+  }
+  if (window.visualViewport){ visualViewport.addEventListener("resize", fitFbChat); visualViewport.addEventListener("scroll", fitFbChat); }
+  document.addEventListener("focusin", e => { if (e.target.id === "fbNoteIn") setTimeout(fitFbChat, 50); });
+  document.addEventListener("focusout", e => { if (e.target.id === "fbNoteIn") setTimeout(fitFbChat, 50); });
   function closeChat(){ notesOpen = false; const m = $("#fbChat"); if (m) m.hidden = true; if (!editingId) document.body.classList.remove("modalOpen"); draw(); }
   async function addTask(title, openIt){
     title = title.trim(); if (!title || !boardId) return;
@@ -3508,7 +3524,7 @@ const Friends = (() => {
     const canDelete = t.created_by === me || !members.includes(t.created_by);
     const mine = (reacts.find(x => x.target_id === t.id && x.user_id === me) || {}).emoji;
     const sh = $("#fbSheet"); sh.className = "sheet fbSheet c-" + c; sh.dataset.id = t.id;
-    sh.innerHTML = `<div class="edTop"><div class="viewMeta">${avatar(t.created_by)}<span>Added by ${esc(nameOf(t.created_by))}${t.updated_by !== t.created_by ? ` · edited by ${esc(nameOf(t.updated_by))}` : ""}</span></div>
+    sh.innerHTML = `<div class="edTop"><div class="viewMeta">${avatar(t.created_by)}<span>Added by ${esc(nameOf(t.created_by))}</span></div>
         <button class="x fbEmoji ${mine ? "on" : ""}" data-act="fr" data-fr="noteReact" data-id="${t.id}" aria-label="React">${mine ? RI(mine) : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor"/><circle cx="9" cy="10" r="1.3" fill="var(--panel,#fff)"/><circle cx="15" cy="10" r="1.3" fill="var(--panel,#fff)"/><path d="M8 14a4.5 4.5 0 008 0" stroke="var(--panel,#fff)" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>'}</button>
         <button class="x ${d.done ? "on" : ""}" data-act="fr" data-fr="done" data-id="${t.id}" aria-label="Mark done" style="margin-left:0">${CHECK_SVG}</button><button class="x" data-act="fr" data-fr="closeTask" aria-label="Close" style="margin-left:0">×</button></div>
       <textarea class="edTitle" data-fb="title" rows="1" aria-label="Title">${esc(d.title)}</textarea>
@@ -3552,7 +3568,10 @@ const Friends = (() => {
     if (k === "accept"){ await sb().from("friendships").update({status: "accepted"}).match(pair(a.dataset.u)); await load(); return openSettings(); }
     if (k === "unfriend"){ await sb().from("friendships").delete().match(pair(a.dataset.u)); await load(); return openSettings(); }
     if (k === "pick"){ boardId = id; notesOpen = false; tasks = notes = reacts = members = []; draw(); return loadBoard(); }
-    if (k === "new"){ const name = prompt("Name this board (e.g. MEJO 101, Gatlinburg Trip)"); if (!name || !name.trim()) return;
+    if (k === "new"){ $("#confirmSheet").classList.remove("small");
+      $("#confirmSheet").innerHTML = `<h2>New board</h2><p>Plan something with friends, like a class, a trip or a project.</p><form class="frForm" data-form="newBoard" style="margin-top:14px"><input id="fbNewName" placeholder="e.g. MEJO 101, Gatlinburg Trip" maxlength="40" autocomplete="off"></form><div class="edFoot"><button class="btn" data-act="confirmNo">Cancel</button><button class="btn primary" data-act="fr" data-fr="newGo">Create</button></div>`;
+      askFn = null; $("#confirm").hidden = false; setTimeout(() => $("#fbNewName").focus(), 40); return; }
+    if (k === "newGo"){ const name = ($("#fbNewName") || {}).value || ""; if (!name.trim()) return $("#fbNewName").focus(); $("#confirm").hidden = true;
       const {data: b, error} = await sb().from("fboards").insert({name: name.trim().slice(0, 40)}).select().single(); if (error) return toast("Couldn't make the board.");
       await sb().from("fboard_members").insert({board_id: b.id, user_id: me}); boardId = b.id; await load(); await loadBoard(); return addPeople(); }
     if (k === "rename"){ const b = boards.find(x => x.id === boardId), name = prompt("Rename board", b.name); if (!name || !name.trim()) return; await sb().from("fboards").update({name: name.trim().slice(0, 40)}).eq("id", boardId); return load(); }
@@ -3616,6 +3635,7 @@ const Friends = (() => {
   document.addEventListener("submit", async e => {
     const f = e.target.closest && e.target.closest(".frForm"); if (!f) return; e.preventDefault();
     if (f.dataset.form === "name") return setName($("#frName").value);
+    if (f.dataset.form === "newBoard") return act({dataset: {fr: "newGo"}});
     if (f.dataset.form === "add") return addFriend($("#frAdd").value);
     if (f.dataset.form === "note"){ const i = $("#fbNoteIn"), v = i.value.trim(); if (!v) return; i.value = "";
       stickEnd = true; const {error} = await sb().from("fnotes").insert({board_id: boardId, text: v.slice(0, 500)}); stickEnd = true; if (error) toast("Couldn't send the note."); else loadBoard(); }
