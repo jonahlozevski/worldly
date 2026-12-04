@@ -149,10 +149,11 @@ async function suggestRepeats(user: string, tz: string, prefs: any) {
 (oil change, dentist checkup, haircut, replacing a filter, renewing a license, a yearly bill). One-off things (returning a
 package, replying to an email, buying a gift, a project) are no. Items:
 ${unknown.map((t: any) => `${t.id}: ${t.title}`).join("\n")}
-Reply with JSON only: {"<id>": {"n": <number>, "unit": "day|week|month|year"} or null, ...} using the usual interval.`);
+Also pick the category that fits best: home, car, family, money, shopping, package, message, computer, gaming, gym, project, art (or "" if none fits).
+Reply with JSON only: {"<id>": {"n": <number>, "unit": "day|week|month|year", "cat": "<category>"} or null, ...} using the usual interval.`);
     for (const t of unknown) {
       const v = got && !Array.isArray(got) ? got[t.id] : undefined;
-      recurs[t.id] = v && ["day", "week", "month", "year"].includes(v.unit) && +v.n >= 1 && +v.n <= 400 ? {n: Math.round(+v.n), unit: v.unit} : 0;
+      recurs[t.id] = v && ["day", "week", "month", "year"].includes(v.unit) && +v.n >= 1 && +v.n <= 400 ? {n: Math.round(+v.n), unit: v.unit, cat: CAT_NAMES[v.cat] ? v.cat : ""} : 0;
     }
     const keep = Object.fromEntries(Object.entries(recurs).slice(-500));
     await db.from("profiles").upsert({user_id: user, data: {...profile, recurs: keep}});
@@ -164,7 +165,7 @@ Reply with JSON only: {"<id>": {"n": <number>, "unit": "day|week|month|year"} or
     if (mode === "due" && (minusDays(due, leadDays(rp)) > today || due < minusDays(today, 30))) continue; // not yet, or long gone
     // a fixed id: one suggestion per finished task, and a dismissed one stays dismissed
     await db.from("inbox").upsert({user_id: user, id: `repeat-${t.id}`, kind: "repeat", status: "new",
-      data: {taskId: t.id, title: t.title, workspace: t.workspace, color: t.color, n: rp.n, unit: rp.unit, last, due, mode}}, {onConflict: "user_id,id", ignoreDuplicates: true});
+      data: {taskId: t.id, title: t.title, workspace: t.workspace, color: t.color, cat: t.cat || rp.cat || "", n: rp.n, unit: rp.unit, last, due, mode}}, {onConflict: "user_id,id", ignoreDuplicates: true});
   }
 }
 
@@ -337,7 +338,7 @@ Deno.serve(async (req) => {
       if (kind === "repeat") { // a sample recurring-task suggestion in the Inbox, plus its push
         const last = new Date(Date.now() - 180 * 864e5).toISOString().slice(0, 10), due = new Date().toISOString().slice(0, 10);
         await db.from("inbox").insert({user_id: user, id: `repeat-test-${Date.now()}`, kind: "repeat", status: "new",
-          data: {taskId: "", title: "Oil change", workspace: "home", color: "yellow", n: 6, unit: "month", last, due, mode: "due"}});
+          data: {taskId: "", title: "Oil change", workspace: "home", color: "yellow", cat: "car", n: 6, unit: "month", last, due, mode: "due"}});
         await sendTo(subs, {title: "Worldly", body: "You have a new recurring task suggestion.", url: "./?inbox=1", tag: "repeat-suggest"});
       }
       return json({sent: subs.length - lastErrors.length, errors: lastErrors});
