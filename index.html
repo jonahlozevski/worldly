@@ -842,7 +842,9 @@ body.modalOpen{overflow:hidden}
 .frUp{background:var(--soft)!important}.frUp svg{width:16px;height:16px;stroke:var(--ink2);stroke-width:2.4;fill:none;stroke-linecap:round;margin:auto}
 .frPresets button{aspect-ratio:1;border-radius:50%;padding:0;display:grid}.frPresets button .fbAv{width:100%;height:100%;font-size:21px}
 .frPresets button.on{box-shadow:0 0 0 2.5px var(--ink)}
-@media (max-width:640px){ .frPresets{grid-template-columns:repeat(5,44px)} .frMe{align-items:flex-start} }
+/* phones: same layout as desktop (big picture left, 5 x 2 choices right), everything a little smaller to fit */
+@media (max-width:760px){ .frMe{gap:14px;align-items:center} .frBig>.fbAv{width:76px;height:76px;font-size:32px}
+  .frPresets{flex:1;min-width:0;max-width:252px;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px} .frPresets button .fbAv{font-size:17px} .frUp svg{width:16px;height:16px} }
 .frRow .fbAv{width:44px;height:44px;font-size:19px}.frRow{gap:12px}.frUp svg{width:20px;height:20px}
 .fbAv>svg{width:100%;height:100%;display:block;border-radius:50%}.fbAv img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}.frForm input{flex:1;min-width:0;border:0;outline:0;background:var(--soft);border-radius:11px;padding:10px 12px;font:inherit;font-size:15px}
 .fbNotes .frForm input{background:var(--panel)}
