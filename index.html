@@ -809,10 +809,12 @@ body.modalOpen{overflow:hidden}
 #friendsSheet .frForm + .notifMsg{margin-top:10px!important}
 .frPending{background:var(--soft);border-radius:999px;padding:4px 10px}.frMe>.fbAv{width:64px;height:64px;font-size:26px}
 .frMeBtns{display:flex;gap:8px;flex-wrap:wrap}
-.frPresets{display:grid;grid-template-columns:repeat(8,30px);gap:6px}
-.frPresets button{aspect-ratio:1;border-radius:50%;padding:0;display:grid}.frPresets button .fbAv{width:100%;height:100%;font-size:15px}
+.frPresets{display:grid;grid-template-columns:repeat(9,32px);gap:7px}
+.frBig{position:relative;flex:0 0 auto}.frRm{position:absolute;top:-2px;right:-2px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--onInk);font-size:15px;line-height:1;display:grid;place-items:center;box-shadow:0 0 0 2px var(--panel,#fff)}
+.frUp{background:var(--soft)!important}.frUp svg{width:16px;height:16px;stroke:var(--ink2);stroke-width:2.4;fill:none;stroke-linecap:round;margin:auto}
+.frPresets button{aspect-ratio:1;border-radius:50%;padding:0;display:grid}.frPresets button .fbAv{width:100%;height:100%;font-size:16px}
 .frPresets button.on{box-shadow:0 0 0 2.5px var(--ink)}
-@media (max-width:560px){ .frPresets{grid-template-columns:repeat(4,30px)} }
+@media (max-width:560px){ .frPresets{grid-template-columns:repeat(5,32px)} }
 .fbAv img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}.frForm input{flex:1;min-width:0;border:0;outline:0;background:var(--soft);border-radius:11px;padding:10px 12px;font:inherit;font-size:15px}
 .fbNotes .frForm input{background:var(--panel)}
 .frRow{display:flex;align-items:center;gap:10px;padding:8px 0}.frRow .frName{font-size:15px;font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3248,7 +3250,7 @@ const Friends = (() => {
     const d = {from, title: t.title, notes: t.notes, subtasks: t.subtasks.map(s => s.text).slice(0, 30), color: t.color, cat: t.cat, due: t.due === "asap" ? "" : t.due};
     const {error} = await sb().from("task_shares").insert({id, data: d}); if (error) return toast("Couldn't create a link. Try again.");
     const url = location.origin + location.pathname + "?task=" + id, text = `${from} sent you a task on Worldly: “${t.title}”`;
-    if (navigator.share){ try { await navigator.share({text, url}); return; } catch (e){ if (e && e.name === "AbortError") return; } }
+    if (navigator.share){ try { await navigator.share({text: text + "\n" + url}); return; } catch (e){ if (e && e.name === "AbortError") return; } }
     navigator.clipboard.writeText(text + "\n" + url).then(() => toast("Link copied. Paste it into a message."), () => toast("Couldn't copy the link"));
   }
 
@@ -3272,8 +3274,8 @@ const Friends = (() => {
       head = backHead("frBack", T[sec], "frClose");
       body = {
         profile: `<div class="setGroup" style="border-top:0;padding-top:0"><p>Friends see your picture and username.</p>
-          <div class="frMe">${avatar(me)}<div class="frMeSide"><div class="frMeBtns"><button class="btn" data-act="fr" data-fr="photo">Upload photo</button>${myAv ? `<button class="wkDismiss" data-act="fr" data-fr="avatar" data-v="">Remove</button>` : ""}</div>
-          <div class="frPresets">${PRESETS.map((p, i) => `<button class="${myAv === "p:" + i ? "on" : ""}" data-act="fr" data-fr="avatar" data-v="p:${i}" aria-label="Avatar ${i + 1}"><span class="fbAv" style="background:${p[1]}">${p[0]}</span></button>`).join("")}</div></div></div>
+          <div class="frMe"><div class="frBig">${avatar(me)}${myAv ? `<button class="frRm" data-act="fr" data-fr="avatar" data-v="" aria-label="Remove picture">×</button>` : ""}</div>
+          <div class="frPresets"><button class="frUp" data-act="fr" data-fr="photo" aria-label="Upload photo" title="Upload photo"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>${PRESETS.map((p, i) => `<button class="${myAv === "p:" + i ? "on" : ""}" data-act="fr" data-fr="avatar" data-v="p:${i}" aria-label="Avatar ${i + 1}"><span class="fbAv" style="background:${p[1]}">${p[0]}</span></button>`).join("")}</div></div>
           <h3 style="margin-top:22px">Username</h3><p>How friends find you. Letters, numbers, dots and underscores.</p>
           <form class="frForm" data-form="name"><input id="frName" value="${esc(myName)}" placeholder="pick a username" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary" type="submit">${myName ? "Save" : "Set"}</button></form>${note}</div>`,
         add: `<div class="setGroup" style="border-top:0;padding-top:0"><p>Send a request by username.</p>
@@ -3310,8 +3312,8 @@ const Friends = (() => {
   }
   async function invite(){
     const t = token(); const {error} = await sb().from("friend_invites").insert({token: t}); if (error) return toast("Couldn't make a link. Try again.");
-    const url = location.origin + location.pathname + "?friend=" + t, text = `${myLabel()} invited you to be friends on Worldly`;
-    if (navigator.share){ try { await navigator.share({text, url}); return; } catch (e){ if (e && e.name === "AbortError") return; } }
+    const url = location.origin + location.pathname + "?friend=" + t, text = "Add me as a friend on Worldly!";
+    if (navigator.share){ try { await navigator.share({text: text + "\n" + url}); return; } catch (e){ if (e && e.name === "AbortError") return; } }
     navigator.clipboard.writeText(text + "\n" + url).then(() => toast("Invite link copied"), () => toast("Couldn't copy the link"));
   }
   const pair = u => ({a: me < u ? me : u, b: me < u ? u : me});
