@@ -1556,7 +1556,7 @@ function card(t){
           ${planTag(t)}
           ${t.repeat ? `<span class="rptTag" title="${esc(rptText(t.repeat))}">${RPT_SVG}</span>` : ""}
           <span class="spacer"></span>
-          ${isDone ? `<button class="archiveBtn icon" data-act="archive" title="Move to archive" aria-label="Move to archive"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="2.5" y="3.5" width="19" height="5" rx="1.3"/><path d="M4 10h16v9a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 19zm5.5 3a1 1 0 000 2h5a1 1 0 000-2z" fill-rule="evenodd"/></svg></button>` : ""}
+          ${isDone ? `<button class="archiveBtn icon" data-act="archive" title="Move to archive" aria-label="Move to archive"><svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M2.5 6A2 2 0 014.5 4h4.6l2 2.2h8.4a2 2 0 012 2V18a2 2 0 01-2 2h-15a2 2 0 01-2-2zM11 8.2h2v1.6h-2zm1 1.6h2v1.6h-2zm-1 1.6h2V13h-2zm1 1.6h2v1.6h-2zm-1.2 1.6h2.4v2.6h-2.4z"/></svg></button>` : ""}
           <button class="check" data-act="done" title="${isDone ? "Mark not done" : "Mark done"}" aria-label="${isDone ? "Mark not done" : "Mark done"}">${CHECK_SVG}</button>
         </div>
         <h3 class="title">${esc(t.title)}</h3>
