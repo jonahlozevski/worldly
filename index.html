@@ -744,6 +744,16 @@ body.modalOpen{overflow:hidden}
 .wkBusy{font-size:14px;color:var(--muted);animation:pulse 1.4s infinite}
 .wkErr{color:var(--late);font-size:13px;margin:10px 0 0}
 @media (max-width:760px){ .wkGrid{display:none} .wkDays{display:flex} }
+.invPreview{margin-top:18px;padding:16px 18px 18px;border-radius:16px;background:var(--soft)}
+.invHead{display:flex;align-items:center;gap:10px;min-width:0}.invName{font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.invMembers{display:flex;flex:0 0 auto}.invMembers .fbAv{width:24px;height:24px;margin-left:-6px;box-shadow:0 0 0 2px var(--soft);overflow:hidden}.invMembers .fbAv:first-child{margin-left:0}.invMembers .fbAv svg,.invMembers .fbAv img{width:100%;height:100%;border-radius:50%}
+.invMembers .fbAv.more{background:var(--soft2);color:var(--ink2);font-size:10px}
+.invCount{margin-left:auto;flex:0 0 auto;font-size:12px;font-weight:600;color:var(--muted)}
+.invNotes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.invNote{height:74px;border-radius:12px;padding:10px 11px;font-size:13px;font-weight:600;line-height:1.25;box-shadow:0 4px 12px rgba(0,0,0,.06);transform:rotate(var(--r,0deg));overflow:hidden}
+.invNote span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.invNote.c-red{background:var(--red)}.invNote.c-yellow{background:var(--yellow)}.invNote.c-green{background:var(--green)}.invNote.c-blue{background:var(--blue)}
+.invMore{margin:12px 0 0;font-size:12.5px;font-weight:600;color:var(--muted)}
 .rptPreview{display:flex;align-items:center;gap:22px;margin-top:20px;padding:22px 24px 34px;justify-content:center;flex-wrap:wrap}
 .rptNote{position:relative;width:210px;height:150px;border-radius:16px;padding:16px 16px;box-shadow:0 8px 24px rgba(0,0,0,.08);transform:rotate(-1.5deg)}
 .rptNote.c-red{background:var(--red)}.rptNote.c-yellow{background:var(--yellow)}.rptNote.c-green{background:var(--green)}.rptNote.c-blue{background:var(--blue)}
@@ -2606,7 +2616,7 @@ const Inbox = (() => {
     if (!Sync.signedIn()) { items = []; return dot(); }
     const {data: rows} = await Sync.client().from("inbox").select("id,kind,status,data,updated_at").eq("status", "new").order("created_at", {ascending: false}).limit(10);
     // a schedule for a week that's already over isn't useful any more
-    items = (rows || []).filter(r => { if (r.kind === "repeat" || r.kind === "shared") return true; const ds = r.data.dates || []; return ds[ds.length - 1] >= todayIso(); });
+    items = (rows || []).filter(r => { if (r.kind === "repeat" || r.kind === "shared" || r.kind === "boardinvite") return true; const ds = r.data.dates || []; return ds[ds.length - 1] >= todayIso(); });
     dot(); if (!$("#inbox").hidden) render();
   }
   function dot(){ const b = $(".inboxDot"); b.hidden = !items.length; b.textContent = items.length > 9 ? "9+" : items.length; }
@@ -2668,6 +2678,7 @@ const Inbox = (() => {
   // buttons live in the panel's footer so they never scroll away
   function weekFoot(it){
     if (it.kind === "shared") return `<footer class="wkActs" data-id="${esc(it.id)}"><button class="btn primary" data-act="wkAccept">✓ Save to my board</button><span class="spacer"></span><button class="wkDismiss" data-act="wkDismiss">Dismiss</button></footer>`;
+    if (it.kind === "boardinvite") return `<footer class="wkActs" data-id="${esc(it.id)}"><button class="btn primary" data-act="wkAccept">✓ Join board</button><span class="spacer"></span><button class="wkDismiss" data-act="wkDismiss">Decline</button></footer>`;
     if (it.kind === "repeat") return `<footer class="wkActs" data-id="${esc(it.id)}"><button class="btn primary" data-act="wkAccept">✓ Accept</button><span class="spacer"></span><button class="wkDismiss" data-act="wkDismiss">Dismiss</button></footer>`;
     const d = it.data, anyTasks = d.dates.some((_, i) => dayList(d, i).length);
     return `<footer class="wkActs" data-id="${esc(it.id)}">${busy ? '<span class="wkBusy">Updating your week…</span>' : `
@@ -2701,7 +2712,20 @@ const Inbox = (() => {
         <h3 class="title">${esc(d.title || "Untitled")}</h3>${subs.length ? `<ul class="subs">${subs.map(x => `<li><button class="subCheck" tabindex="-1"></button><span>${esc(x)}</span></li>`).join("")}</ul>` : ""}
         ${CATS[d.cat] ? `<span class="rptClip"><span class="catMark" aria-hidden="true">${catSvg(d.cat)}</span></span>` : ""}</div></div></article>`;
   }
+  // a friend asked you to join their board: a small picture of it (members + a few of its notes)
+  function inviteCard(it){
+    const d = it.data, ms = d.members || [], more = (d.memberCount || ms.length) - ms.length, ts = d.tasks || [];
+    const people = (d.memberCount || ms.length) === 1 ? "Just them so far" : `${d.memberCount || ms.length} people`;
+    return `<article class="wk mailCard" data-id="${esc(it.id)}">
+      <header class="wkHead"><div><h3>Board invite</h3><div class="wkMeta"><span>From ${esc(d.from || "a friend")}</span></div></div><span class="srcTag mine">From a Friend</span></header>
+      <p class="wkNote"><b>${esc(d.from || "A friend")}</b> invited you to join <b>${esc(d.board || "their board")}</b>. Everyone on it can add and check off tasks.</p>
+      <div class="invPreview"><div class="invHead"><b class="invName">${esc(d.board || "Board")}</b>
+          <span class="invMembers">${ms.map(m => Friends.face(m.id, m.av, m.name)).join("")}${more > 0 ? `<span class="fbAv more">+${more}</span>` : ""}</span><span class="invCount">${people}</span></div>
+        ${ts.length ? `<div class="invNotes">${ts.map((t, i) => `<div class="invNote c-${COLORS.includes(t.color) ? t.color : "green"}" style="--r:${[-2, 1.5, -1][i]}deg"><span>${esc(t.title || "Untitled")}</span></div>`).join("")}</div>
+          ${d.taskCount > ts.length ? `<p class="invMore">+ ${d.taskCount - ts.length} more task${d.taskCount - ts.length > 1 ? "s" : ""}</p>` : ""}` : `<p class="invMore">No tasks yet</p>`}</div></article>`;
+  }
   function weekCard(it){
+    if (it.kind === "boardinvite") return inviteCard(it);
     if (it.kind === "repeat") return repeatCard(it);
     if (it.kind === "shared") return sharedCard(it);
     const d = it.data, dates = d.dates || [];
@@ -2786,6 +2810,10 @@ const Inbox = (() => {
   function accept(id){
     const it = cur(id); if (!it) return;
     if (it.kind === "repeat") return acceptRepeat(it);
+    if (it.kind === "boardinvite"){
+      items = items.filter(x => x.id !== it.id); pos = 0; dot(); if (!items.length) close(); else render();
+      return Friends.answer(it.data.boardId, true);
+    }
     if (it.kind === "shared"){
       const d = it.data, ws = isAll() ? (shownBoards()[0] || "home") : cur();
       change(`Saved to ${data.settings.names[ws]}`, () => data.tasks.push(normTask({title: d.title, notes: d.notes || "", color: d.color, cat: d.cat, due: d.due || "",
@@ -2816,6 +2844,7 @@ const Inbox = (() => {
     act(name, a){
       const holder = a.closest && (a.closest(".wk") || a.closest(".wkActs")), id = holder && holder.dataset.id;
       if (name === "wkAccept") accept(id);
+      if (name === "wkDismiss" && cur(id) && cur(id).kind === "boardinvite"){ const it = cur(id); flip(1, () => { items = items.filter(x => x.id !== id); dot(); }); return Friends.answer(it.data.boardId, false); }
       if (name === "wkDismiss"){ const it = cur(id); setStatus(id, "dismissed");
         toast(it && it.kind === "shared" ? "Shared task dismissed" : it && it.kind === "repeat" ? "Suggestion dismissed" : "Schedule dismissed", async () => { await inboxDb().update({status: "new"}).eq("id", id); if (it){ items.splice(pos, 0, it); dot(); } open(); }); }
       if (name === "wkRefine"){
@@ -3261,7 +3290,7 @@ const REACT_SVG = {
 const RI = e => REACT_SVG[e] ? `<svg class="rIcon" viewBox="0 0 28 28" aria-label="${e}">${REACT_SVG[e]}</svg>` : e;
 const Friends = (() => {
   let me = null, myName = "", names = {}, friends = [], requests = [], boards = [], loaded = false;
-  let boardId = null, tasks = [], notes = [], reacts = [], members = [], notesOpen = false, chan = null, reloadT = null, openTask = null, msg = "";
+  let boardId = null, tasks = [], notes = [], reacts = [], members = [], invited = [], notesOpen = false, chan = null, reloadT = null, openTask = null, msg = "";
   const sb = () => Sync.client();
   const nameOf = u => u === me ? "You" : names[u] || "Someone";
   const initial = u => (u === me ? (myName || "Y") : names[u] || "?").slice(0, 1).toUpperCase();
@@ -3397,7 +3426,7 @@ const Friends = (() => {
     if (chan) return;
     const again = () => { clearTimeout(reloadT); reloadT = setTimeout(async () => { await load(); if (boardId) await loadBoard(); }, 250); };
     chan = sb().channel("friends-" + me);
-    ["friendships", "fboards", "fboard_members", "ftasks", "fnotes", "freactions"].forEach(t => chan.on("postgres_changes", {event: "*", schema: "public", table: t}, again));
+    ["friendships", "fboards", "fboard_members", "fboard_invites", "ftasks", "fnotes", "freactions"].forEach(t => chan.on("postgres_changes", {event: "*", schema: "public", table: t}, again));
     chan.subscribe();
   }
   // a link someone sent (task or invite) opened before signing in: finish it now
@@ -3531,12 +3560,13 @@ const Friends = (() => {
   const has = () => loaded && (friends.length > 0 || boards.length > 0);
   async function loadBoard(){
     if (!boardId) return;
-    const [t, n, r, m] = await Promise.all([
+    const [t, n, r, m, i] = await Promise.all([
       sb().from("ftasks").select("*").eq("board_id", boardId).order("created_at"),
       sb().from("fnotes").select("*").eq("board_id", boardId).order("created_at"),
       sb().from("freactions").select("*").eq("board_id", boardId),
-      sb().from("fboard_members").select("*").eq("board_id", boardId)]);
-    tasks = t.data || []; notes = n.data || []; reacts = r.data || []; members = (m.data || []).map(x => x.user_id);
+      sb().from("fboard_members").select("*").eq("board_id", boardId),
+      sb().from("fboard_invites").select("user_id").eq("board_id", boardId)]);
+    tasks = t.data || []; notes = n.data || []; reacts = r.data || []; members = (m.data || []).map(x => x.user_id); invited = (i.data || []).map(x => x.user_id).filter(u => !members.includes(u));
     await loadNames([...members, ...tasks.map(x => x.created_by), ...tasks.map(x => x.updated_by), ...notes.map(x => x.user_id)]);
     if (data.settings.view === "friends") draw();
     if (openTask && !$("#fbModal").hidden){ const t2 = tasks.find(x => x.id === openTask); t2 ? drawTask(t2) : closeTask(); }
@@ -3649,19 +3679,19 @@ const Friends = (() => {
   function membersSheet(){
     const b = boards.find(x => x.id === boardId); if (!b) return;
     const addable = friends.filter(u => !members.includes(u));
-    ask2(`${esc(b.name)}`, `<p class="fbMemHint">Add people with the + next to the board name.</p><div class="frList">${members.map(u => `<div class="frRow">${avatar(u)}<span class="frName">${esc(nameOf(u))}</span><span class="spacer"></span>${u === me ? `<button class="btn danger" data-act="fr" data-fr="leave">Leave</button>` : `<button class="btn" data-act="fr" data-fr="kick" data-u="${u}">Remove</button>`}</div>`).join("")}</div>
+    ask2(`${esc(b.name)}`, `<p class="fbMemHint">Add people with the + next to the board name.</p><div class="frList">${members.map(u => `<div class="frRow">${avatar(u)}<span class="frName">${esc(nameOf(u))}</span><span class="spacer"></span>${u === me ? `<button class="btn danger" data-act="fr" data-fr="leave">Leave</button>` : `<button class="btn" data-act="fr" data-fr="kick" data-u="${u}">Remove</button>`}</div>`).join("")}${invited.map(u => `<div class="frRow">${avatar(u)}<span class="frName">${esc(nameOf(u))}</span><span class="spacer"></span><span class="frPending">Invited</span></div>`).join("")}</div>
       <div class="fbMemRule"></div>`);
   }
   function addPeople(){
     const b = boards.find(x => x.id === boardId); if (!b) return;
     if (!friends.length) return ask2("Add friends", `<p class="frSub" style="border:0;padding:0">Add friends first: Friends at the bottom of the screen.</p>`);
-    ask2(`Add to ${esc(b.name)}`, `<input id="fbFind" class="fbFind" placeholder="Search friends" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="frList" id="fbFindList">${addList("")}</div>`);
+    ask2(`Invite to ${esc(b.name)}`, `<input id="fbFind" class="fbFind" placeholder="Search friends" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="frList" id="fbFindList">${addList("")}</div>`);
     setTimeout(() => { const i = $("#fbFind"); if (i && !isPhone()) i.focus(); }, 30);
   }
   function addList(q){
     q = q.trim().toLowerCase().replace(/^@/, "");
-    const rows = friends.filter(u => nameOf(u).toLowerCase().includes(q)).sort((x, y) => members.includes(x) - members.includes(y) || nameOf(x).localeCompare(nameOf(y)));
-    return rows.map(u => `<div class="frRow">${avatar(u)}<span class="frName">${esc(nameOf(u))}</span><span class="spacer"></span>${members.includes(u) ? '<span class="frPending">On board</span>' : `<button class="btn" data-act="fr" data-fr="addMember" data-u="${u}">Add</button>`}</div>`).join("") || '<p class="memNone">No friends match.</p>';
+    const rows = friends.filter(u => nameOf(u).toLowerCase().includes(q)).sort((x, y) => members.includes(x) - members.includes(y) || invited.includes(x) - invited.includes(y) || nameOf(x).localeCompare(nameOf(y)));
+    return rows.map(u => `<div class="frRow">${avatar(u)}<span class="frName">${esc(nameOf(u))}</span><span class="spacer"></span>${members.includes(u) ? '<span class="frPending">On board</span>' : invited.includes(u) ? `<span class="frPending">Invited</span><button class="wkDismiss" data-act="fr" data-fr="uninvite" data-u="${u}">Cancel</button>` : `<button class="btn" data-act="fr" data-fr="addMember" data-u="${u}">Invite</button>`}</div>`).join("") || '<p class="memNone">No friends match.</p>';
   }
   function ask2(title, html, small){ $("#confirmSheet").classList.toggle("small", !!small); $("#confirmSheet").innerHTML = `<h2>${title}</h2>${html}<div class="edFoot"><button class="btn" data-act="confirmNo">Done</button></div>`; askFn = null; $("#confirm").hidden = false; }
 
@@ -3684,7 +3714,9 @@ const Friends = (() => {
     if (k === "rename"){ const b = boards.find(x => x.id === boardId), name = prompt("Rename board", b.name); if (!name || !name.trim()) return; await sb().from("fboards").update({name: name.trim().slice(0, 40)}).eq("id", boardId); return load(); }
     if (k === "members") return membersSheet();
     if (k === "addPeople") return addPeople();
-    if (k === "addMember"){ a.disabled = true; await sb().from("fboard_members").insert({board_id: boardId, user_id: a.dataset.u}); await loadBoard(); const l = $("#fbFindList"); if (l) l.innerHTML = addList($("#fbFind").value); return; }
+    if (k === "addMember" || k === "uninvite"){ a.disabled = true;
+      const {error} = k === "addMember" ? await sb().rpc("invite_to_board", {bid: boardId, u: a.dataset.u}) : await sb().rpc("cancel_board_invite", {bid: boardId, u: a.dataset.u});
+      if (error) toast("Couldn't send the invite. Try again."); await loadBoard(); const l = $("#fbFindList"); if (l) l.innerHTML = addList($("#fbFind").value); return; }
     if (k === "kick"){ const u = a.dataset.u; $("#confirm").hidden = true; return ask(`Remove ${nameOf(u)}?`, `They'll lose access to this board. Their tasks stay, and anyone can delete them.`, "Remove", async () => { await sb().from("fboard_members").delete().match({board_id: boardId, user_id: u}); loadBoard(); }); }
     if (k === "leave"){ $("#confirm").hidden = true; return ask("Leave this board?", "Your tasks stay on it, and anyone left can delete them.", "Leave", async () => { await sb().from("fboard_members").delete().match({board_id: boardId, user_id: me}); boardId = null; await load(); render(); }); }
     if (k === "chatAttach") return pickFiles("image/*", async files => { fbBusy++; draw(); const bid = boardId;
@@ -3760,7 +3792,17 @@ const Friends = (() => {
     b.name = v; await sb().from("fnotes").insert({board_id: b.id, text: "[rename] " + v}); await load(); loadBoard();
   });
   $("#fbModal").addEventListener("pointerdown", e => { if (e.target.id === "fbModal"){ swallowUntil = Date.now() + 500; closeTask(); } });
-  return {load, has, render: () => render(), addTask, share, openSettings, closeSettings, act};
+  // join or decline a board invite from the Inbox; joining opens the board
+  async function answer(bid, yes){
+    const {data: ok, error} = await sb().rpc("answer_board_invite", {bid, yes});
+    if (!yes) return toast("Invite declined");
+    if (error || !ok) return toast("That invite isn't valid any more");
+    await load(); boardId = bid; notesOpen = false; tasks = notes = reacts = members = invited = [];
+    data.settings.view = "friends"; save(); window.render(); await loadBoard();
+    const b = boards.find(x => x.id === bid); toast(`You joined ${b ? b.name : "the board"}`);
+  }
+  const faceOf = (u, av, name) => { if (name && !(u in names)) names[u] = name; return `<span class="fbAv" style="${avBg(av, u)}" title="${esc(name || nameOf(u))}">${face(av, u)}</span>`; };
+  return {load, has, render: () => render(), addTask, share, openSettings, closeSettings, act, answer, face: faceOf};
 })();
 
 /* ============ demo ============

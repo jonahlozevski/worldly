@@ -118,4 +118,7 @@ overall, 60 days quiet after "Not now" (profiles.data.help["board:<key>"]). Test
   (members edit any task; delete only your own, or ones whose creator left), `fnotes` (light notes strip),
   `freactions` (👍 ❤️ ❓ 😂, one per person per task/note). Online only (no offline copy), live via realtime.
   The 4th view in the board/list/calendar cycle once you have a friend or a board. AI and schedules don't touch them.
-- Not built yet: push notifications for friend activity; "pin a friend task to my board".
+- Board invites (migration 20261204180000_board_invites.sql): members can't add people directly any more. "Invite" calls
+  `invite_to_board` → row in `fboard_invites` + Inbox item kind "boardinvite" (id `fbinv-<board id>`, snapshot of name,
+  members, 3 tasks). Join/Decline call `answer_board_invite`; inviter can `cancel_board_invite`. Invited people show as "Invited".
+- Not built yet: push notifications for friend activity (incl. board invites); "pin a friend task to my board".
