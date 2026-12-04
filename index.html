@@ -731,8 +731,12 @@ body.modalOpen{overflow:hidden}
 .pop .rptCustom button{width:auto;padding:6px 9px;background:var(--soft)}
 .confirmSheet{width:min(420px,100%)}.confirmSheet h2{margin:0 0 8px;font-size:21px}.confirmSheet p{margin:0;color:var(--ink2);line-height:1.45}
 .confirmSheet .edFoot{margin-top:20px;flex-direction:row-reverse;justify-content:flex-start}
-.card.ghost{background:transparent!important;box-shadow:none;border:2px dashed rgba(var(--inkRGB),.22);color:rgba(var(--inkRGB),.55)}
+/* ghost (upcoming repeat): big round beads in a faint assistant purple, no shadow */
+.card.ghost{background:rgba(155,140,240,.06)!important;box-shadow:none!important;border:5px dotted rgba(155,140,240,.55);color:rgba(var(--inkRGB),.55)}
+.card.ghost .face{box-shadow:none!important;background:transparent!important;padding:17px 17px 15px}
+.card.ghost:hover{transform:none;box-shadow:none}
 .card.ghost .title{color:rgba(var(--inkRGB),.5)}
+.card.ghost .ghostWhen{color:#7d6fd6}
 .ghostWhen{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;letter-spacing:.04em;color:rgba(var(--inkRGB),.45)}.ghostWhen svg{width:12px;height:12px}
 .planTag{margin-left:8px;padding:2px 7px;border-radius:6px;background:rgba(var(--hiRGB),.6);font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--ink2);white-space:nowrap}
 }
