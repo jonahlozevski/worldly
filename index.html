@@ -801,7 +801,7 @@ body.modalOpen{overflow:hidden}
   .fbHead{flex-wrap:wrap;row-gap:10px;margin-bottom:8px}
   .fbHead{flex-wrap:wrap;column-gap:8px}.fbHead .fbChatBtn{padding:9px 12px}
   .fbHead>.spacer{min-width:0}
-  #fbChat{box-shadow:0 0 0 100vh rgba(var(--inkRGB),.28)} /* keep the dim under the keyboard's toolbar too */
+  html.dimRoot{background:color-mix(in srgb, var(--bg) 72%, rgb(var(--inkRGB)))} /* what shows through the keyboard's toolbar: the same dim as the backdrop */
   .fbHead .fbName{flex:1 1 100%;max-width:100%;width:auto!important;text-overflow:ellipsis;font-size:24px}
 }
 .fbReacts{position:absolute;left:20px;bottom:14px;display:flex;gap:4px;z-index:2}
@@ -859,7 +859,7 @@ body.modalOpen{overflow:hidden}
 #fbChatSheet .frForm{flex:0 0 auto;padding-top:12px;border-top:1px solid var(--line);margin:0 -28px;padding:12px 28px 0}
 #fbChatSheet .frForm input{background:var(--soft)}
 .fbChatSub{margin:2px 0 0;font-size:13px;color:var(--muted)}
-@media (max-width:760px){ .fbGroupWord{display:none} .fbChatBtn{text-transform:capitalize} }
+
 @media (max-width:760px){ #fbChat{padding:12px;place-items:center;overscroll-behavior:contain;touch-action:none}
   #fbChatSheet{height:min(560px, 100%);max-height:100%;touch-action:auto} }.fbNoteBar .fbChatIcon svg{stroke:none}
 .fbAddMem{width:26px;height:26px;border-radius:50%;background:var(--soft);display:grid;place-items:center;margin-left:-4px}.fbAddMem svg{width:14px;height:14px;stroke:var(--ink2);stroke-width:2.4;fill:none;stroke-linecap:round}.fbAddMem:hover{background:var(--soft2)}
@@ -3466,7 +3466,7 @@ const Friends = (() => {
     const last = notes[notes.length - 1];
     v.innerHTML = chips + `
       <div class="fbHead"><input class="fbName" id="fbName" value="${esc(b.name)}" maxlength="40" aria-label="Board name" spellcheck="false" size="${Math.max(4, b.name.length)}">
-        <span class="fbMembers" data-act="fr" data-fr="members" title="Members">${(n => members.slice(0, n).map(avatar).join("") + (members.length > n ? `<span class="fbAv more">+${members.length - n}</span>` : ""))(7)}</span>
+        <span class="fbMembers" data-act="fr" data-fr="members" title="Members">${(n => members.slice(0, n).map(avatar).join("") + (members.length > n ? `<span class="fbAv more">+${members.length - n}</span>` : ""))(isPhone() ? 6 : 7)}</span>
         <button class="fbAddMem" data-act="fr" data-fr="addPeople" aria-label="Add friends to this board" title="Add friends"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
         <span class="spacer"></span><button class="btn fbChatBtn" data-act="fr" data-fr="notes"><span class="fbChatIcon">${CHAT_ICON}</span><span><span class="fbGroupWord">Group </span>chat</span>${notes.some(n => n.user_id !== me && new Date(n.created_at) > seenAt(b.id)) ? '<i class="fbDot" aria-label="New messages"></i>' : ""}</button></div>
       <div class="board ${boardMetrics().stack || isPhone() ? "stack" : "grid"} fbGrid">${sorted.map(t => { const d = t.data, subs = d.subtasks || [], c = COLORS.includes(d.color) ? d.color : "green";
@@ -3497,7 +3497,7 @@ const Friends = (() => {
     $("#fbNoteIn").value = typed;
     const l = $(".fbNoteList", sh), prev = old ? old.scrollTop : 0; stickEnd = false;
     if (atEnd){ const end = () => l.scrollTop = l.scrollHeight; end(); requestAnimationFrame(end); l.querySelectorAll("img").forEach(im => im.addEventListener("load", end, {once: true})); } else l.scrollTop = prev;
-    if (m.hidden !== false || !m.dataset.y){ m.dataset.y = String(scrollY); if (isPhone()) Object.assign(document.body.style, {position: "fixed", top: -scrollY + "px", left: "0", right: "0"}); }
+    if (m.hidden !== false || !m.dataset.y){ m.dataset.y = String(scrollY); if (isPhone()){ Object.assign(document.body.style, {position: "fixed", top: -scrollY + "px", left: "0", right: "0"}); document.documentElement.classList.add("dimRoot"); } }
     Pics.fill(sh); m.hidden = false; document.body.classList.add("modalOpen"); markSeen(); fitFbChat();
   }
   function fitFbChat(){ // phones: keep the window centered in the part of the screen above the keyboard; the dimmed backdrop still covers everything
@@ -3510,7 +3510,7 @@ const Friends = (() => {
   if (window.visualViewport){ visualViewport.addEventListener("resize", fitFbChat); visualViewport.addEventListener("scroll", fitFbChat); }
   document.addEventListener("focusin", e => { if (e.target.id === "fbNoteIn") setTimeout(fitFbChat, 50); });
   document.addEventListener("focusout", e => { if (e.target.id === "fbNoteIn") setTimeout(fitFbChat, 50); });
-  function closeChat(){ notesOpen = false; const m = $("#fbChat"); if (m){ m.hidden = true; const y = +m.dataset.y || 0; delete m.dataset.y; if (document.body.style.position === "fixed"){ Object.assign(document.body.style, {position: "", top: "", left: "", right: ""}); scrollTo(0, y); } } if (!editingId) document.body.classList.remove("modalOpen"); draw(); }
+  function closeChat(){ notesOpen = false; const m = $("#fbChat"); if (m){ m.hidden = true; const y = +m.dataset.y || 0; delete m.dataset.y; if (document.body.style.position === "fixed"){ Object.assign(document.body.style, {position: "", top: "", left: "", right: ""}); scrollTo(0, y); } document.documentElement.classList.remove("dimRoot"); } if (!editingId) document.body.classList.remove("modalOpen"); draw(); }
   async function addTask(title, openIt){
     title = title.trim(); if (!title || !boardId) return;
     const {data: row, error} = await sb().from("ftasks").insert({board_id: boardId, data: {title, color: "green", subtasks: [], notes: "", done: false}}).select().single();
