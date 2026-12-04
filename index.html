@@ -554,7 +554,7 @@ body.modalOpen{overflow:hidden}
 #notifSheet{display:flex;flex-direction:column;overflow:hidden;max-height:calc(100dvh - 40px)}
 #settingsSheet,#notifSheet{height:min(610px, calc(100dvh - 40px))} /* one size on every page */
 #settingsSheet .setGroup h3,#notifSheet .setLine h3{font-size:17px}
-#settingsSheet .setLine,#notifSheet .setLine{gap:32px} #settingsSheet .setLine>div:first-child,#notifSheet .setLine>div:first-child{max-width:520px} /* text wraps well before it reaches the buttons, on every screen */
+#settingsSheet .setLine,#notifSheet .setLine{gap:32px} #settingsSheet .setLine.stack,#notifSheet .setLine.stack{gap:8px} #settingsSheet .setLine>div:first-child,#notifSheet .setLine>div:first-child{max-width:520px} /* text wraps well before it reaches the buttons, on every screen */
 #settingsSheet .setGroup p,#notifSheet .setLine p{font-size:14.5px}
 
 #notifSheet>.edTop{flex:0 0 auto}
@@ -662,7 +662,7 @@ body.modalOpen{overflow:hidden}
 .srcTag.mine{background:var(--blue);color:#2a66b3}
 @media (max-width:760px){
   .inboxBody{margin:0 -18px;padding:0 18px 4px}
-  .sheet.inboxSheet{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  .sheet.inboxSheet{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding-bottom:20px} /* it floats above the home bar, so no extra room for it */
 }
 .wk{margin-top:6px}
 .wkHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
@@ -2777,7 +2777,11 @@ async function askAI(body){
 }
 const aiErrText = e => ({signin: "Sign in to use the assistant.", offline: "You're offline. Try again when you're connected.", busy: "The free AI limit is used up for now. Try again a bit later."})[e] || "Something went wrong reaching the AI. Try again in a moment.";
 function aiPending(){ const m = {id: uid(), role: "ai", text: "Thinking…", pending: true, at: Date.now()}; data.log.push(m); renderChat(); return m; }
-function aiResolve(m, patch){ Object.assign(m, patch, {pending: false}); save(); renderChat(); }
+function aiResolve(m, patch){
+  // the log may have been reloaded meanwhile (another tab, an undo): update the message that's there now, by id
+  let cur = data.log.find(x => x.id === m.id); if (!cur){ cur = m; data.log.push(m); }
+  Object.assign(cur, patch, {pending: false}); if (cur !== m) Object.assign(m, cur); save(); renderChat();
+}
 const taskInfo = t => ({id: t.id, title: t.title, cat: t.cat, board: data.settings.names[t.workspace], color: label(t.color), due: t.due, notes: t.notes, subtasks: t.subtasks.map(x => x.text)});
 // the task the conversation is about: the most recent Get Started within the last 20 messages
 function focusTask(){ const m = data.log.slice(-20).reverse().find(x => x.taskId && find(x.taskId)); return m ? find(m.taskId) : null; }
@@ -2863,10 +2867,11 @@ function applyActions(m){
 }
 async function buildSchedule(m, r){ // "plan my next 10 days" in chat
   aiResolve(m, {text: r.reply || "Putting your schedule together…", pending: true});
-  m.pending = true; renderChat();
-  const {data: d, error} = await Sync.client().functions.invoke("plan", {body: {mode: "span", days: r.schedule.days, start: r.schedule.start}});
+  const live = data.log.find(x => x.id === m.id); if (live) live.pending = true; m.pending = true; renderChat();
+  let d, error;
+  try { ({data: d, error} = await Sync.client().functions.invoke("plan", {body: {mode: "span", days: r.schedule.days, start: r.schedule.start}})); } catch (e) { error = e; }
   if (error || !d || !d.data) return aiResolve(m, {text: "I couldn't build that schedule just now. Try asking again in a moment."});
-  await Inbox.load();
+  try { await Inbox.load(); } catch {}
   const n = d.data.dates.length;
   aiResolve(m, {text: d.data.question ? `One quick question before I plan your ${n === 7 ? "week" : n + " days"}. It's waiting in your Inbox.` : `Your ${n === 7 ? "week" : n + "-day"} schedule is ready in your Inbox.`, inbox: d.id});
 }
