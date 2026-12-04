@@ -1195,6 +1195,7 @@ function normalizeData(x){
   if (BOARDS.every(b => out.settings.hidden[b])) out.settings.hidden = {};
   out.settings.theme = ["dark", "black"].includes(s.theme) ? s.theme : "light";
   out.settings.ghosts = s.ghosts !== false;
+  out.settings.moveDone = s.moveDone !== false;
   out.settings.hiddenColors = {}; COLORS.forEach(c => { if (s.hiddenColors && s.hiddenColors[c]) out.settings.hiddenColors[c] = true; });
   if (COLORS.every(c => out.settings.hiddenColors[c])) out.settings.hiddenColors = {};
   out.settings.colorMode = s.colorMode === "area" ? "area" : "priority";
@@ -1917,9 +1918,16 @@ function setColor(id, c){
 }
 function toggleSub(id, sid){
   const t = find(id), s = t && t.subtasks.find(x => x.id === sid); if (!s) return;
-  s.done = !s.done; save();
-  if (editingId) renderEditor();
-  render();
+  slideSubs(() => {
+    s.done = !s.done;
+    if (data.settings.moveDone !== false){ // like Apple Notes: checked steps sink below the open ones, unchecked ones rise back up
+      const list = t.subtasks.filter(x => x !== s), firstDone = list.findIndex(x => x.done);
+      list.splice(firstDone < 0 ? list.length : firstDone, 0, s); t.subtasks = list;
+    }
+    save();
+    if (editingId) renderEditor();
+    render();
+  });
   if (t.subtasks.length && t.subtasks.every(x => x.done) && t.status === "open")
     toast("All subtasks done! Mark the task done?", null), showDoneHint(id);
 }
@@ -2018,6 +2026,19 @@ function closeEditor(){
   render(); if (Inbox.isOpen()) Inbox.render();
 }
 function autosize(el){ if (!el) return; el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; }
+// animate steps gliding to their new spots after a redraw (measure before, measure after, slide the difference)
+function slideSubs(fn){
+  const key = li => { const b = li.querySelector("[data-sub]"); return b && (li.closest(".sheet") ? "s" : "c") + (li.closest("[data-id]")?.dataset.id || "") + b.dataset.sub; };
+  const rows = () => [...document.querySelectorAll("li")].filter(li => li.querySelector(":scope > [data-sub]"));
+  const before = new Map(rows().map(li => [key(li), li.getBoundingClientRect().top]));
+  fn();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  rows().forEach(li => {
+    const was = before.get(key(li)); if (was == null) return;
+    const dy = was - li.getBoundingClientRect().top;
+    if (Math.abs(dy) > 1) li.animate([{transform: `translateY(${dy}px)`}, {transform: "none"}], {duration: 380, easing: "cubic-bezier(.2,.8,.2,1)"});
+  });
+}
 // redraw something without losing your place: every scrolled area inside it keeps its scroll position
 function keepScroll(root, fn){
   const key = e => e === root ? "root" : (e.id || "") + "." + e.className;
@@ -2285,6 +2306,9 @@ function setSections(){
       html: `<div class="setGroup"><h3>Appearance</h3><p>Dark is a soft slate grey that's easy on the eyes. Black is pure black, best for phone screens at night. This only changes this device.</p>
       <div class="themePick">${[["light", "Light"], ["dark", "Dark"], ["black", "Black"]].map(([k, l]) => `<button class="themeOpt ${data.settings.theme === k ? "on" : ""}" data-act="setTheme" data-theme="${k}"><span class="themeSwatch t-${k}"><i></i><i></i><i></i></span>${l}</button>`).join("")}</div>
       <div class="setLine"><div><h3>Upcoming repeating tasks</h3><p>Archived repeating tasks show as dotted outlines at the end of your board until they come back.</p></div><button class="switch ${data.settings.ghosts !== false ? "on" : ""}" data-act="toggleGhosts" role="switch" aria-checked="${data.settings.ghosts !== false}"></button></div></div>`},
+    motion: {title: "Motion", icon: '<svg viewBox="0 0 28 28"><rect x="3" y="3" width="22" height="22" rx="6" fill="#f0a35e"/><rect x="8" y="8" width="12" height="2.6" rx="1.3" fill="#fff"/><rect x="8" y="13" width="8" height="2.6" rx="1.3" fill="#fff" opacity=".6"/><path d="M18.5 13v7m0 0l-2.6-2.6m2.6 2.6l2.6-2.6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      html: `<div class="setGroup"><h3>Motion</h3><p>How things move as you use the app. This only changes this device.</p>
+      <div class="setLine"><div><h3>Move checked steps down</h3><p>Checked-off steps glide below the ones still to do, like Apple Notes. Off: they stay where they are.</p></div><button class="switch ${data.settings.moveDone !== false ? "on" : ""}" data-act="toggleMoveDone" role="switch" aria-checked="${data.settings.moveDone !== false}"></button></div></div>`},
     stats: {title: "Your stats", icon: NI.stats, html: statsHtml()},
     account: {title: "Account", icon: '<svg viewBox="0 0 28 28"><circle cx="14" cy="10" r="5" fill="#9aa3b2"/><path d="M4.5 24c1.2-5 5-7.5 9.5-7.5s8.3 2.5 9.5 7.5z" fill="#9aa3b2"/></svg>', sub: Sync.email() ? "" : "Not signed in",
       html: accountHtml()},
@@ -2427,7 +2451,7 @@ function drawSettings(section){
   } else {
     head = `<div class="edTop"><h2 style="margin:0;font-size:22px">Settings</h2><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
     const grp = keys => `<div class="setMenu">${keys.map(k => menuRow("setOpen", k, S[k].icon, S[k].title, S[k].sub)).join("")}</div>`;
-    body = grp(["boards", "colors", "look"]) + grp(["account", "stats", "habits"]) + grp(["tour"]);
+    body = grp(["boards", "colors", "look", "motion"]) + grp(["account", "stats", "habits"]) + grp(["tour"]);
   }
   sh.innerHTML = head + `<div class="setBody ${setAnim}">${body}</div>`;
   settle(sh); setAnim = "";
@@ -3426,6 +3450,7 @@ document.addEventListener("click", e => {
     case "confirmYes": { const f = askFn; askFn = null; $("#confirm").hidden = true; if (f) f(); break; }
     case "confirmNo": askFn = null; $("#confirm").hidden = true; break;
     case "cleanArchive": cleanArchive(); break;
+    case "toggleMoveDone": data.settings.moveDone = data.settings.moveDone === false; save(); openSettings(setSection); break;
     case "toggleGhosts": data.settings.ghosts = !data.settings.ghosts; save(); openSettings(setSection); break;
     case "startDemo": startDemo(); break;
     case "tdTab": a.parentElement.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === a)); break;
