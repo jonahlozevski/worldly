@@ -95,3 +95,9 @@ App feels choppy. Suspects: modal backdrop-filter blur, full board re-render on 
   (Settings → Appearance → Upcoming repeating tasks, per device `settings.ghosts`). Deleting a repeating task asks first
   ("stops future … tasks"). Archive view: the clean-up button (bin icon, where Smart Sort sits) deletes archived tasks
   except repeating ones, after a confirm, with Undo.
+
+## Guided tour + Demo
+Settings → Guided tour (own page): replay the tour, or "Try the demo". Demo (`DEMO` flag) swaps in sample tasks, chat,
+Inbox items (demoInbox) and an AI profile (demoProfile). While on, nothing is saved to localStorage or synced, the AI
+and schedule requests are blocked, and Inbox writes go nowhere. "Back to my stuff" reloads the real data from this device.
+Tour steps include Repeating tasks and Notifications.

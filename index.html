@@ -741,6 +741,14 @@ body.modalOpen{overflow:hidden}
 .card.ghost .title{color:rgba(var(--inkRGB),.5)}
 .card.ghost .ghostWhen{color:#7d6fd6}
 .ghostWhen{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;letter-spacing:.04em;color:rgba(var(--inkRGB),.45)}.ghostWhen svg{width:12px;height:12px}
+.demoBar{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:45;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 16px;border-radius:14px;background:var(--panel);box-shadow:0 6px 24px rgba(0,0,0,.12);font-size:13.5px;color:var(--ink2);white-space:nowrap;max-width:calc(100vw - 32px)}
+.demoBar b{color:#6a5bd0}.demoBar .btn{padding:7px 12px;font-size:13px}
+@media (max-width:560px){ .demoBar{top:auto;bottom:calc(16px + env(safe-area-inset-bottom))} .demoBar span{overflow:hidden;text-overflow:ellipsis} }
+.tdRepeat{display:grid;grid-template-columns:1fr 1fr;gap:14px}.tdRepeat .slot{position:relative;height:190px}
+.tdNotifs{display:flex;flex-direction:column;background:var(--soft);border-radius:14px;padding:4px 12px}
+.tdNRow{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:14px;font-weight:600;border-bottom:1px solid var(--line)}.tdNRow:last-child{border:0}
+.tdNRow .menuIcon svg{width:24px;height:24px}.tdNRow em{margin-left:auto;font-style:normal;font-size:13px;color:var(--muted);font-weight:500}
+@media (max-width:560px){ .tdRepeat{grid-template-columns:1fr} .tdRepeat .slot:last-child{display:none} }
 .planTag{margin-left:8px;padding:2px 7px;border-radius:6px;background:rgba(var(--hiRGB),.6);font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--ink2);white-space:nowrap}
 }
 .notifMsg{margin:4px 0 8px!important;color:var(--ink2)!important;font-size:13px}
@@ -957,6 +965,7 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 
 <div class="saveState" id="saveState">Saved</div>
 <div class="pop" id="pop" hidden></div>
+<div class="demoBar" id="demoBar" hidden><span><b>Demo</b> · sample tasks, nothing is saved</span><button class="btn primary" data-act="endDemo">Back to my stuff</button></div>
 <div class="modal" id="editor" hidden><div class="editorStack"><div class="sheet" id="editorSheet" role="dialog" aria-modal="true" aria-label="Edit task"></div><button class="getStarted" id="getStarted" data-act="getStarted" hidden><span class="gsText">Get Started</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3Q12.6 9.4 19 11Q12.6 12.6 11 19Q9.4 12.6 3 11Q9.4 9.4 11 3z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M19 1.5Q19.6 3.9 22 4.5Q19.6 5.1 19 7.5Q18.4 5.1 16 4.5Q18.4 3.9 19 1.5z"/></svg></button></div></div>
 <div class="modal" id="auth" hidden><div class="sheet plain authSheet" role="dialog" aria-modal="true" aria-label="Sign in">
   <h2>Sign in</h2>
@@ -1216,8 +1225,9 @@ const Sync = (() => {
     if (meta.setBase !== undefined && js(acct()) !== meta.setBase) meta.setDirtyAt = meta.setDirtyAt || now;
     keep();
   }
-  function changed(){ if (!user) return; markDirty(); clearTimeout(pushTimer); pushTimer = setTimeout(push, 500); }
+  function changed(){ if (!user || DEMO) return; markDirty(); clearTimeout(pushTimer); pushTimer = setTimeout(push, 500); }
   async function push(tries = 0){
+    if (DEMO) return;
     if (!user || pushing) return;
     if (!navigator.onLine){ setStatus("offline"); return; }
     const rows = [], now = Date.now(), sent = {};
@@ -1258,6 +1268,7 @@ const Sync = (() => {
     if (!error){ Object.assign(meta.chatBase, sent); keep(); }
   }
   async function pullChat(){
+    if (DEMO) return;
     let q = sb.from("chat_messages").select("id,data,updated_at").order("updated_at").limit(500);
     if (meta.chatPull) q = q.gt("updated_at", meta.chatPull);
     const {data: rows, error} = await q;
@@ -1310,6 +1321,7 @@ const Sync = (() => {
     keep();
   }
   async function pullSettings(){
+    if (DEMO) return;
     const {data: row, error} = await sb.from("user_settings").select("data,modified,updated_at").maybeSingle();
     if (error) return;
     if (!row){ if (meta.setBase === undefined){ meta.setBase = ""; keep(); } return; } // nothing saved yet: this device's settings get uploaded
@@ -1322,7 +1334,7 @@ const Sync = (() => {
     render(); if (!$("#settings").hidden) openSettings();
   }
   async function pull(){
-    if (!user || pulling || !navigator.onLine) return;
+    if (!user || pulling || DEMO || !navigator.onLine) return;
     pulling = true;
     await pullSettings();
     await pullChat();
@@ -1431,8 +1443,10 @@ function load(){
   }
   data = freshData();
 }
+let DEMO = false; // demo mode: sample data on screen; nothing is saved to this device or synced
 function save(){
   const el = $("#saveState");
+  if (DEMO){ el.textContent = "Demo"; el.classList.remove("err"); return; }
   try {
     localStorage.setItem(KEY, JSON.stringify(data));
     el.textContent = "Saved"; el.classList.remove("err");
@@ -2179,7 +2193,10 @@ function setSections(){
     account: {title: "Account", icon: '<svg viewBox="0 0 28 28"><circle cx="14" cy="10" r="5" fill="#9aa3b2"/><path d="M4.5 24c1.2-5 5-7.5 9.5-7.5s8.3 2.5 9.5 7.5z" fill="#9aa3b2"/></svg>', sub: Sync.email() ? "" : "Not signed in",
       html: accountHtml()},
     delete: {title: "Delete account", html: deleteHtml()},
-    tour: {html: `<div class="setLine"><div><h3>Guided tour</h3><p>Walk through how the board works again.</p></div><button class="btn" data-act="startTour">Show</button></div>`}
+    tour: {title: "Guided tour", icon: NI.tour, sub: DEMO ? "Demo on" : "", html: `<div class="setGroup"><h3>Guided tour</h3>
+      <div class="setLine"><div><h3>Take the tour</h3><p>A one-minute walk through the board, the assistant, repeating tasks and notifications.</p></div><button class="btn" data-act="startTour">Show</button></div>
+      <div class="setLine"><div><h3>Demo</h3><p>${DEMO ? "You're looking at sample tasks. Your own tasks are safe and come back when you leave." : "Fill the app with a typical week: tasks on every board, a chat, Inbox schedules, a repeating task and an AI profile. Your own tasks stay safe, and one tap brings them back."}</p></div>
+        <button class="btn ${DEMO ? "" : "primary"}" data-act="${DEMO ? "endDemo" : "startDemo"}">${DEMO ? "Back to my stuff" : "Try the demo"}</button></div></div>`}
   };
 }
 /* ---- Account page: email, password, devices, delete ---- */
@@ -2309,8 +2326,7 @@ function openSettings(section){
   } else {
     head = `<div class="edTop"><h2 style="margin:0;font-size:22px">Settings</h2><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
     const grp = keys => `<div class="setMenu">${keys.map(k => menuRow("setOpen", k, S[k].icon, S[k].title, S[k].sub)).join("")}</div>`;
-    body = grp(["boards", "colors", "look"]) + grp(["account", "stats", "habits"]) + `
-<div class="setMenu"><button class="menuRow" data-act="startTour"><span class="menuIcon">${NI.tour}</span><span class="menuLabel">Guided tour</span><span class="menuSub">Show</span></button></div>`;
+    body = grp(["boards", "colors", "look"]) + grp(["account", "stats", "habits"]) + grp(["tour"]);
   }
   sh.innerHTML = head + `<div class="setBody ${setAnim}">${body}</div>`;
   settle(sh); setAnim = "";
@@ -2324,22 +2340,26 @@ function openSettings(section){
 const Memory = (() => {
   let cache = null;
   async function load(){
+    if (DEMO) return (cache = cache && cache.demo ? cache : demoProfile());
     if (!Sync.signedIn()) return (cache = null);
     const {data: row} = await Sync.client().from("profiles").select("data").maybeSingle();
     return (cache = row ? row.data : {});
   }
-  async function save(d){ cache = d; await Sync.client().from("profiles").upsert({data: d}, {onConflict: "user_id"}); }
+  async function save(d){ cache = d; if (DEMO) return; await Sync.client().from("profiles").upsert({data: d}, {onConflict: "user_id"}); }
   async function forget(id){ const d = (await load()) || {}; d.facts = (d.facts || []).filter(f => f.id !== id); await save(d); }
   async function optOut(off){ await save(off ? {optOut: true} : {}); } // off: everything stored is replaced with just the opt-out flag
   async function decline(cat){ const d = (await load()) || {}; d.help = d.help || {}; d.help[cat] = {declined: Date.now()}; await save(d); }
-  return {load, forget, decline, optOut, cached: () => cache};
+  return {load, forget, decline, optOut, cached: () => cache, reset: () => { cache = null; }};
 })();
 /* ============ inbox (weekly schedule) ============ */
 const INBOX_ICON = '<path d="M5 15.5l2.6-8.2A2 2 0 019.5 6h9a2 2 0 011.9 1.3L23 15.5V21a2 2 0 01-2 2H7a2 2 0 01-2-2z" fill="#e8eaf6"/><path d="M5 15.5h5.2l1.3 2.5h5l1.3-2.5H23V21a2 2 0 01-2 2H7a2 2 0 01-2-2z" fill="#9b8cf0"/>';
+// Inbox writes; in the demo (or signed out) they go nowhere
+const inboxDb = () => { const sb = !DEMO && Sync.client(); if (sb) return sb.from("inbox"); const q = {update: () => q, eq: () => Promise.resolve({}), then: f => f({})}; return q; };
 const Inbox = (() => {
   let items = [], refining = null, busy = false, err = "";
   const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
   async function load(){
+    if (DEMO){ items = demoInbox(); dot(); if (!$("#inbox").hidden) render(); return; }
     if (!Sync.signedIn()) { items = []; return dot(); }
     const {data: rows} = await Sync.client().from("inbox").select("id,kind,status,data,updated_at").eq("status", "new").order("created_at", {ascending: false}).limit(10);
     // a schedule for a week that's already over isn't useful any more
@@ -2490,7 +2510,7 @@ const Inbox = (() => {
   }
   async function setStatus(id, status){
     flip(1, () => { items = items.filter(x => x.id !== id); dot(); });
-    await Sync.client().from("inbox").update({status}).eq("id", id);
+    await inboxDb().update({status}).eq("id", id);
   }
   function acceptRepeat(it){
     const d = it.data, rp = {n: d.n, unit: d.unit};
@@ -2505,7 +2525,7 @@ const Inbox = (() => {
       spawnNow(t);
     }, {undo: false});
     items = items.filter(x => x.id !== it.id); pos = 0; dot();
-    Sync.client().from("inbox").update({status: "accepted"}).eq("id", it.id).then(() => {});
+    inboxDb().update({status: "accepted"}).eq("id", it.id).then(() => {});
     if (!items.length) close(); else render();
   }
   function accept(id){
@@ -2521,21 +2541,21 @@ const Inbox = (() => {
     }, {undo: false});
     const ds = new Set(d.dates), clash = items.filter(x => x.id !== id && (x.kind === "week" || x.kind === "plan") && (x.data.dates || []).some(z => ds.has(z)));
     items = items.filter(x => x.id !== id && !clash.includes(x)); pos = 0; dot();
-    Sync.client().from("inbox").update({status: "accepted"}).eq("id", id).then(() => {});
-    clash.forEach(x => Sync.client().from("inbox").update({status: "replaced"}).eq("id", x.id).then(() => {}));
-    if (clash.length) setTimeout(() => toast("Your other schedule was cleared", async () => { for (const x of clash) await Sync.client().from("inbox").update({status: "new"}).eq("id", x.id); load(); }), 400);
+    inboxDb().update({status: "accepted"}).eq("id", id).then(() => {});
+    clash.forEach(x => inboxDb().update({status: "replaced"}).eq("id", x.id).then(() => {}));
+    if (clash.length) setTimeout(() => toast("Your other schedule was cleared", async () => { for (const x of clash) await inboxDb().update({status: "new"}).eq("id", x.id); load(); }), 400);
     if (!items.length) close(); else render();
   }
   async function generate(){ // used by the temporary test button
     const {error} = await Sync.client().functions.invoke("plan", {body: {mode: "new"}});
     await load(); return !error;
   }
-  return {_set: x => { items = x; dot(); }, load: () => Sync.signedIn() ? load() : null, open, close, render, generate, isOpen: () => !$("#inbox").hidden,
+  return {_set: x => { items = x; dot(); }, load: () => (DEMO || Sync.signedIn()) ? load() : null, open, close, render, generate, isOpen: () => !$("#inbox").hidden,
     act(name, a){
       const holder = a.closest && (a.closest(".wk") || a.closest(".wkActs")), id = holder && holder.dataset.id;
       if (name === "wkAccept") accept(id);
       if (name === "wkDismiss"){ const it = cur(id); setStatus(id, "dismissed");
-        toast(it && it.kind === "repeat" ? "Suggestion dismissed" : "Schedule dismissed", async () => { await Sync.client().from("inbox").update({status: "new"}).eq("id", id); if (it){ items.splice(pos, 0, it); dot(); } open(); }); }
+        toast(it && it.kind === "repeat" ? "Suggestion dismissed" : "Schedule dismissed", async () => { await inboxDb().update({status: "new"}).eq("id", id); if (it){ items.splice(pos, 0, it); dot(); } open(); }); }
       if (name === "wkRefine"){
         // the panel grows smoothly to fit, up to the tallest it can be; only then does the middle scroll
         const sh = $("#inboxSheet"), body = $(".inboxBody"), top = body ? body.scrollTop : 0, h0 = sh.offsetHeight;
@@ -2803,6 +2823,7 @@ if (window.visualViewport){ visualViewport.addEventListener("resize", fitChat); 
 function closeChat(){ $("#chat").hidden = true; $("#chat").style.height = $("#chat").style.top = $("#chat").style.bottom = ""; document.body.classList.remove("chatOpen"); reflowSoon(); }
 /* AI: calls the "assist" server function (Gemini). The key lives on the server, never here. */
 async function askAI(body){
+  if (DEMO) return {reply: "This is the demo, so I can't answer live here. Tap “Back to my stuff” at the top to chat for real.", steps: [], options: []};
   const sb = Sync.client();
   if (!sb || !Sync.signedIn()) return {error: "signin"};
   if (!navigator.onLine) return {error: "offline"};
@@ -2934,6 +2955,7 @@ async function sendChat(q){
   // backups now live in the assistant: "export a backup", "import my backup"
   if (/\b(export|download|save)\b.*\b(backup|data|copy)\b|\bbackup\b.*\b(export|download)\b/i.test(q)){ logEntry("user", q); exportBackup(); logEntry("ai", location.protocol === "file:" ? "Your backup file is downloading." : "I copied your backup. Paste it into a note to keep it safe."); return; }
   if (/\b(import|restore|load)\b.*\bbackup\b/i.test(q)){ logEntry("user", q); $("#importFile").click(); logEntry("ai", "Pick your backup file and I'll restore it. This replaces what's on your board now (you can undo)."); return; }
+  if (DEMO){ logEntry("user", q); logEntry("ai", "This is the demo, so I can't answer live here. Tap “Back to my stuff” at the top to chat for real."); return; }
   const sched = scheduleAsk(q);
   if (sched){ logEntry("user", q); const m = aiPending(); return buildSchedule(m, {schedule: sched, reply: "Putting your schedule together…"}); }
   logEntry("user", q);
@@ -2948,6 +2970,84 @@ $("#chatForm").addEventListener("submit", e => {
 $("#inboxBtn").addEventListener("click", () => Inbox.open());
 $("#chatBtn").addEventListener("click", () => $("#chat").hidden ? openChat() : closeChat());
 
+/* ============ demo ============
+   Fills the screen with a typical week so you can see everything in use. Your own data stays saved on
+   this device and in your account; "Back to my stuff" reloads it. Nothing here is saved or synced. */
+const dIso = n => { const d = new Date(); d.setDate(d.getDate() + n); return isoDate(d); };
+const dAgo = days => Date.now() - days * 864e5;
+function demoTasks(){
+  const T = (o) => normTask(o), st = a => a.map(([text, done]) => ({text, done: !!done}));
+  return [
+    T({id: "d-oil", title: "Book oil change", workspace: "home", color: "red", cat: "car", due: dIso(1), subtasks: st([["Call the shop", 1], ["Pick a time"]]), repeat: {n: 6, unit: "month"}, created: dAgo(4)}),
+    T({id: "d-pkg", title: "Return package to Amazon", workspace: "home", color: "yellow", cat: "package", due: dIso(-1), plan: dIso(0), notes: "Label is in the email from Tuesday.", created: dAgo(6)}),
+    T({id: "d-mom", title: "Call Mom", workspace: "home", color: "green", cat: "family", repeat: {n: 1, unit: "week"}, created: dAgo(2)}),
+    T({id: "d-groc", title: "Grocery run", workspace: "home", color: "yellow", cat: "shopping", due: dIso(2), subtasks: st([["Eggs", 1], ["Spinach"], ["Coffee"], ["Dish soap"]]), created: dAgo(1)}),
+    T({id: "d-leg", title: "Leg day", workspace: "home", color: "green", cat: "gym", due: dIso(0), plan: dIso(0), created: dAgo(3)}),
+    T({id: "d-q4", title: "Finish Q4 report", workspace: "work", color: "red", cat: "computer", due: dIso(3), subtasks: st([["Pull the numbers", 1], ["Write the summary", 1], ["Make 3 charts"], ["Send to Priya"]]), notes: "Use the template from last quarter.", created: dAgo(8)}),
+    T({id: "d-sam", title: "Reply to Sam about the launch date", workspace: "work", color: "yellow", cat: "message", due: dIso(1), created: dAgo(1)}),
+    T({id: "d-slides", title: "Prep slides for Monday", workspace: "work", color: "blue", cat: "project", created: dAgo(5)}),
+    T({id: "d-sketch", title: "Sketch 3 thumbnails for the poster", workspace: "business", color: "green", cat: "art", due: dIso(4), created: dAgo(2)}),
+    T({id: "d-shop", title: "Upload new prints to the shop", workspace: "business", color: "blue", cat: "computer", created: dAgo(9)}),
+    T({id: "d-bill", title: "Pay electricity bill", workspace: "home", color: "yellow", cat: "money", status: "done", doneAt: dAgo(1), repeat: {n: 1, unit: "month", next: dIso(29)}, created: dAgo(10)}),
+    T({id: "d-dent", title: "Dentist checkup", workspace: "home", color: "green", cat: "family", status: "archived", doneAt: dAgo(140), archivedAt: dAgo(139), repeat: {n: 6, unit: "month", next: dIso(42)}, created: dAgo(150)}),
+    T({id: "d-lib", title: "Return library books", workspace: "home", color: "green", status: "archived", doneAt: dAgo(12), archivedAt: dAgo(11), created: dAgo(20)})
+  ];
+}
+function demoLog(){
+  let t = dAgo(1); const at = () => (t += 4 * 60e3);
+  const m = (role, text, extra = {}) => ({id: "dl-" + Math.random().toString(36).slice(2), role, text, at: at(), ...extra});
+  return [
+    m("user", "What should I do first today?"),
+    m("ai", "Start with [[Return package to Amazon]]. It was due yesterday and the label is already in your email, so it's a 10-minute job. Then [[Leg day]], which is planned for today."),
+    m("user", "Help me get started on \"Finish Q4 report\""),
+    m("ai", "You've done the numbers and the summary, so the charts are next. Here's a short way through:", {steps: ["Open last quarter's template", "Make the revenue chart first", "Copy its style for the other two", "Send the draft to Priya"], taskId: "d-q4"}),
+    m("user", "Write a quick reply to Sam saying the launch moves to the 14th"),
+    m("ai", "Here's a short reply you can paste:", {draft: "Hi Sam,\n\nQuick update: we're moving the launch to the 14th so we have time to finish testing. I'll send the updated plan by Friday.\n\nThanks,\nAlex"}),
+    m("user", "Make Call Mom ASAP and move the slides to Work"),
+    m("ai", "Call Mom becomes ASAP and the slides stay on Work. Tap Apply to confirm.", {actions: [{op: "update", id: "d-mom", name: "Call Mom", was: "green", color: "red"}], applied: "yes"}),
+    m("user", "Plan my next 3 days"),
+    m("ai", "Your 3-day schedule is ready in your Inbox.", {inbox: "demo-plan"}),
+    m("ai", "Hey, I've noticed you're behind on your packages and returns. Want me to help?", {options: ["Yes, help me", "Not now"], checkin: "packages"})
+  ];
+}
+function demoInbox(){
+  const mon = new Date(); mon.setDate(mon.getDate() + ((8 - mon.getDay()) % 7 || 7));
+  const wk = [...Array(7)].map((_, i) => { const d = new Date(mon); d.setDate(d.getDate() + i); return isoDate(d); });
+  const days3 = [dIso(1), dIso(2), dIso(3)];
+  return [
+    {id: "demo-plan", kind: "plan", status: "new", data: {dates: days3, note: "[[Book oil change]] first, then the groceries, and a lighter Friday.", priority: {}, question: null,
+      days: {[days3[0]]: [{id: "d-oil"}, {id: "d-sam"}], [days3[1]]: [{id: "d-groc"}], [days3[2]]: [{id: "d-q4"}]}}},
+    {id: "demo-week", kind: "week", status: "new", data: {dates: wk, note: "Work first while you're fresh, art at the end of the week, and Sunday off.", priority: {}, question: null,
+      days: {[wk[0]]: [{id: "d-q4"}], [wk[1]]: [{id: "d-slides"}, {id: "d-mom"}], [wk[2]]: [{id: "d-sketch"}], [wk[3]]: [{id: "d-shop"}], [wk[4]]: [{suggest: "Plan next week's meals"}], [wk[5]]: [], [wk[6]]: []}}},
+    {id: "demo-repeat", kind: "repeat", status: "new", data: {taskId: "", title: "Haircut", workspace: "home", color: "green", cat: "", n: 6, unit: "week", last: dIso(-40), due: dIso(2), mode: "due"}}
+  ];
+}
+function demoProfile(){
+  const f = (text, d) => ({id: "df-" + text.length + d, text, at: dAgo(d)});
+  return {demo: true, facts: [f("Works best on hard tasks in the morning", 20), f("Knows Excel well, newer to PowerPoint", 18), f("Has a car and does errands on weekends", 12),
+    f("Usually finishes workouts on time", 9), f("Puts off returns and paperwork", 6), f("Prefers short, concrete steps", 3)],
+    rules: ["At most 3 tasks a day", "Keep Sundays free"], struggles: {package: 3}};
+}
+let realSettings = null;
+function startDemo(){
+  if (DEMO) return;
+  if (editingId) closeEditor(); closeSettings(); if (Inbox.isOpen()) Inbox.close();
+  realSettings = JSON.parse(JSON.stringify(data.settings));
+  DEMO = true;
+  data = normalizeData({...data, tasks: demoTasks(), log: demoLog(), settings: {...data.settings, board: "all", view: "board"}});
+  Memory.reset(); Memory.load(); Inbox.load();
+  $("#demoBar").hidden = false; document.body.classList.add("demoOn");
+  render(); toast("Demo loaded. Nothing here is saved.");
+}
+function endDemo(){
+  if (!DEMO) return;
+  if (editingId) closeEditor(); if (Inbox.isOpen()) Inbox.close(); closeChat();
+  DEMO = false;
+  load(); // your own data, as saved on this device
+  Memory.reset(); Memory.load(); Inbox.load();
+  $("#demoBar").hidden = true; document.body.classList.remove("demoOn");
+  render(); save(); toast("Back to your own tasks");
+}
 /* ============ guided tour ============ */
 const TOUR_EVERY_LOAD = false; // true = show on every refresh (testing). false = first visit only; replay from Settings.
 const TOUR = [
@@ -2961,7 +3061,9 @@ const TOUR = [
   {t: "Archive", b: "Done tasks can be archived. They stay in the Archive so you can look back at what you've finished, and restore any of them.", demo: "archive"},
   {t: "Weekly schedule", b: "Every Sunday afternoon your week is planned for you and waits in the Inbox. Accept it, refine it, or ask the assistant to plan any number of days.", demo: "week"},
   {t: "Assistant", b: "Ask what to do first, tap Get Started on a task for a plan, or ask it to change your tasks. It always shows you the changes before making them.", demo: "assistant"},
-  {t: "You're all set", b: "Turn on Notifications to get your weekly schedule and reminders. You can replay this tour any time from Settings.", demo: "done"}
+  {t: "Repeating tasks", b: "Give a task a Repeat (under its due date) and it comes back on your board a week before it's due again. Archived ones wait as dotted cards at the end of your board. The assistant also spots things you do regularly, like an oil change, and suggests them in your Inbox.", demo: "repeat"},
+  {t: "Notifications", b: "Pick what reaches you: a daily summary, your weekly schedule, overdue nudges, check-ins when something keeps slipping, and recurring task suggestions. Quiet hours and Snooze keep it calm.", demo: "notifs"},
+  {t: "You're all set", b: "Turn on Notifications to get your weekly schedule and reminders. Settings → Guided tour replays this tour, and the Demo there shows the app full of sample tasks.", demo: "done"}
 ];
 const tourIso = n => { const d = new Date(); d.setDate(d.getDate() + n); return isoDate(d); };
 const TOUR_DEMOS = {
@@ -2987,6 +3089,10 @@ const TOUR_DEMOS = {
   week: () => `<div class="tdWeekPlan"><div class="tdWkHead"><span class="tdTray"><svg viewBox="0 0 28 28">${INBOX_ICON}</svg></span><b>Weekly Schedule</b><span class="srcTag auto">Weekly Proposal</span></div>
     <div class="tdWkGrid">${[["Mon", [["red", "Book oil change"]]], ["Tue", [["yellow", "Grocery budget"]]], ["Wed", []], ["Thu", [["green", "Leg day"], ["blue", "Call Mom"]]], ["Fri", [["yellow", "Return package"]]], ["Sat", []], ["Sun", []]].map(([d, ts]) => `<div class="tdWkDay"><span>${d}</span>${ts.map(([c, t]) => `<i class="wkChip c-${c}"><span>${t}</span></i>`).join("")}</div>`).join("")}</div>
     <div class="tdWkBtns"><span class="btn primary">✓ Accept</span><span class="btn">Refine</span></div></div>`,
+  repeat: () => `<div class="tdRepeat"><div class="slot">${card(normTask({id: "tour-r", title: "Oil change", color: "yellow", cat: "car", due: tourIso(5), repeat: {n: 6, unit: "month"}}))}</div>
+    <div class="slot ghostSlot"><article class="card ghost"><div class="flip"><div class="face front"><div class="cardTop"><span class="boardTag">${BOARD_ICONS.home}</span><span class="ghostWhen">${RPT_SVG}Back in 6 weeks</span></div><h3 class="title">Dentist checkup</h3></div></div></article></div></div>`,
+  notifs: () => `<div class="tdNotifs">${[["digest", "Daily summary", "9:00 AM"], ["weekly", "Weekly schedule", "Sun 3:00 PM"], ["overdue", "Overdue nudges", "On"], ["checkins", "Check-ins", "On"], ["repeat", "Recurring suggestions", "When due"], ["quiet", "Quiet hours", "10 PM – 8 AM"]]
+    .map(([k, l, v]) => `<div class="tdNRow"><span class="menuIcon">${NI[k]}</span><span>${l}</span><em>${v}</em></div>`).join("")}</div>`,
   done: () => `<div class="tdDone">${["red", "yellow", "green", "blue"].map((c, i) => `<span class="tdMini c-${c}" style="--r:${[-4, 3, -2, 4][i]}deg"><i></i></span>`).join("")}</div>`
 };
 let tourStep = -1, tourTimer = null;
@@ -3207,6 +3313,8 @@ document.addEventListener("click", e => {
     case "confirmNo": askFn = null; $("#confirm").hidden = true; break;
     case "cleanArchive": cleanArchive(); break;
     case "toggleGhosts": data.settings.ghosts = !data.settings.ghosts; save(); openSettings(setSection); break;
+    case "startDemo": startDemo(); break;
+    case "endDemo": endDemo(); break;
     case "closeToast": $("#toast").classList.remove("show"); undoFn = null; break;
     case "undo": if (undoFn){ const f = undoFn; undoFn = null; $("#toast").classList.remove("show"); f(); } break;
   }
@@ -3321,7 +3429,7 @@ window.addEventListener("resize", () => {
 });
 /* other tabs/windows of DayDeck stay in sync */
 window.addEventListener("storage", e => {
-  if (e.key !== KEY || !e.newValue) return;
+  if (e.key !== KEY || !e.newValue || DEMO) return;
   try { data = normalizeData(JSON.parse(e.newValue)); render(); if (editingId) find(editingId) ? renderEditor() : closeEditor(); } catch {}
 });
 /* refresh "today/late" labels when the date rolls over */
