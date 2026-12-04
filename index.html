@@ -165,8 +165,7 @@ body.modalOpen{overflow:hidden}
 .board.stack .pin{display:none}
 
 .cardTop{display:flex;align-items:center;gap:6px;margin-bottom:12px;min-height:28px}
-.cardTop .check,.cardTop .archiveBtn{flex-shrink:0}.cardTop .archiveBtn{padding:0 8px}.cardTop .rptTag{margin-left:0}
-.card.isDone .cardTop{gap:3px}.card.isDone .cardTop .archiveBtn{padding:0 8px;margin-right:2px}
+.cardTop .check,.cardTop .archiveBtn{flex-shrink:0}.cardTop .rptTag{margin-left:0}
 .spacer{flex:1}
 .dueChip{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(var(--inkRGB),.45);white-space:nowrap}
 .dueChip b{font-weight:700;color:rgba(var(--inkRGB),.6)}
@@ -732,7 +731,7 @@ body.modalOpen{overflow:hidden}
 .rptCustom select{border:0;border-radius:8px;background:var(--soft);padding:6px 6px;font:inherit;font-size:14px}
 .pop .rptCustom button{width:auto;padding:6px 9px;background:var(--soft)}
 .confirmSheet{width:min(420px,100%)}.confirmSheet h2{margin:0 0 8px;font-size:21px}.confirmSheet p{margin:0;color:var(--ink2);line-height:1.45}
-.confirmSheet .btn{display:inline-flex;align-items:center;gap:6px}.confirmSheet .btn svg{width:22px;height:22px;margin:-4px 0}
+.confirmSheet h2{display:flex;align-items:center;gap:10px}.confirmIcon{display:grid;flex:0 0 auto}.confirmIcon svg{width:30px;height:30px}
 .confirmSheet .edFoot{margin-top:20px;flex-direction:row-reverse;justify-content:flex-start}
 /* ghost (upcoming repeat): big round beads in a faint assistant purple, no shadow */
 .card.ghost{background:rgba(155,140,240,.06)!important;box-shadow:none!important;border:5px dotted rgba(155,140,240,.55);color:rgba(var(--inkRGB),.55)}
@@ -1129,7 +1128,7 @@ function spawnNow(t){
   data.tasks.push(normTask({id, title: t.title, workspace: t.workspace, color: t.color, cat: t.cat, notes: t.notes, due: rp.next,
     subtasks: t.subtasks.map(x => ({text: x.text, done: false})), repeat: {n: rp.n, unit: rp.unit}, repeatOf: t.id}));
 }
-const CLEAN_SVG = '<svg viewBox="0 0 28 28"><g transform="translate(1.6 .6)"><path d="M10 14.5h14.4l-1.1 9.3a2 2 0 01-2 1.7h-8.2a2 2 0 01-2-1.7z" fill="#8fa3bf"/><rect x="8.6" y="11" width="17.2" height="3.6" rx="1.8" fill="#5f7698"/><rect x="14.7" y="8.9" width="5" height="2.8" rx="1.2" fill="#5f7698"/><path d="M14.4 17v5.5M17.2 17v5.5M20 17v5.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".8"/><path d="M7 1.5c.4 3.1 2.8 5.5 5.9 5.9-3.1.4-5.5 2.8-5.9 5.9-.4-3.1-2.8-5.5-5.9-5.9 3.1-.4 5.5-2.8 5.9-5.9z" fill="#9b8cf0"/></g></svg>';
+const CLEAN_SVG = '<svg viewBox="0 0 28 28"><g transform="translate(1.6 .6)"><g transform="rotate(35 15 15)"><rect x="13.7" y="4.5" width="2.6" height="12" rx="1.3" fill="#b07a4a"/><rect x="11.6" y="2.6" width="6.8" height="2.6" rx="1.3" fill="#b07a4a"/><path d="M10.3 15.6h9.4v5.2a4.7 4.7 0 01-9.4 0z" fill="#8fa3bf"/><path d="M13.6 15.6h2.8v1.6h-2.8z" fill="#5f7698"/></g><path d="M7 1.5c.4 3.1 2.8 5.5 5.9 5.9-3.1.4-5.5 2.8-5.9 5.9-.4-3.1-2.8-5.5-5.9-5.9 3.1-.4 5.5-2.8 5.9-5.9z" fill="#9b8cf0"/></g></svg>';
 const RPT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-1a5 5 0 015-5h11"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v1a5 5 0 01-5 5H4"/></svg>';
 /* Old DayDeck format: kind = lightning/medium/long, due = "MM/DD", completed = bool */
 function migrateV1(x){
@@ -1513,7 +1512,7 @@ function toastExtra(text, fn){ // add a note, or a one-tap button, to the toast 
 }
 // a small yes/no sheet: ask("Title", "Text", "Delete", fn)
 function ask(title, text, yes, fn, icon = ""){
-  $("#confirmSheet").innerHTML = `<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="edFoot"><button class="btn danger" data-act="confirmYes">${icon}${esc(yes)}</button><button class="btn" data-act="confirmNo">Cancel</button></div>`;
+  $("#confirmSheet").innerHTML = `<h2>${icon ? `<span class="confirmIcon">${icon}</span>` : ""}${esc(title)}</h2><p>${esc(text)}</p><div class="edFoot"><button class="btn danger" data-act="confirmYes">${esc(yes)}</button><button class="btn" data-act="confirmNo">Cancel</button></div>`;
   askFn = fn; $("#confirm").hidden = false;
 }
 let askFn = null;
@@ -1594,7 +1593,7 @@ function card(t){
           ${planTag(t)}
           ${t.repeat ? `<span class="rptTag" title="${esc(rptText(t.repeat))}">${RPT_SVG}</span>` : ""}
           <span class="spacer"></span>
-          ${isDone ? `<button class="archiveBtn" data-act="archive" title="Move to archive">Archive</button>` : ""}
+          ${isDone ? `<button class="archiveBtn" data-act="archive" title="Move to archive">${t.repeat || planTag(t) ? "Arch" : "Archive"}</button>` : ""}
           <button class="check" data-act="done" title="${isDone ? "Mark not done" : "Mark done"}" aria-label="${isDone ? "Mark not done" : "Mark done"}">${CHECK_SVG}</button>
         </div>
         <h3 class="title">${esc(t.title)}</h3>
