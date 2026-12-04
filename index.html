@@ -107,6 +107,8 @@ body.modalOpen{overflow:hidden}
 /* progress strip */
 .tabRow{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px}
 .tabRow .tabs{margin-bottom:0}
+.tabs.compact .tab:not(.on) .tabName{display:none}
+.tabs.compact .tab:not(.on){margin-right:14px}
 .archLink{font-size:14px;font-weight:600;color:var(--faint);white-space:nowrap}
 .archLink:hover{color:var(--ink2)}
 .row .check{flex:0 0 28px;width:28px;height:28px;align-self:center} /* looks and works like the sticky-note check */
@@ -1551,14 +1553,20 @@ function render(){
   calv ? renderCalView() : list ? renderList() : renderBoard();
 }
 
+// if the board names don't all fit (phones), only the open board keeps its name; the rest show just their icon
+function fitTabs(){
+  const t = $("#tabs"); t.classList.remove("compact");
+  if (t.scrollWidth > t.clientWidth + 1) t.classList.add("compact");
+}
 function renderTabs(){
   if (!isAll() && data.settings.hidden[cur()]) data.settings.board = shownBoards()[0] || "home"; // the board you were on got hidden
   $("#tabs").innerHTML = ["all", ...shownBoards()].map(b => {
     const open = data.tasks.filter(t => (b === "all" || t.workspace === b) && t.status === "open");
     const late = open.some(isLate);
-    return `<button class="tab ${b === cur() ? "on" : ""}" data-act="board" data-board="${b}">
-      ${BOARD_ICONS[b]}${esc(boardName(b))}${late && b !== "all" ? '<span class="lateDot" title="Has overdue tasks"></span>' : ""}</button>`;
+    return `<button class="tab ${b === cur() ? "on" : ""}" data-act="board" data-board="${b}" title="${esc(boardName(b))}" aria-label="${esc(boardName(b))}">
+      ${BOARD_ICONS[b]}<span class="tabName">${esc(boardName(b))}</span>${late && b !== "all" ? '<span class="lateDot" title="Has overdue tasks"></span>' : ""}</button>`;
   }).join("");
+  fitTabs();
 }
 
 function renderProgress(){
@@ -3427,7 +3435,7 @@ window.addEventListener("pointercancel", endDrag);
 let resizeT = null, lastW = 0;
 window.addEventListener("resize", () => {
   clearTimeout(resizeT);
-  resizeT = setTimeout(() => { sizeCal(); const w = $("#board").clientWidth; if (w !== lastW){ lastW = w; if (data.settings.view === "board") renderBoard(); } }, 120);
+  resizeT = setTimeout(() => { sizeCal(); fitTabs(); const w = $("#board").clientWidth; if (w !== lastW){ lastW = w; if (data.settings.view === "board") renderBoard(); } }, 120);
 });
 /* other tabs/windows of DayDeck stay in sync */
 window.addEventListener("storage", e => {
