@@ -1537,7 +1537,7 @@ function toast(msg, onUndo){
   el.innerHTML = `<span>${esc(msg)}</span>${onUndo ? '<button data-act="undo">Undo</button>' : ""}<button class="toastX" data-act="closeToast" aria-label="Dismiss">×</button>`;
   el.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.classList.remove("show"); undoFn = null; }, onUndo ? 5000 : 2200);
+  toastTimer = setTimeout(() => { el.classList.remove("show"); undoFn = null; }, onUndo ? 5500 : 2700);
 }
 
 function toastExtra(text, fn){ // add a note, or a one-tap button, to the toast that's showing
@@ -2307,9 +2307,7 @@ function setSections(){
     look: {title: "Appearance", icon: '<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#2c3038"/><path d="M14 4a10 10 0 010 20z" fill="#e9eaee"/><circle cx="14" cy="14" r="10" fill="none" stroke="#9094a0" stroke-width="1.5"/></svg>', sub: {light: "Light", dark: "Dark", black: "Black"}[data.settings.theme],
       html: `<div class="setGroup"><h3>Appearance</h3><p>Dark is a soft slate grey that's easy on the eyes. Black is pure black, best for phone screens at night. This only changes this device.</p>
       <div class="themePick">${[["light", "Light"], ["dark", "Dark"], ["black", "Black"]].map(([k, l]) => `<button class="themeOpt ${data.settings.theme === k ? "on" : ""}" data-act="setTheme" data-theme="${k}"><span class="themeSwatch t-${k}"><i></i><i></i><i></i></span>${l}</button>`).join("")}</div>
-      <div class="setLine"><div><h3>Upcoming repeating tasks</h3><p>Archived repeating tasks show as dotted outlines at the end of your board until they come back.</p></div><button class="switch ${data.settings.ghosts !== false ? "on" : ""}" data-act="toggleGhosts" role="switch" aria-checked="${data.settings.ghosts !== false}"></button></div></div>`},
-    motion: {title: "Motion", icon: '<svg viewBox="0 0 28 28"><rect x="3" y="3" width="22" height="22" rx="6" fill="#8e95a3"/><g stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M8 10h12M8 18h12"/></g><circle cx="12" cy="10" r="2.6" fill="#fff"/><circle cx="17" cy="18" r="2.6" fill="#fff"/></svg>',
-      html: `<div class="setGroup"><h3>Motion</h3><p>How things move as you use the app. This only changes this device.</p>
+      <div class="setLine"><div><h3>Upcoming repeating tasks</h3><p>Archived repeating tasks show as dotted outlines at the end of your board until they come back.</p></div><button class="switch ${data.settings.ghosts !== false ? "on" : ""}" data-act="toggleGhosts" role="switch" aria-checked="${data.settings.ghosts !== false}"></button></div>
       <div class="setLine"><div><h3>Move checked steps down</h3><p>Checked-off steps glide below the ones still to do, like Apple Notes. Off: they stay where they are.</p></div><button class="switch ${data.settings.moveDone !== false ? "on" : ""}" data-act="toggleMoveDone" role="switch" aria-checked="${data.settings.moveDone !== false}"></button></div></div>`},
     stats: {title: "Your stats", icon: NI.stats, html: statsHtml()},
     account: {title: "Account", icon: '<svg viewBox="0 0 28 28"><circle cx="14" cy="10" r="5" fill="#9aa3b2"/><path d="M4.5 24c1.2-5 5-7.5 9.5-7.5s8.3 2.5 9.5 7.5z" fill="#9aa3b2"/></svg>', sub: Sync.email() ? "" : "Not signed in",
@@ -2453,7 +2451,7 @@ function drawSettings(section){
   } else {
     head = `<div class="edTop"><h2 style="margin:0;font-size:22px">Settings</h2><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
     const grp = keys => `<div class="setMenu">${keys.map(k => menuRow("setOpen", k, S[k].icon, S[k].title, S[k].sub)).join("")}</div>`;
-    body = grp(["boards", "colors", "look", "motion"]) + grp(["account", "stats", "habits"]) + grp(["tour"]);
+    body = grp(["boards", "colors", "look"]) + grp(["account", "stats", "habits"]) + grp(["tour"]);
   }
   sh.innerHTML = head + `<div class="setBody ${setAnim}">${body}</div>`;
   settle(sh); setAnim = "";
