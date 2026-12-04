@@ -55,9 +55,9 @@ async function digest(user: string, subs: Sub[], prefs: typeof DEFAULTS, force =
   const today = open.filter((t: any) => t.due === "asap" || t.due === now.date);
   if (!late.length && !today.length){ if (force) await sendTo(subs, {title: "Today: nothing due", body: "No tasks due today or overdue.", url: "./"}); return; }
   if (!force && !(await once(user, "digest", now.date))) return;
-  const names = [...late, ...today].slice(0, 3).map((t: any) => t.title).join(", ");
-  const bits = [today.length && `${today.length} for today`, late.length && `${late.length} overdue`].filter(Boolean).join(", ");
-  await sendTo(subs, {title: `Today: ${bits}`, body: names, url: "./"});
+  const both = [...late, ...today], names = both.slice(0, 3).map((t: any) => t.title).join(", ") + (both.length > 3 ? ` +${both.length - 3} more` : "");
+  const title = today.length ? `${today.length} task${today.length === 1 ? "" : "s"} for today${late.length ? `, ${late.length} overdue` : ""}` : `${late.length} task${late.length === 1 ? " is" : "s are"} overdue`;
+  await sendTo(subs, {title, body: names, url: "./"});
 }
 
 // Overdue nudges: at the chosen time, once per task (or daily), all tasks or only the most urgent ones
@@ -114,10 +114,10 @@ async function repeatPush(user: string, subs: Sub[]) {
     await sendTo(subs, {title: t.title, body: `Back on your board, due ${day}.`, url: "./", tag: "repeat-" + t.id});
   }
   // one notification per new suggestion in the Inbox
-  const {data: sug} = await db.from("inbox").select("id").eq("user_id", user).eq("kind", "repeat").eq("status", "new");
+  const {data: sug} = await db.from("inbox").select("id,data").eq("user_id", user).eq("kind", "repeat").eq("status", "new");
   for (const s of sug || []) {
     if (!(await once(user, "repeat-suggest", s.id))) continue;
-    await sendTo(subs, {title: "Worldly", body: "You have a new recurring task suggestion.", url: "./?inbox=1", tag: "repeat-suggest"});
+    await sendTo(subs, {title: s.data?.title || "Recurring task", body: "You have a new recurring task suggestion.", url: "./?inbox=1", tag: "repeat-suggest"});
   }
 }
 
@@ -296,13 +296,13 @@ async function checkins(user: string, subs: Sub[], force = false) {
     if (!force && !(await once(user, "checkin", `${cat}:${week}`))) continue;
     const text = `Hey, I've noticed you're behind on your ${cat}. Want me to help?`;
     await chatSay(user, text, ["Yes, help me", "Not now"], {checkin: cat});
-    await sendTo(subs, {title: "Worldly", body: text, url: "./?chat=1", tag: "checkin-" + cat});
+    await sendTo(subs, {title: "Need help?", body: text, url: "./?chat=1", tag: "checkin-" + cat});
     return true; // one check-in at a time
   }
   if (force){ // nothing actually late: send a sample so the look can be checked
     const text = "Hey, I've noticed you're behind on your finances. Want me to help?";
     await chatSay(user, text, ["Yes, help me", "Not now"], {checkin: "finances"});
-    await sendTo(subs, {title: "Worldly", body: text, url: "./?chat=1", tag: "checkin-test"});
+    await sendTo(subs, {title: "Need help?", body: text, url: "./?chat=1", tag: "checkin-test"});
   }
 }
 
@@ -335,7 +335,7 @@ async function boardCheckins(user: string, subs: Sub[], force = false) {
   }
   const text = `Nothing on your ${names[b] || DEF_NAMES[b]} board has been finished in a few weeks. Want help getting it moving?`;
   await chatSay(user, text, ["Yes, help me", "Not now"], {checkin: "board:" + b, board: b});
-  await sendTo(subs, {title: "Worldly", body: text, url: "./?chat=1", tag: "boardcheck-" + b});
+  await sendTo(subs, {title: "Need help?", body: text, url: "./?chat=1", tag: "boardcheck-" + b});
 }
 
 async function weekly(user: string, subs: Sub[], force = false, prefs: any = DEFAULTS) {
@@ -376,7 +376,7 @@ Deno.serve(async (req) => {
         const last = new Date(Date.now() - 180 * 864e5).toISOString().slice(0, 10), due = new Date().toISOString().slice(0, 10);
         await db.from("inbox").insert({user_id: user, id: `repeat-test-${Date.now()}`, kind: "repeat", status: "new",
           data: {taskId: "", title: "Oil change", workspace: "home", color: "yellow", cat: "car", n: 6, unit: "month", last, due, mode: "due"}});
-        await sendTo(subs, {title: "Worldly", body: "You have a new recurring task suggestion.", url: "./?inbox=1", tag: "repeat-suggest"});
+        await sendTo(subs, {title: "Oil change", body: "You have a new recurring task suggestion.", url: "./?inbox=1", tag: "repeat-suggest"});
       }
       return json({sent: subs.length - lastErrors.length, errors: lastErrors});
     }
