@@ -856,7 +856,8 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 @keyframes blink{50%{opacity:0}}
 .tdInput kbd{margin-left:auto;font:inherit;font-size:12px;font-weight:700;padding:6px 10px;border-radius:8px;background:var(--panel);color:var(--ink2);box-shadow:0 1px 0 var(--soft2)}
 .tourCard .tdHint{margin-top:10px;font-size:14px;color:var(--muted)}
-.tdTabs{display:flex;flex-wrap:wrap;gap:4px 0;padding:18px 20px;border-radius:16px;background:var(--soft)}
+.tdTabs{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 0;padding:18px 20px;border-radius:16px;background:var(--soft)}
+.tdTabs .tab:last-child{margin-right:0}.tdSep{width:1.5px;height:22px;background:var(--line);margin:0 18px 0 0;border-radius:1px;filter:brightness(.92)}
 .tdTabs .tab{font-size:16px}
 .tdTabs .tab svg{width:22px;height:22px;flex-basis:22px}
 .tdNotes{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:14px 4px 4px}
@@ -3101,7 +3102,7 @@ const TOUR_EVERY_LOAD = false; // true = show on every refresh (testing). false 
 const TOUR = [
   {t: "Welcome to Worldly", b: "A calm board for everything you need to do. Want a quick look around? It takes about a minute."},
   {t: "Add a task", b: "Type what you need to do and press Enter. It lands on the board you're viewing.", demo: "add"},
-  {t: "Three boards", b: "Keep Life, Work and Art separate. All shows every task at once. A red dot means something on that board is overdue.", demo: "boards"},
+  {t: "Three boards, plus All", b: "Keep Life, Work and Art separate, or tap All to see everything at once. A red dot means something on that board is overdue.", demo: "boards"},
   {t: "Sticky notes", b: "Tap a note to open it. Tick subtasks right on the note. The circle marks it done, and the folded corner flips it over for details.", demo: "note"},
   {t: "Edit a task", b: "Inside a task, tap the pencil to change its priority color, category, due date and subtasks.", demo: "edit"},
   {t: "Sort and switch views", b: "Smart Sort (the broom) puts your most urgent notes first. The next button switches between board, list and calendar.", demo: "views"},
@@ -3111,12 +3112,12 @@ const TOUR = [
   {t: "Assistant", b: "Ask what to do first, tap Get Started on a task for a plan, or ask it to change your tasks. It always shows you the changes before making them.", demo: "assistant"},
   {t: "Repeating tasks", b: "Give a task a Repeat (under its due date) and it comes back on your board a week before it's due again. Archived ones wait as dotted cards at the end of your board. The assistant also spots things you do regularly, like an oil change, and suggests them in your Inbox.", demo: "repeat"},
   {t: "Notifications", b: "Pick what reaches you: a daily summary, your weekly schedule, overdue nudges, check-ins when something keeps slipping, and recurring task suggestions. Quiet hours and Snooze keep it calm.", demo: "notifs"},
-  {t: "You're all set", b: "Turn on Notifications to get your weekly schedule and reminders. Settings → Guided tour replays this tour, and the Demo there shows the app full of sample tasks.", demo: "done"}
+  {t: "You're all set", b: "Turn on Notifications for your weekly schedule and reminders. Replay this tour anytime in Settings.", demo: "done"}
 ];
 const tourIso = n => { const d = new Date(); d.setDate(d.getDate() + n); return isoDate(d); };
 const TOUR_DEMOS = {
   add: () => `<div class="tdInput"><span>Book oil change</span><i class="tdCaret"></i><kbd>Enter ↵</kbd></div><p class="tdHint">On a phone, tap the <b>+</b> at the top first.</p>`,
-  boards: () => `<div class="tdTabs">${["all", ...BOARDS].map(b => `<span class="tab ${b === "home" ? "on" : ""}">${BOARD_ICONS[b]}${esc(boardName(b))}${b === "work" ? '<span class="lateDot"></span>' : ""}</span>`).join("")}</div>`,
+  boards: () => `<div class="tdTabs">${["all", ...BOARDS].map((b, i) => (i === 1 ? '<i class="tdSep"></i>' : "") + `<span class="tab ${b === "home" ? "on" : ""}">${BOARD_ICONS[b]}${esc(boardName(b))}${b === "work" ? '<span class="lateDot"></span>' : ""}</span>`).join("")}</div>`,
   note: () => `<div class="tdNotes"><div class="slot">${card(normTask({id: "tour-a", title: "Book oil change", color: "red", cat: "car", due: tourIso(1), subtasks: [{text: "Call the shop", done: true}, {text: "Pick a time"}]}))}</div><div class="slot">${card(normTask({id: "tour-b", title: "Return package", color: "green", cat: "package"}))}</div></div>`,
   edit: () => `<div class="tourDemo c-yellow sheet">
     <div class="tdTop"><b>Book oil change</b><span class="x on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.2 4.2l4.6 4.6L8.6 20H4v-4.6zm1.4-1.4l1.6-1.6a1.5 1.5 0 012.1 0l2.5 2.5a1.5 1.5 0 010 2.1l-1.6 1.6z"/></svg></span></div>
@@ -3142,7 +3143,6 @@ const TOUR_DEMOS = {
   notifs: () => `<div class="tdNotifs">${[["digest", "Daily summary", "9:00 AM"], ["weekly", "Weekly schedule", "Sun 3:00 PM"], ["overdue", "Overdue nudges", "On"], ["checkins", "Check-ins", "On"], ["repeat", "Recurring suggestions", "When due"], ["quiet", "Quiet hours", "10 PM – 8 AM"]]
     .map(([k, l, v]) => `<div class="tdNRow"><span class="menuIcon">${NI[k]}</span><span>${l}</span><em>${v}</em></div>`).join("")}</div>`,
   done: () => `<div class="tdDone">${["red", "yellow", "green", "blue"].map((c, i) => `<span class="tdMini c-${c}" style="--r:${[-4, 3, -2, 4][i]}deg"><i></i></span>`).join("")}</div>`
-    + `<div class="tdDemo"><button class="btn" data-act="tourDemo">Try the demo</button><span>See the app full of sample tasks. Your own stay safe.</span></div>`
 };
 let tourStep = -1, tourTimer = null;
 function startTour(){ if (editingId) closeEditor(); tourStep = 0; showTourStep(); }
@@ -3162,7 +3162,7 @@ function showTourStep(){
     <h3>${esc(st.t)}</h3><p>${esc(st.b)}</p>
     ${st.demo ? `<div class="tourStage" aria-hidden="true">${TOUR_DEMOS[st.demo]()}</div>` : ""}
     <div class="tourBtns">
-      ${last ? "" : `<button class="tourSkip" data-act="tourEnd">${tourStep ? "Skip tour" : "No thanks"}</button>`}
+      ${last ? `<button class="tourSkip" data-act="tourDemo">Try the demo</button>` : `<button class="tourSkip" data-act="tourEnd">${tourStep ? "Skip tour" : "No thanks"}</button>`}
       <span class="spacer"></span>
       ${tourStep ? '<button class="btn" data-act="tourBack">Back</button>' : ""}
       <button class="btn primary" data-act="${last ? "tourEnd" : "tourNext"}">${last ? "Start using the board" : tourStep ? "Next" : "Show me around"}</button>
