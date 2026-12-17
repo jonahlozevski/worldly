@@ -233,6 +233,16 @@ body.modalOpen{overflow:hidden}
 .c-red .catMark{color:#b3261e;opacity:.08}.c-yellow .catMark{color:#8a6d00;opacity:.08}.c-green .catMark{color:#1e6b2c;opacity:.08}.c-blue .catMark{color:#1d4f9a;opacity:.08}
 .isDone .catMark{color:var(--ink)!important;opacity:.05!important}
 .catMark svg{width:100%;height:100%}
+/* easter egg: Pin Run */
+.pinGame{position:fixed;z-index:60;border-radius:var(--radius);overflow:hidden;background:var(--yellow);box-shadow:0 18px 50px rgba(0,0,0,.25);display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none}
+.pinGame.c-red{background:var(--red)}.pinGame.c-green{background:var(--green)}.pinGame.c-blue{background:var(--blue)}
+.pgTop{height:34px;flex:none;display:flex;align-items:center;gap:10px;padding:0 6px 0 14px;font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden}
+.pgScore{font-weight:700;color:#2f9e57}.pgHint{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:rgba(var(--inkRGB),.45);font-size:12px}
+.pgX{width:28px;height:28px;border-radius:50%;font-size:20px;line-height:1;color:var(--ink2)}.pgX:hover{background:rgba(var(--hiRGB),.6)}
+.pinGame canvas{flex:1;min-height:0;width:100%;display:block}
+.pgMsg{position:absolute;inset:34px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:rgba(var(--hiRGB),.55);text-align:center;padding:0 16px}
+.pgMsg b{font-size:22px}.pgMsg span{font-size:13px;color:var(--ink2)}
+@media (hover:none){ .pgHint{visibility:hidden} }
 /* TEMPORARY: super sticky note */
 .board.grid .slot.superSlot{grid-row:span 2;height:auto}
 .card.super .front{padding:26px 28px 24px}
@@ -4091,6 +4101,166 @@ function showTourStep(){
   tourTimer = setTimeout(() => { el.style.height = ""; }, 400);
 }
 
+
+/* ============ easter egg: Pin Run, a tiny platformer inside a sticky note ============ */
+const PinGame = (() => {
+  const T = 16, ROWS = 12, COLS = 104, H = ROWS * T;
+  let el = null, cv, cx, id = null, raf = 0, keys = {}, touch = {}, st = null, last = 0;
+  function level(){
+    const g = [...Array(ROWS)].map(() => Array(COLS).fill(0));
+    const ground = [[0, 21], [24, 45], [48, 69], [72, COLS - 1]];
+    ground.forEach(([a, b]) => { for (let x = a; x <= b; x++){ g[10][x] = 1; g[11][x] = 1; } });
+    const plats = [[8, 7, 4], [15, 5, 3], [28, 7, 5], [36, 5, 4], [52, 7, 3], [57, 5, 4], [63, 7, 3], [78, 7, 5], [86, 5, 3]];
+    plats.forEach(([x, y, n]) => { for (let i = 0; i < n; i++) g[y][x + i] = 2; });
+    [[40, 9], [41, 9], [41, 8], [66, 9], [91, 9], [92, 9], [92, 8], [93, 9], [93, 8], [93, 7]].forEach(([x, y]) => g[y][x] = 1);
+    const coins = [[9, 6], [10, 6], [11, 6], [16, 4], [17, 4], [22.5, 8], [30, 6], [31, 6], [32, 6], [37, 4], [38, 4], [46.5, 8], [53, 6], [58, 4], [59, 4], [60, 4], [64, 6], [70.5, 8], [79, 6], [80, 6], [81, 6], [87, 4], [88, 4]]
+      .map(([x, y]) => ({x: x * T + 4, y: y * T + 3, got: false}));
+    const foes = [13, 33, 43, 55, 61, 76, 84, 89].map(x => ({x: x * T, y: 9 * T + 4, vx: -.5, dead: 0}));
+    return {g, coins, foes, flag: 99 * T};
+  }
+  const solid = (s, tx, ty) => ty >= 0 && ty < ROWS && tx >= 0 && tx < COLS && s.g[ty][tx] > 0;
+  function reset(){ const L = level(); st = {...L, p: {x: 2 * T, y: 8 * T, vx: 0, vy: 0, w: 11, h: 14, ground: false, face: 1}, cam: 0, score: 0, state: "play", t: 0}; }
+  function hit(o, dx, dy){ // move o by dx, dy against the tiles
+    o.x += dx;
+    for (const ty of [Math.floor(o.y / T), Math.floor((o.y + o.h - 1) / T)]){
+      const tx = dx > 0 ? Math.floor((o.x + o.w) / T) : Math.floor(o.x / T);
+      if (dx && solid(st, tx, ty) && st.g[ty][tx] === 1){ o.x = dx > 0 ? tx * T - o.w : (tx + 1) * T; return "x"; }
+    }
+    o.y += dy;
+    for (const tx of [Math.floor(o.x / T), Math.floor((o.x + o.w - 1) / T)]){
+      if (dy > 0){ const ty = Math.floor((o.y + o.h) / T); if (solid(st, tx, ty) && (st.g[ty][tx] === 1 || o.y + o.h - dy <= ty * T)){ o.y = ty * T - o.h; return "down"; } }
+      else if (dy < 0){ const ty = Math.floor(o.y / T); if (solid(st, tx, ty) && st.g[ty][tx] === 1){ o.y = (ty + 1) * T; return "up"; } }
+    }
+    return "";
+  }
+  function step(){
+    const p = st.p; st.t++;
+    if (st.state !== "play") return;
+    const L = +!!(keys.left || touch.left), R = +!!(keys.right || touch.right), J = !!(keys.jump || touch.jump);
+    p.vx += (R - L) * .35; p.vx *= .82; if (!L && !R && Math.abs(p.vx) < .05) p.vx = 0;
+    if (R) p.face = 1; if (L) p.face = -1;
+    if (J && p.ground){ p.vy = -7.6; p.ground = false; }
+    if (!J && p.vy < -3) p.vy = -3; // short hop when released early
+    p.vy = Math.min(p.vy + .42, 8);
+    hit(p, p.vx, 0); p.ground = false;
+    const r = hit(p, 0, p.vy); if (r === "down"){ p.vy = 0; p.ground = true; } if (r === "up") p.vy = 0;
+    if (p.x < 0) p.x = 0;
+    st.coins.forEach(c => { if (!c.got && Math.abs(p.x + p.w / 2 - c.x - 4) < 10 && Math.abs(p.y + p.h / 2 - c.y - 5) < 11){ c.got = true; st.score++; } });
+    st.foes.forEach(f => {
+      if (f.dead){ f.dead++; return; }
+      const fo = {x: f.x, y: f.y, w: 14, h: 12};
+      if (hit(fo, f.vx, 0) === "x") f.vx *= -1;
+      const ahead = Math.floor((fo.x + (f.vx > 0 ? 15 : -1)) / T);
+      if (!solid(st, ahead, Math.floor((fo.y + 13) / T))) f.vx *= -1;
+      f.x = fo.x;
+      if (p.x + p.w > f.x + 1 && p.x < f.x + 13 && p.y + p.h > f.y && p.y < f.y + 12){
+        if (p.vy > 0 && p.y + p.h - p.vy <= f.y + 6){ f.dead = 1; p.vy = -5.5; st.score += 2; }
+        else st.state = "lost";
+      }
+    });
+    if (p.y > H + 20) st.state = "lost";
+    if (p.x > st.flag) st.state = "won";
+    const W = cv.width / scale();
+    st.cam += (Math.max(0, Math.min(p.x - W * .4, COLS * T - W)) - st.cam) * .15;
+  }
+  const scale = () => cv.height / H;
+  const css = v => getComputedStyle(el).getPropertyValue(v).trim();
+  function draw(){
+    const k = scale(), W = cv.width / k, ink = css("--ink") || "#222";
+    cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
+    cx.setTransform(k, 0, 0, k, -Math.round(st.cam * k), 0);
+    const c0 = Math.max(0, Math.floor(st.cam / T)), c1 = Math.min(COLS, c0 + Math.ceil(W / T) + 2);
+    for (let y = 0; y < ROWS; y++) for (let x = c0; x < c1; x++){
+      const v = st.g[y][x]; if (!v) continue;
+      cx.fillStyle = v === 1 ? "rgba(0,0,0,.22)" : "rgba(0,0,0,.14)";
+      if (v === 1) cx.fillRect(x * T, y * T, T, T); else cx.fillRect(x * T, y * T, T, 6);
+      if (v === 1 && !solid(st, x, y - 1)){ cx.fillStyle = "rgba(255,255,255,.35)"; cx.fillRect(x * T, y * T, T, 3); }
+    }
+    // the Done flag
+    cx.fillStyle = "rgba(0,0,0,.35)"; cx.fillRect(st.flag + 6, 4 * T, 2, 6 * T);
+    cx.fillStyle = "#2f9e57"; cx.beginPath(); cx.moveTo(st.flag + 8, 4 * T); cx.lineTo(st.flag + 30, 4 * T + 8); cx.lineTo(st.flag + 8, 4 * T + 16); cx.fill();
+    cx.strokeStyle = "#fff"; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(st.flag + 11, 4 * T + 8); cx.lineTo(st.flag + 14, 4 * T + 11); cx.lineTo(st.flag + 20, 4 * T + 5); cx.stroke();
+    // checkmarks to collect
+    st.coins.forEach(c => { if (c.got) return; const b = Math.sin((st.t + c.x) / 9) * 1.5;
+      cx.fillStyle = "#fff"; cx.beginPath(); cx.arc(c.x + 4, c.y + 5 + b, 6, 0, 7); cx.fill();
+      cx.strokeStyle = "#2f9e57"; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(c.x + 1, c.y + 5 + b); cx.lineTo(c.x + 3.5, c.y + 7.5 + b); cx.lineTo(c.x + 7.5, c.y + 2.5 + b); cx.stroke(); });
+    // paper clips that walk around
+    st.foes.forEach(f => { if (f.dead > 20) return; cx.save(); cx.translate(f.x + 7, f.y + 12); if (f.dead) cx.scale(1, .35);
+      cx.strokeStyle = "#7d8794"; cx.lineWidth = 2; cx.beginPath(); cx.roundRect(-7, -12, 14, 12, 6); cx.stroke(); cx.beginPath(); cx.roundRect(-4, -9, 8, 7, 4); cx.stroke();
+      if (!f.dead){ cx.fillStyle = ink; const d = f.vx > 0 ? 1.5 : -1.5; cx.fillRect(-3 + d, -8, 2, 2); cx.fillRect(1 + d, -8, 2, 2);
+        const s = Math.floor(st.t / 8) % 2; cx.fillRect(-5, 0, 2, s ? 2 : 1); cx.fillRect(3, 0, 2, s ? 1 : 2); }
+      cx.restore(); });
+    // Pin, the hero: a round red pushpin head on little legs
+    const p = st.p, run = p.ground && Math.abs(p.vx) > .3 ? Math.floor(st.t / 5) % 2 : 0;
+    cx.fillStyle = ink; cx.fillRect(p.x + 2, p.y + 11, 3, run ? 2 : 3); cx.fillRect(p.x + 6, p.y + 11, 3, run ? 3 : 2);
+    cx.fillStyle = "#e6534b"; cx.beginPath(); cx.arc(p.x + 5.5, p.y + 6, 6, 0, 7); cx.fill();
+    cx.fillStyle = "rgba(0,0,0,.15)"; cx.beginPath(); cx.arc(p.x + 7, p.y + 7.5, 4, 0, 7); cx.fill();
+    cx.fillStyle = "#fff"; cx.beginPath(); cx.arc(p.x + 3.5, p.y + 3.5, 1.6, 0, 7); cx.fill();
+    cx.fillStyle = "#fff"; cx.fillRect(p.x + 5 + p.face * 1.5, p.y + 4, 2.4, 3); cx.fillStyle = ink; cx.fillRect(p.x + 5.6 + p.face * 1.9, p.y + 5, 1.3, 1.8);
+    // score + messages
+    cx.setTransform(1, 0, 0, 1, 0, 0);
+    $(".pgScore", el).textContent = `✓ ${st.score}`;
+    const msg = $(".pgMsg", el);
+    msg.hidden = st.state === "play";
+    if (st.state !== "play") msg.innerHTML = st.state === "won" ? `<b>Task cleared!</b><span>${st.score} points · tap or press R to play again</span>` : `<b>Oops!</b><span>Tap or press R to try again</span>`;
+  }
+  function place(){ // stay on top of the note, even if the board redraws or scrolls
+    const card = document.querySelector(`#board .slot[data-id="${CSS.escape(id)}"] .card`);
+    const r = card ? card.getBoundingClientRect() : {left: innerWidth / 2 - 150, top: innerHeight / 2 - 125, width: 300, height: 250};
+    const w = Math.max(r.width, 260), h = Math.max(r.height, 230);
+    Object.assign(el.style, {left: r.left + (r.width - w) / 2 + "px", top: r.top + (r.height - h) / 2 + "px", width: w + "px", height: h + "px"});
+    if (card) el.className = "pinGame " + [...card.classList].filter(c => c.startsWith("c-")).join(" ");
+    const dpr = devicePixelRatio || 1, cw = Math.round(w * dpr), ch = Math.round((h - 34) * dpr);
+    if (cv.width !== cw || cv.height !== ch){ cv.width = cw; cv.height = ch; }
+  }
+  function frame(now){
+    if (!el) return;
+    raf = requestAnimationFrame(frame);
+    place();
+    const n = Math.min(4, Math.round((now - last) / (1000 / 60)) || 1); last = now;
+    for (let i = 0; i < n; i++) step();
+    draw();
+  }
+  const KEYMAP = {ArrowLeft: "left", a: "left", A: "left", ArrowRight: "right", d: "right", D: "right", ArrowUp: "jump", w: "jump", W: "jump", " ": "jump"};
+  function onKey(e){
+    if (!el) return;
+    const down = e.type === "keydown";
+    if (down && e.key === "Escape"){ close(); }
+    else if (down && (e.key === "r" || e.key === "R") && st.state !== "play") reset();
+    else if (KEYMAP[e.key]) keys[KEYMAP[e.key]] = down;
+    else return;
+    e.preventDefault(); e.stopPropagation();
+  }
+  const zones = new Map();
+  function onTouch(e){
+    if (e.target.closest(".pgX")) return;
+    e.preventDefault();
+    if (e.type === "pointerdown" && st.state !== "play"){ reset(); return; }
+    const r = cv.getBoundingClientRect(), f = (e.clientX - r.left) / r.width;
+    if (e.type === "pointerdown" || e.type === "pointermove") zones.set(e.pointerId, f < .3 ? "left" : f > .7 ? "right" : "jump");
+    else zones.delete(e.pointerId);
+    touch = {}; zones.forEach(z => touch[z] = true);
+  }
+  function open(taskId){
+    if (el) close();
+    id = taskId; keys = {}; touch = {}; reset();
+    document.querySelector(`#board .slot[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block: "center", behavior: "smooth"});
+    el = document.createElement("div"); el.className = "pinGame";
+    el.innerHTML = `<div class="pgTop"><b>Pin Run</b><span class="pgScore"></span><span class="pgHint">← → move · ↑ jump</span><button class="pgX" aria-label="Close game">×</button></div><canvas></canvas><div class="pgMsg" hidden></div>`;
+    document.body.appendChild(el);
+    cv = $("canvas", el); cx = cv.getContext("2d");
+    $(".pgX", el).onclick = close;
+    ["pointerdown", "pointermove", "pointerup", "pointercancel"].forEach(t => el.addEventListener(t, onTouch));
+    addEventListener("keydown", onKey, true); addEventListener("keyup", onKey, true);
+    last = performance.now(); raf = requestAnimationFrame(frame);
+  }
+  function close(){
+    cancelAnimationFrame(raf); removeEventListener("keydown", onKey, true); removeEventListener("keyup", onKey, true);
+    if (el) el.remove(); el = null; zones.clear();
+  }
+  return {open, close};
+})();
+
 /* ============ events ============ */
 // a ↗ button appears once there's something typed: it adds the task and opens it in the edit view (Enter just adds it)
 const goCtx = document.createElement("canvas").getContext("2d");
@@ -4121,6 +4291,19 @@ function addAndOpen(){
 }
 $("#captureGo").addEventListener("click", addAndOpen);
 $("#captureInput").addEventListener("keydown", e => { if (e.key === "Enter" && e.shiftKey){ e.preventDefault(); addAndOpen(); } });
+// easter egg: type a task, then hold Shift and press A + S together → the new sticky note turns into a little platformer
+let eggA = null; // value of the box when A went down (a chord, so typing "ASAP" never sets it off)
+$("#captureInput").addEventListener("keydown", e => {
+  if ((e.key === "A" || e.key === "a") && e.shiftKey && !e.repeat){ eggA = e.target.value; return; }
+  if ((e.key === "S" || e.key === "s") && e.shiftKey && eggA !== null){
+    const i = e.target, v = eggA; eggA = null;
+    if (!v.trim() || (data.settings.view === "friends" && Friends.has())) return;
+    e.preventDefault(); i.value = ""; syncGo(); i.blur();
+    if (data.settings.view !== "board"){ data.settings.view = "board"; save(); render(); }
+    const t = addTask(v); if (t) setTimeout(() => PinGame.open(t.id), 80);
+  }
+});
+$("#captureInput").addEventListener("keyup", e => { if (e.key === "A" || e.key === "a" || e.key === "Shift") eggA = null; });
 $("#arrangeBtn").addEventListener("click", tidyUp);
 $("#cleanBtn").innerHTML = CLEAN_SVG;
 $("#cleanBtn").addEventListener("click", cleanArchive);
