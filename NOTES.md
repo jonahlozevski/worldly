@@ -15,10 +15,17 @@ Plain-language notes so any future session can pick up where we left off.
   `GEMINI_API_KEY`. Signed-in users only. Deploy: `supabase functions deploy assist --use-api`.
   Used by the Get Started button (steps -> "Add as subtasks") and the Assistant chat.
 
-## Making changes
-1. Edit `index.html` (test locally by opening it).
-2. `git commit` and `git push` → live in about a minute; devices update next time the app opens.
-3. Undo: `git revert` the commit and push.
+## Making changes (admin preview → release)
+Version numbers start at 1.0.0 (`APP_VERSION` at the top of index.html; shown at the bottom of Settings).
+Admin = `ADMIN_EMAIL` (Jonah); Settings shows an "Admin" pill for him ("Admin · Preview" while on a preview).
+1. Edit `index.html` (test locally by opening it). Leave it uncommitted.
+2. `tools/preview.sh 1.1.0` → copies it to `next/index.html` (with `<base href="../">`) + `next/version.json`, commits only next/, pushes.
+   Signed in as the admin, the live app sees next/version.json and hops to `next/` (keeps ?query); anyone else opening next/ is sent back.
+   The service worker saves next/ apart from the live page and never caches version.json.
+3. Ask Jonah before releasing. `tools/release.sh` → commits index.html, deletes next/, bumps sw.js VERSION, pushes; the admin's
+   preview page notices version.json is gone and returns to the live app.
+4. Undo a release: `git revert` the release commit, bump sw.js VERSION, push.
+Shared links (tasks, friend invites, sign-up emails) always use `APP_HOME`, the live address.
 
 ## Rules from Jonah
 Extremely minimal UI, no unrequested extras, no visual glitches. Boards: Life/Work/Art.

@@ -14,6 +14,26 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Worldly">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>
+/* Versions + admin preview. The live app (index.html) is what everyone uses. A preview build (next/index.html,
+   published with tools/preview.sh) is only for the admin: signed in as the admin, the live app hops over to it
+   while one exists; anyone else who lands on it is sent back. tools/release.sh makes the preview live for all. */
+const APP_VERSION = "1.0.0";
+const ADMIN_EMAIL = "jonah.lozevski@gmail.com";
+const PREVIEW = /\/next\/(index\.html)?$/.test(location.pathname);
+let IS_ADMIN = false;
+function routeBuild(email){
+  IS_ADMIN = email === ADMIN_EMAIL;
+  const go = path => { if (!routeBuild.gone){ routeBuild.gone = true; location.replace(path + location.search + location.hash); } };
+  if (PREVIEW && !IS_ADMIN) return go("./"); // (base is ../ in the preview, so "./" is the live app)
+  if (!IS_ADMIN) return;
+  fetch("next/version.json", {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(v => {
+    if (!PREVIEW && v && v.version && v.version !== APP_VERSION) go("next/"); // a preview is waiting for the admin
+    if (PREVIEW && !v) go("./");                                           // it was released: back to the live app
+  }).catch(() => {}); // offline: stay put
+}
+try { const ss = JSON.parse(localStorage.getItem("sb-tjayxryojlwbpcfvgcik-auth-token") || "null"); routeBuild(ss && ss.user && ss.user.email); } catch { routeBuild(null); }
+</script>
 <script>try { const t = localStorage.getItem("worldly-theme"); if (t && t !== "light") document.documentElement.dataset.theme = t; } catch {}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link rel="preconnect" href="https://api.fontshare.com">
@@ -559,6 +579,9 @@ body.modalOpen{overflow:hidden}
 .delBtns{display:flex;gap:8px;margin-top:16px}
 .delPage .btn.danger{background:var(--late);color:#fff}.delPage .btn.danger[disabled]{opacity:.35;cursor:not-allowed}
 @media (max-width:760px){ .statGrid{grid-template-columns:1fr 1fr} }
+.appVer{text-align:center;margin:22px 0 6px;font-size:13px;font-weight:600;color:var(--faint)}
+.edTop .adminPill{margin-left:12px;margin-right:auto}
+.adminPill{display:inline-flex;align-items:center;height:24px;padding:0 11px;border-radius:12px;background:#5b4bdb;color:#fff;font-size:12px;font-weight:700;letter-spacing:.02em}
 .setMenu{margin-top:14px;border-radius:14px;background:var(--soft);overflow:hidden}
 .menuRow{display:flex;align-items:center;gap:12px;width:100%;padding:14px 14px;text-align:left;font-size:17px;font-weight:600;color:var(--ink);-webkit-tap-highlight-color:transparent}
 .menuRow+.menuRow{box-shadow:inset 0 1px 0 var(--soft2)}
@@ -1160,6 +1183,7 @@ body{transition:margin-right .22s cubic-bezier(.2,.8,.2,1)}
 "use strict";
 /* ============ constants & helpers ============ */
 const KEY = "daydeck-v2", OLD_KEY = "daydeck-v1";
+const APP_HOME = new URL("./", document.baseURI).href; // the live app's address (the preview's base points there too)
 const BOARDS = ["home", "work", "business"];
 const COLORS = ["red", "yellow", "green", "blue"];
 const GAP_X = 26, GAP_Y = 40, PAD_TOP = 14;
@@ -1513,6 +1537,7 @@ const Sync = (() => {
   async function started(session, keepAuthOpen){
     if (session && user && user.id === session.user.id) return; // already running
     user = session && session.user || null;
+    routeBuild(user && user.email);
     if (!user){ setStatus("local"); return; }
     keepAuthOpen = keepAuthOpen || mode === "newpass";
     if (meta.uid !== user.id){ meta = {base: {}, dirtyAt: {}, ver: {}, chatBase: {}, lastPull: null, uid: user.id}; keep(); } // new account on this device: upload what's here, download the rest
@@ -1555,7 +1580,7 @@ const Sync = (() => {
       e.preventDefault();
       const email = $("#authEmail").value.trim(), password = $("#authPass").value, err = $("#authErr"), btn = $("#authForm .authMain");
       err.hidden = true; btn.disabled = true; btn.textContent = "One moment…";
-      const here = location.origin + location.pathname;
+      const here = APP_HOME;
       let pend = {}; try { pend = {pending_invite: localStorage.getItem("worldly-pending-invite") || undefined, pending_share: localStorage.getItem("worldly-pending-share") || undefined}; } catch {}
       const res = mode === "up" ? await sb.auth.signUp({email, password, options: {data: pend, emailRedirectTo: here}})
         : mode === "forgot" ? await sb.auth.resetPasswordForEmail(email, {redirectTo: here})
@@ -2583,9 +2608,10 @@ function drawSettings(section){
     head = `<div class="edTop setNav"><button class="setBack" data-act="${setSection === "delete" ? "delBack" : "setBack"}" aria-label="Back to Settings"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg>${esc(name)}</button><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
     body = setSection === "delete" ? S[setSection].html : S[setSection].html.replace(/^(\s*<div class="setGroup[^"]*"[^>]*>)\s*<h3>[^<]*<\/h3>/, "$1");
   } else {
-    head = `<div class="edTop"><h2 style="margin:0;font-size:22px">Settings</h2><button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
+    head = `<div class="edTop"><h2 style="margin:0;font-size:22px">Settings</h2>${IS_ADMIN ? `<span class="adminPill">${PREVIEW ? "Admin · Preview" : "Admin"}</span>` : ""}<button class="x" data-act="closeSettings" aria-label="Close">×</button></div>`;
     const grp = keys => `<div class="setMenu">${keys.map(k => menuRow("setOpen", k, S[k].icon, S[k].title, S[k].sub)).join("")}</div>`;
-    body = grp(["boards", "colors", "look"]) + grp(["account", "stats", "habits"]) + grp(["tour"]);
+    body = grp(["boards", "colors", "look"]) + grp(["account", "stats", "habits"]) + grp(["tour"]) +
+      `<div class="appVer">Version ${APP_VERSION}${PREVIEW ? " · Preview" : ""}</div>`;
   }
   sh.innerHTML = head + `<div class="setBody ${setAnim}">${body}</div>`;
   settle(sh); setAnim = "";
@@ -3501,7 +3527,7 @@ const Friends = (() => {
     const id = token(), from = myLabel();
     const d = {from, title: t.title, notes: t.notes, subtasks: t.subtasks.map(s => s.text).slice(0, 30), color: t.color, cat: t.cat, due: t.due === "asap" ? "" : t.due};
     const {error} = await sb().from("task_shares").insert({id, data: d}); if (error) return toast("Couldn't create a link. Try again.");
-    const url = location.origin + location.pathname + "?task=" + id, text = `${from} sent you a task on Worldly: “${t.title}”`;
+    const url = APP_HOME + "?task=" + id, text = `${from} sent you a task on Worldly: “${t.title}”`;
     if (navigator.share){ try { await navigator.share({text: text + "\n" + url}); return; } catch (e){ if (e && e.name === "AbortError") return; } }
     navigator.clipboard.writeText(text + "\n" + url).then(() => toast("Link copied. Paste it into a message."), () => toast("Couldn't copy the link"));
   }
@@ -3565,7 +3591,7 @@ const Friends = (() => {
   }
   async function invite(){
     const t = token(); const {error} = await sb().from("friend_invites").insert({token: t}); if (error) return toast("Couldn't make a link. Try again.");
-    const url = location.origin + location.pathname + "?friend=" + t, text = "Add me as a friend on Worldly!";
+    const url = APP_HOME + "?friend=" + t, text = "Add me as a friend on Worldly!";
     if (navigator.share){ try { await navigator.share({text: text + "\n" + url}); return; } catch (e){ if (e && e.name === "AbortError") return; } }
     navigator.clipboard.writeText(text + "\n" + url).then(() => toast("Invite link copied"), () => toast("Couldn't copy the link"));
   }
