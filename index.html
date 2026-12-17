@@ -233,20 +233,6 @@ body.modalOpen{overflow:hidden}
 .c-red .catMark{color:#b3261e;opacity:.08}.c-yellow .catMark{color:#8a6d00;opacity:.08}.c-green .catMark{color:#1e6b2c;opacity:.08}.c-blue .catMark{color:#1d4f9a;opacity:.08}
 .isDone .catMark{color:var(--ink)!important;opacity:.05!important}
 .catMark svg{width:100%;height:100%}
-/* TEMPORARY: super sticky note */
-.board.grid .slot.superSlot{grid-row:span 2;height:auto}
-.card.super .front{padding:26px 28px 24px}
-.card.super .title{font-size:24px}
-.superArt{flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:center;margin-top:16px;pointer-events:none}
-.superArt svg{height:100%;max-height:340px;max-width:100%;aspect-ratio:1;border-radius:18px;box-shadow:0 2px 10px rgba(0,0,0,.1)}
-.board.stack .superArt{height:min(72vw,300px);flex:none}
-.artPick{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px}
-.artBtn{aspect-ratio:1;border-radius:12px;overflow:hidden;opacity:.75;transition:opacity .15s}
-.artBtn:hover,.artBtn.on{opacity:1}.artBtn.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--ink)}
-.artBtn svg{width:100%;height:100%;display:block}
-.viewArt{position:relative;z-index:1;margin:20px 0 0;flex-shrink:1;min-height:0;display:flex}
-.viewArt svg{width:min(220px,100%);max-height:30vh;aspect-ratio:1;border-radius:16px}
-@media (max-width:560px){ .artPick{grid-template-columns:repeat(5,minmax(0,1fr))} }
 .cats{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
 .catBtn{width:100%;aspect-ratio:1;border-radius:12px;background:rgba(var(--hiRGB),.5);display:grid;place-items:center;color:rgba(var(--inkRGB),.45)}
 .catBtn svg{width:20px;height:20px}
@@ -1267,7 +1253,6 @@ function normTask(t){
     x: Number.isFinite(t.x) ? t.x : null,
     y: Number.isFinite(t.y) ? t.y : null,
     z: +t.z || 0,
-    art: Number.isInteger(t.art) && t.art >= 0 ? t.art : null, // TEMPORARY super sticky note: index of the drawn picture
     images: (Array.isArray(t.images) ? t.images : []).filter(x => x && x.path).slice(0, 5).map(x => ({id: String(x.id || uid()), path: String(x.path),
       kind: x.kind === "pdf" ? "pdf" : "image", thumb: x.thumb ? String(x.thumb) : "", bg: ["#fff", "#000"].includes(x.bg) ? x.bg : "", name: String(x.name || "").slice(0, 120)}))
   };
@@ -1768,14 +1753,11 @@ function planTag(t){ // e.g. "Mon" when the weekly schedule put this task on a d
   const d = fromIso(t.plan), days = dayDiff(t.plan);
   return `<span class="planTag" title="Planned for ${d.toLocaleDateString([], {weekday: "long", month: "short", day: "numeric"})}">${days === 0 ? "Today" : days === 1 ? "Tomorrow" : days < 7 ? d.toLocaleDateString([], {weekday: "short"}) : d.toLocaleDateString([], {month: "short", day: "numeric"})}</span>`;
 }
-// TEMPORARY: super sticky note (a bigger note with a drawn picture on it)
-const artSvg = t => t.art != null && Friends.presets[t.art] || "";
 function card(t){
   const d = dueInfo(t), subs = t.subtasks, done = subs.filter(s => s.done).length;
   const MAX = 4, shown = subs.slice(0, MAX);
   const isDone = t.status === "done";
-  const art = artSvg(t);
-  return `<article class="card c-${t.color} ${isDone ? "isDone" : ""} ${flipped.has(t.id) ? "flipped" : ""} ${art ? "super" : ""}" data-id="${t.id}">
+  return `<article class="card c-${t.color} ${isDone ? "isDone" : ""} ${flipped.has(t.id) ? "flipped" : ""}" data-id="${t.id}">
     <span class="pin"></span>
     <div class="flip">
       <div class="face front">
@@ -1792,8 +1774,7 @@ function card(t){
         ${subs.length ? `
           <ul class="subs">${shown.map(s => `<li class="${s.done ? "done" : ""}"><button class="subCheck" data-act="sub" data-sub="${s.id}" aria-label="Toggle subtask"></button><span>${esc(s.text)}</span></li>`).join("")}
           ${subs.length > MAX ? `<li class="more">+${subs.length - MAX} more</li>` : ""}</ul>` : ""}
-        ${art ? `<div class="superArt" aria-hidden="true">${art}</div>` : ""}
-        ${t.cat && !art ? `<span class="catMark" aria-hidden="true">${catSvg(t.cat)}</span>` : ""}
+        ${t.cat ? `<span class="catMark" aria-hidden="true">${catSvg(t.cat)}</span>` : ""}
         ${t.images.length ? `<span class="clip" title="${t.images.length} attachment${t.images.length > 1 ? "s" : ""}">${CLIP_SVG}${t.images.length}</span>` : ""}
         <button class="corner" data-act="flip" title="Flip for notes" aria-label="Flip card"></button>
       </div>
@@ -1844,7 +1825,7 @@ function renderBoard(){
     board.innerHTML = `<div class="boardEmpty"><b>${isAll() ? "All your boards are clear." : `Your ${esc(boardName(cur()))} board is clear.`}</b>Type above and press Enter to add a task.</div>`;
     return;
   }
-  board.innerHTML = tasks.map(t => `<div class="slot ${artSvg(t) ? "superSlot" : ""}" data-id="${t.id}"${artSvg(t) && !m.stack ? ` style="grid-column:span ${Math.min(2, m.cols)}"` : ""}>${card(t)}</div>`).join("") + ghostHtml;
+  board.innerHTML = tasks.map(t => `<div class="slot" data-id="${t.id}">${card(t)}</div>`).join("") + ghostHtml;
   fitCards();
 }
 
@@ -2226,7 +2207,6 @@ function drawEditor(){
       <h2 class="viewTitle">${esc(t.title)}</h2>
       ${t.subtasks.length ? `<ul class="viewSubs">${t.subtasks.map(s => `<li class="${s.done ? "done" : ""}"><button class="subCheck" data-act="sub" data-sub="${s.id}" aria-label="Toggle subtask"></button><span>${esc(s.text)}</span></li>`).join("")}</ul>` : ""}
       ${t.notes.trim() ? `<p class="viewNotes">${esc(t.notes)}</p>` : ""}
-      ${artSvg(t) ? `<div class="viewArt" aria-hidden="true">${artSvg(t)}</div>` : ""}
       ${t.images.length ? `<div class="pics">${t.images.map(p => `<button class="pic" data-act="openPic" data-pic="${p.id}" aria-label="${p.kind === "pdf" ? "Open PDF" : "Open picture"}" title="${esc(p.name)}">${picThumb(p)}</button>`).join("")}</div>` : ""}
       ${t.status === "archived" ? `<div class="edFoot"><button class="btn primary" data-act="restore">Put back on board</button></div>` : ""}
       ${t.cat ? `<span class="catMark" aria-hidden="true">${catSvg(t.cat)}</span>` : ""}`;
@@ -2250,9 +2230,6 @@ function drawEditor(){
       </div>
       <div class="field wide"><span class="lbl">Category${t.cat ? `<em>${CATS[t.cat][0]}</em>` : ""}</span>
         <div class="cats">${Object.keys(CATS).map(k => `<button class="catBtn ${t.cat === k ? "on" : ""}" data-act="setCat" data-cat="${k}" title="${CATS[k][0]}" aria-label="${CATS[k][0]}">${catSvg(k)}</button>`).join("")}</div>
-      </div>
-      <div class="field wide"><span class="lbl">Super sticky note${t.art != null ? "<em>On</em>" : ""}</span>
-        <div class="artPick">${Friends.presets.map((p, i) => `<button class="artBtn ${t.art === i ? "on" : ""}" data-act="setArt" data-art="${i}" aria-label="Picture ${i + 1}">${p}</button>`).join("")}</div>
       </div>
 
     </div>
@@ -3920,7 +3897,7 @@ const Friends = (() => {
     const b = boards.find(x => x.id === bid); toast(`You joined ${b ? b.name : "the board"}`);
   }
   const faceOf = (u, av, name) => { if (name && !(u in names)) names[u] = name; return `<span class="fbAv" style="${avBg(av, u)}" title="${esc(name || nameOf(u))}">${face(av, u)}</span>`; };
-  return {load, has, render: () => render(), addTask, share, openSettings, closeSettings, act, answer, face: faceOf, aiContext, applyAi, aiBoard: id => aiCache.boards[id], aiTask: id => aiCache.tasks[id], presets: PRESETS};
+  return {load, has, render: () => render(), addTask, share, openSettings, closeSettings, act, answer, face: faceOf, aiContext, applyAi, aiBoard: id => aiCache.boards[id], aiTask: id => aiCache.tasks[id]};
 })();
 
 /* ============ demo ============
@@ -4162,7 +4139,6 @@ document.addEventListener("click", e => {
     case "toggleArchive": // Back returns to whichever view you came from
       if (data.settings.view === "archive") data.settings.view = archFrom || "board"; else { archFrom = data.settings.view; data.settings.view = "archive"; }
       save(); render(); break;
-    case "setArt": { const t = find(id), n = +a.dataset.art; change(null, () => { t.art = t.art === n ? null : n; }); break; } // TEMPORARY super sticky note
     case "setCat": { const t = find(id); change(null, () => { t.cat = t.cat === a.dataset.cat ? "" : a.dataset.cat; }); break; }
     case "sub": toggleSub(id, a.dataset.sub); break;
     case "subDel": { const t = find(id); change("Subtask removed", () => { t.subtasks = t.subtasks.filter(s => s.id !== a.dataset.sub); }); break; }
